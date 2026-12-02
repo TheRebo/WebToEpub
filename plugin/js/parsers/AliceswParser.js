@@ -37,7 +37,9 @@ class AliceswParser extends Parser {
             return {
                 sourceUrl: `https://www.alicesw.com/read/${chapter.chapter_no}`,
                 title: chapter.title,
-                isIncludeable: !chapter.is_unlocked
+                // `is_unlocked` says the chapter can be read, so it is already
+                // the answer: a locked chapter starts unticked.
+                isIncludeable: chapter.is_unlocked
             };
         });
 
