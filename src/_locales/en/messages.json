@@ -141,6 +141,22 @@
     "message": "Filter",
     "description": "The button that opens the filter."
   },
+  "workbenchSortLabel": {
+    "message": "Order of chapters",
+    "description": "The name of the control that orders the chapter list."
+  },
+  "workbenchSortListed": {
+    "message": "As listed",
+    "description": "The order the site gave the chapters in."
+  },
+  "workbenchSortNumber": {
+    "message": "By number",
+    "description": "The order the chapters are in by their number."
+  },
+  "workbenchSortTitle": {
+    "message": "By title",
+    "description": "The order the chapters are in by their title."
+  },
   "workbenchNoChaptersSelected": {
     "message": "No chapters selected",
     "description": "Shown when nothing is ticked."

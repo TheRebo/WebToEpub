@@ -31,6 +31,7 @@ function emptyState(): WorkbenchState {
         chapters: [],
         loadingChapters: false,
         filter: { query: "", useRegex: false, include: [], exclude: [] },
+        sort: "listed",
         usedDefaultParser: false,
         accessOrigin: undefined,
         progress: undefined,
@@ -39,10 +40,10 @@ function emptyState(): WorkbenchState {
 }
 
 /** Build the workbench into a fresh root. */
-function build(): { elements: WorkbenchElements; root: HTMLElement } {
+function build(): { elements: WorkbenchElements; root: HTMLElement; state: WorkbenchState } {
     const root = document.createElement("div");
     document.body.appendChild(root);
-    return { elements: buildWorkbench(root), root };
+    return { elements: buildWorkbench(root), root, state: emptyState() };
 }
 
 describe("the workbench's file name field", () => {
@@ -240,5 +241,25 @@ describe("the workbench's controls", () => {
             const visible = toggle.getAttribute("label");
             expect(name ?? visible, "a switch has no name").toBeTruthy();
         }
+    });
+
+    it("offers the three orders for the chapter list", () => {
+        const { elements } = build();
+
+        expect(elements.sortSelect.getAttribute("aria-label")).toBeTruthy();
+        const values = Array.from(elements.sortSelect.options).map((option) => option.value);
+        expect(values).toEqual(["listed", "number", "title"]);
+    });
+
+    it("shows the order that is in force", () => {
+        const { elements, state } = build();
+
+        expect(elements.sortSelect.value).toBe("listed");
+
+        // The control says which order is in force, so it is kept in step
+        // with the state rather than left showing whatever was last picked.
+        state.sort = "number";
+        renderWorkbench(elements, state, [0, 1, 2], 0);
+        expect(elements.sortSelect.value).toBe("number");
     });
 });

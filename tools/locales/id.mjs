@@ -45,6 +45,10 @@ export default {
         "Ditampilkan saat rentang tidak dapat dipakai.",
     ],
     workbenchFilter: ["Saring", "Tombol untuk membuka penyaring."],
+    workbenchSortLabel: ["Urutan bab", "Nama kendali yang mengurutkan daftar bab."],
+    workbenchSortListed: ["Sesuai daftar", "Urutan seperti diberikan oleh situs."],
+    workbenchSortNumber: ["Menurut nomor", "Urutan bab menurut nomornya."],
+    workbenchSortTitle: ["Menurut judul", "Urutan bab menurut judulnya."],
     workbenchBusy: [
         "Sebuah buku sedang dibuat",
         "Alasan tombol Buat tidak tersedia saat unduhan berjalan.",

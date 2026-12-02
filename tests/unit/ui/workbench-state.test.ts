@@ -8,10 +8,12 @@
 import { describe, expect, it } from "vitest";
 import {
     WorkbenchStore,
+    chapterNumber,
     compilePattern,
     finishedChapterStates,
     matchingIndices,
     parseChapterRange,
+    sortChapterIndices,
     storyOptionSwitches,
     type Chapter,
     type FilterState,
@@ -35,6 +37,7 @@ function emptyState(): WorkbenchState {
         chapters: [],
         loadingChapters: false,
         filter: { query: "", useRegex: false, include: [], exclude: [] },
+        sort: "listed",
         usedDefaultParser: false,
         accessOrigin: undefined,
         progress: undefined,
@@ -266,6 +269,96 @@ describe("matchingIndices", () => {
 
     it("drops the chapters that have an excluded term", () => {
         expect(matchingIndices(chapters, filter({ exclude: ["chapter"] }))).toEqual([0]);
+    });
+});
+
+describe("chapterNumber", () => {
+    it("reads the number out of a title", () => {
+        expect(chapterNumber("Chapter 12: The Seal")).toBe(12);
+        expect(chapterNumber("Ch. 7")).toBe(7);
+        expect(chapterNumber("第12話")).toBe(12);
+    });
+
+    it("returns nothing for a title that carries no number", () => {
+        expect(chapterNumber("Prologue")).toBeNull();
+        expect(chapterNumber("")).toBeNull();
+    });
+});
+
+describe("sortChapterIndices", () => {
+    it("keeps the site's own order when the user has not asked for another", () => {
+        const chapters = [chapter("Chapter 10"), chapter("Chapter 2"), chapter("Chapter 1")];
+        expect(sortChapterIndices(chapters, "listed")).toEqual([0, 1, 2]);
+    });
+
+    it("orders the chapters by their number, so ten comes after two", () => {
+        const chapters = [chapter("Chapter 10"), chapter("Chapter 2"), chapter("Chapter 1")];
+        expect(sortChapterIndices(chapters, "number")).toEqual([2, 1, 0]);
+    });
+
+    it("orders the chapters by their title", () => {
+        // By title, "Chapter 1" comes before "Chapter 10" and "Chapter 10"
+        // before "Chapter 2" — that is what a title says, not what a number
+        // says. The number order is the other choice.
+        const chapters = [chapter("Chapter 2"), chapter("Chapter 10"), chapter("Chapter 1")];
+        expect(sortChapterIndices(chapters, "title")).toEqual([2, 1, 0]);
+    });
+
+    it("puts a chapter with no number after the numbered ones", () => {
+        const chapters = [chapter("Prologue"), chapter("Chapter 2"), chapter("Epilogue")];
+        expect(sortChapterIndices(chapters, "number")).toEqual([1, 0, 2]);
+    });
+
+    it("keeps the site's order for chapters that compare equal", () => {
+        // Two chapters with the same number are in the order the site gave
+        // them, so the list does not shuffle itself between two draws.
+        const chapters = [chapter("Chapter 1: A"), chapter("Chapter 1: B")];
+        expect(sortChapterIndices(chapters, "number")).toEqual([0, 1]);
+    });
+
+    it("orders the titles without regard to their case", () => {
+        const chapters = [chapter("banana"), chapter("Apple"), chapter("cherry")];
+        expect(sortChapterIndices(chapters, "title")).toEqual([1, 0, 2]);
+    });
+});
+
+describe("the store's order", () => {
+    it("orders the chapters the way the user asked", () => {
+        const store = new WorkbenchStore(emptyState());
+        store.setChapters([chapter("Chapter 10"), chapter("Chapter 2"), chapter("Chapter 1")]);
+
+        expect(store.visibleChapters).toEqual([0, 1, 2]);
+
+        store.setSort("number");
+        expect(store.visibleChapters).toEqual([2, 1, 0]);
+    });
+
+    it("keeps the order through the filter", () => {
+        const store = new WorkbenchStore(emptyState());
+        store.setChapters([
+            chapter("Chapter 10"),
+            chapter("Chapter 2"),
+            chapter("Chapter 1"),
+            chapter("Prologue"),
+        ]);
+        store.setSort("number");
+        store.state.filter.query = "Chapter";
+
+        // The chapters that match, in the order the user asked for.
+        expect(store.visibleChapters).toEqual([2, 1, 0]);
+    });
+
+    it("does not change a chapter's own index, so the selection follows it", () => {
+        const store = new WorkbenchStore(emptyState());
+        store.setChapters([chapter("Chapter 10"), chapter("Chapter 2"), chapter("Chapter 1")]);
+        store.toggleChapter(0);
+
+        store.setSort("number");
+
+        // The chapter that was ticked is still the same chapter, and it is
+        // still ticked — the sort moves the rows, not the chapters.
+        expect(store.state.chapters[0]?.selected).toBe(true);
+        expect(store.selectedCount).toBe(1);
     });
 });
 

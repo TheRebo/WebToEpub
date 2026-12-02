@@ -46,6 +46,13 @@ export default {
         "Affiché quand la plage est inutilisable.",
     ],
     workbenchFilter: ["Filtrer", "Le bouton qui ouvre le filtre."],
+    workbenchSortLabel: [
+        "Ordre des chapitres",
+        "Le nom du contrôle qui ordonne la liste des chapitres.",
+    ],
+    workbenchSortListed: ["Comme indiqués", "L'ordre dans lequel le site a indiqué les chapitres."],
+    workbenchSortNumber: ["Par numéro", "L'ordre des chapitres d'après leur numéro."],
+    workbenchSortTitle: ["Par titre", "L'ordre des chapitres d'après leur titre."],
     workbenchBusy: [
         "Un livre est en cours de création",
         "Pourquoi Créer est indisponible pendant un téléchargement.",

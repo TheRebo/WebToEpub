@@ -86,6 +86,8 @@ export interface WorkbenchElements {
     rangeDeselect: KButton;
     /** The "filter" toolbar button. */
     filterButton: KButton;
+    /** The control that orders the chapter list. */
+    sortSelect: HTMLSelectElement;
     /** The chapter count. */
     chapterCount: HTMLElement;
     /** The chapter list. */
@@ -509,12 +511,38 @@ export function buildWorkbench(root: HTMLElement): WorkbenchElements {
     const invertButton = makeToolbarButton(t("workbenchInvert")) as KButton;
     const toolbarSpacer = el("div", "chapters-toolbar__spacer");
     const rangesButton = makeToolbarButton(t("workbenchRanges")) as KButton;
+
+    // The order the chapters are in. Many sites list them newest first, or in
+    // an order that is nothing like the reading order, so the reader is given
+    // the choice — the site's own order, the reading order, or the titles.
+    const sortSelect = document.createElement("select");
+    sortSelect.className = "chapters-toolbar__sort";
+    sortSelect.setAttribute("aria-label", t("workbenchSortLabel"));
+    for (const [value, key] of [
+        ["listed", "workbenchSortListed"],
+        ["number", "workbenchSortNumber"],
+        ["title", "workbenchSortTitle"],
+    ] as const) {
+        const option = document.createElement("option");
+        option.value = value;
+        option.textContent = t(key);
+        sortSelect.appendChild(option);
+    }
+
     const filterButton = document.createElement("k-button") as KButton;
     filterButton.setAttribute("variant", "secondary");
     filterButton.setAttribute("size", "sm");
     filterButton.setAttribute("icon", "filter");
     filterButton.textContent = t("workbenchFilter");
-    toolbar.append(allButton, noneButton, invertButton, toolbarSpacer, rangesButton, filterButton);
+    toolbar.append(
+        allButton,
+        noneButton,
+        invertButton,
+        toolbarSpacer,
+        sortSelect,
+        rangesButton,
+        filterButton,
+    );
 
     chaptersPanel.append(chaptersHeader, chaptersBody, toolbar);
     main.appendChild(chaptersPanel);
@@ -760,6 +788,7 @@ export function buildWorkbench(root: HTMLElement): WorkbenchElements {
         rangeSelect,
         rangeDeselect,
         filterButton,
+        sortSelect,
         chapterCount,
         list,
         emptyState,
@@ -908,6 +937,12 @@ export function renderWorkbench(
     const noMatches = !state.loadingChapters && total > 0 && visibleChapters.length === 0;
     elements.noMatchesState.hidden = !noMatches;
     elements.list.hidden = state.loadingChapters || total === 0 || noMatches;
+
+    // The control says which order is in force, so it is kept in step with
+    // the state rather than left showing whatever was last picked.
+    if (elements.sortSelect.value !== state.sort) {
+        elements.sortSelect.value = state.sort;
+    }
 
     if (!state.loadingChapters && total > 0) {
         const items = visibleChapters.map((index) => {

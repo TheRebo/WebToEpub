@@ -49,6 +49,16 @@ export default {
         "Wird angezeigt, wenn der Bereich nicht verwendet werden kann.",
     ],
     workbenchFilter: ["Filter", "Die Schaltfläche, die den Filter öffnet."],
+    workbenchSortLabel: [
+        "Reihenfolge der Kapitel",
+        "Der Name der Auswahl, die die Kapitelliste ordnet.",
+    ],
+    workbenchSortListed: [
+        "Wie angegeben",
+        "Die Reihenfolge, in der die Seite die Kapitel angegeben hat.",
+    ],
+    workbenchSortNumber: ["Nach Nummer", "Die Reihenfolge der Kapitel nach ihrer Nummer."],
+    workbenchSortTitle: ["Nach Titel", "Die Reihenfolge der Kapitel nach ihrem Titel."],
     workbenchBusy: [
         "Ein Buch wird gerade erstellt",
         "Warum Erstellen während eines Downloads nicht geht.",

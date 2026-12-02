@@ -74,6 +74,19 @@ export interface FilterState {
     exclude: string[];
 }
 
+/**
+ * How the chapter list is ordered.
+ *
+ * - `listed` keeps the order the site gave, which is what the reader expects
+ *   to find when they open the workbench: the book's own order.
+ * - `number` orders by the number in the title, so "Chapter 2" comes before
+ *   "Chapter 10". Many sites list their chapters newest first, or in an order
+ *   that is nothing like the reading order, and this puts them back in line.
+ * - `title` orders by the title itself, for a site whose chapters are named
+ *   rather than numbered.
+ */
+export type ChapterSort = "listed" | "number" | "title";
+
 /** The workbench's state. */
 export interface WorkbenchState {
     /** The story's metadata. */
@@ -84,6 +97,8 @@ export interface WorkbenchState {
     loadingChapters: boolean;
     /** The filter. */
     filter: FilterState;
+    /** How the chapter list is ordered. */
+    sort: ChapterSort;
     /**
      * Whether the fallback parser was used.
      *
@@ -328,9 +343,29 @@ export class WorkbenchStore {
         return this.#state.chapters.filter((chapter) => chapter.selected).length;
     }
 
-    /** The chapters that match the filter. */
+    /**
+     * The chapters that match the filter, in the order the user asked for.
+     *
+     * The filter narrows the list and the sort orders it; both are views of
+     * the same chapter list, and neither changes a chapter's own index.
+     */
     get visibleChapters(): number[] {
-        return matchingIndices(this.#state.chapters, this.#state.filter);
+        const matching = matchingIndices(this.#state.chapters, this.#state.filter);
+        const allowed = new Set(matching);
+        // The list is sorted first and then narrowed, so the order the user
+        // asked for survives the filter. The set is used for the test: a book
+        // can hold five thousand chapters, and a linear search per chapter
+        // would be twenty-five million comparisons on every render.
+        return sortChapterIndices(this.#state.chapters, this.#state.sort).filter((index) =>
+            allowed.has(index),
+        );
+    }
+
+    /** Set how the chapter list is ordered. */
+    setSort(sort: ChapterSort): void {
+        this.update((state) => {
+            state.sort = sort;
+        });
     }
 }
 
@@ -447,6 +482,95 @@ export function matchingIndices(chapters: Chapter[], filter: FilterState): numbe
         result.push(index);
     }
     return result;
+}
+
+/**
+ * The number a chapter's title carries.
+ *
+ * A chapter's title names its number in a dozen ways — "Chapter 12",
+ * "Ch. 12", "第12話", "12. The Seal" — and the number is what the reader
+ * thinks in. The first number in the title is taken as the chapter's own.
+ *
+ * @param title The chapter's title.
+ * @returns The number, or `null` when the title carries none.
+ */
+export function chapterNumber(title: string): number | null {
+    const match = /\d+/.exec(title);
+    if (!match) return null;
+    const value = Number.parseInt(match[0], 10);
+    return Number.isFinite(value) ? value : null;
+}
+
+/**
+ * Compare two chapter titles as numbers.
+ *
+ * The numbers are compared as numbers, so "Chapter 2" comes before
+ * "Chapter 10". A chapter whose title carries no number has no place in the
+ * order, so it keeps the order the site gave it: it is put after the numbered
+ * chapters, in the order they were listed.
+ *
+ * @param first The first chapter.
+ * @param second The second chapter.
+ * @returns A negative number, zero or a positive number.
+ */
+function compareByNumber(first: Chapter, second: Chapter): number {
+    const left = chapterNumber(first.title);
+    const right = chapterNumber(second.title);
+    if (left === null && right === null) return 0;
+    // A chapter with no number goes last, whatever the other one holds.
+    if (left === null) return 1;
+    if (right === null) return -1;
+    if (left !== right) return left - right;
+    // Two chapters with the same number are ordered by their titles, so the
+    // order is the same every time the list is drawn.
+    return compareByTitle(first, second);
+}
+
+/**
+ * Compare two chapter titles as text.
+ *
+ * The comparison is case-insensitive, so "apple" and "Apple" are next to each
+ * other rather than at the two ends of the list, and it falls back to the
+ * exact comparison so that the order never changes between two draws of the
+ * same list.
+ *
+ * @param first The first chapter.
+ * @param second The second chapter.
+ * @returns A negative number, zero or a positive number.
+ */
+function compareByTitle(first: Chapter, second: Chapter): number {
+    const left = first.title.toLowerCase();
+    const right = second.title.toLowerCase();
+    if (left !== right) return left < right ? -1 : 1;
+    if (first.title === second.title) return 0;
+    return first.title < second.title ? -1 : 1;
+}
+
+/**
+ * Order the chapters.
+ *
+ * The order is a **view** of the chapter list, not a change to it: the
+ * chapters keep their own indices, so a chapter the user ticked is still the
+ * same chapter, and the download still fetches the chapters in the order the
+ * site gave them. Only the rows on screen move.
+ *
+ * The sort is stable, so chapters that compare equal keep the order the site
+ * gave them.
+ *
+ * @param chapters The chapters, in the order the site gave them.
+ * @param sort The order to put them in.
+ * @returns The chapters' indices, in order.
+ */
+export function sortChapterIndices(chapters: Chapter[], sort: ChapterSort): number[] {
+    const indices = chapters.map((_unused, index) => index);
+    if (sort === "listed") return indices;
+
+    const compare = sort === "number" ? compareByNumber : compareByTitle;
+    // The sort has to be stable, so the site's own order breaks a tie.
+    return indices.sort((first, second) => {
+        const result = compare(chapters[first] as Chapter, chapters[second] as Chapter);
+        return result !== 0 ? result : first - second;
+    });
 }
 
 /**

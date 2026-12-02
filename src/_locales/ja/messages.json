@@ -141,6 +141,22 @@
     "message": "フィルター",
     "description": "フィルターを開くボタン。"
   },
+  "workbenchSortLabel": {
+    "message": "章の並び順",
+    "description": "章のリストを並べるコントロールの名前。"
+  },
+  "workbenchSortListed": {
+    "message": "掲載順",
+    "description": "サイトが章を並べた順序。"
+  },
+  "workbenchSortNumber": {
+    "message": "番号順",
+    "description": "章の番号による順序。"
+  },
+  "workbenchSortTitle": {
+    "message": "タイトル順",
+    "description": "章のタイトルによる順序。"
+  },
   "workbenchNoChaptersSelected": {
     "message": "章が選択されていません",
     "description": "何もチェックされていないときに表示。"

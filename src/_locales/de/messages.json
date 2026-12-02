@@ -141,6 +141,22 @@
     "message": "Filter",
     "description": "Die Schaltfläche, die den Filter öffnet."
   },
+  "workbenchSortLabel": {
+    "message": "Reihenfolge der Kapitel",
+    "description": "Der Name der Auswahl, die die Kapitelliste ordnet."
+  },
+  "workbenchSortListed": {
+    "message": "Wie angegeben",
+    "description": "Die Reihenfolge, in der die Seite die Kapitel angegeben hat."
+  },
+  "workbenchSortNumber": {
+    "message": "Nach Nummer",
+    "description": "Die Reihenfolge der Kapitel nach ihrer Nummer."
+  },
+  "workbenchSortTitle": {
+    "message": "Nach Titel",
+    "description": "Die Reihenfolge der Kapitel nach ihrem Titel."
+  },
   "workbenchNoChaptersSelected": {
     "message": "Keine Kapitel ausgewählt",
     "description": "Wird angezeigt, wenn nichts angehakt ist."

@@ -141,6 +141,22 @@
     "message": "Filtrer",
     "description": "Le bouton qui ouvre le filtre."
   },
+  "workbenchSortLabel": {
+    "message": "Ordre des chapitres",
+    "description": "Le nom du contrôle qui ordonne la liste des chapitres."
+  },
+  "workbenchSortListed": {
+    "message": "Comme indiqués",
+    "description": "L'ordre dans lequel le site a indiqué les chapitres."
+  },
+  "workbenchSortNumber": {
+    "message": "Par numéro",
+    "description": "L'ordre des chapitres d'après leur numéro."
+  },
+  "workbenchSortTitle": {
+    "message": "Par titre",
+    "description": "L'ordre des chapitres d'après leur titre."
+  },
   "workbenchNoChaptersSelected": {
     "message": "Aucun chapitre sélectionné",
     "description": "Affiché quand rien n'est coché."

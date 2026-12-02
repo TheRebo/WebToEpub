@@ -74,6 +74,13 @@ const SOURCE = {
         "Shown when the range cannot be used.",
     ],
     workbenchFilter: ["Filter", "The button that opens the filter."],
+    workbenchSortLabel: [
+        "Order of chapters",
+        "The name of the control that orders the chapter list.",
+    ],
+    workbenchSortListed: ["As listed", "The order the site gave the chapters in."],
+    workbenchSortNumber: ["By number", "The order the chapters are in by their number."],
+    workbenchSortTitle: ["By title", "The order the chapters are in by their title."],
     workbenchNoChaptersSelected: ["No chapters selected", "Shown when nothing is ticked."],
     workbenchBusy: ["A book is being made", "Why Pack is unavailable while a download runs."],
     workbenchWaitingForChapters: ["Looking for chapters…", "Shown while the chapter list loads."],

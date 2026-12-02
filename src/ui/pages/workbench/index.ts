@@ -55,6 +55,7 @@ import {
     storyOptionSwitches,
     type Chapter,
     type ChapterRange,
+    type ChapterSort,
     type DownloadProgressState,
     type FilterState,
     type StoryMeta,
@@ -78,6 +79,7 @@ function initialState(): WorkbenchState {
         chapters: [],
         loadingChapters: false,
         filter: { query: "", useRegex: false, include: [], exclude: [] },
+        sort: "listed",
         usedDefaultParser: false,
         accessOrigin: undefined,
         progress: undefined,
@@ -527,6 +529,12 @@ export class WorkbenchController {
         });
         elements.filterButton.addEventListener("k-click", () => {
             this.#openFilter();
+        });
+        // The order the chapters are in. The list is re-ordered on the spot:
+        // a reader who wants the chapters in reading order should not have to
+        // ask for the list again.
+        elements.sortSelect.addEventListener("change", () => {
+            this.#store.setSort(elements.sortSelect.value as ChapterSort);
         });
 
         // --- The filter dialog ---

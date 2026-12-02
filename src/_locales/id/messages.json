@@ -141,6 +141,22 @@
     "message": "Saring",
     "description": "Tombol untuk membuka penyaring."
   },
+  "workbenchSortLabel": {
+    "message": "Urutan bab",
+    "description": "Nama kendali yang mengurutkan daftar bab."
+  },
+  "workbenchSortListed": {
+    "message": "Sesuai daftar",
+    "description": "Urutan seperti diberikan oleh situs."
+  },
+  "workbenchSortNumber": {
+    "message": "Menurut nomor",
+    "description": "Urutan bab menurut nomornya."
+  },
+  "workbenchSortTitle": {
+    "message": "Menurut judul",
+    "description": "Urutan bab menurut judulnya."
+  },
   "workbenchNoChaptersSelected": {
     "message": "Tidak ada bab yang dipilih",
     "description": "Ditampilkan saat tidak ada yang dicentang."

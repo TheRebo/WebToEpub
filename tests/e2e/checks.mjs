@@ -373,6 +373,68 @@ export async function run(harness) {
         assert(data.scrollTop > 0, `The list did not scroll (scrollTop is ${data.scrollTop}).`);
     });
 
+    await check("sorts the chapter list", async () => {
+        // The fixture's chapters are named "Chapter 1" to "Chapter 12", so
+        // sorting by number puts them in reading order, and sorting by title
+        // puts "Chapter 10" and "Chapter 11" before "Chapter 2".
+        const titles = async () =>
+            JSON.parse(
+                await harness.script(`
+                    const list = document.querySelector("k-list");
+                    const rows = Array.from(list.shadowRoot.querySelectorAll(".row"));
+                    return JSON.stringify(rows.map((row) => row.querySelector(".title")?.textContent ?? ""));
+                `),
+            );
+
+        const setSort = async (value) => {
+            await harness.script(`
+                const select = document.querySelector(".chapters-toolbar__sort");
+                select.value = ${JSON.stringify(value)};
+                select.dispatchEvent(new Event("change", { bubbles: true }));
+                return true;
+            `);
+            await sleep(300);
+        };
+
+        // The site's own order is the default.
+        await setSort("listed");
+        const listed = await titles();
+        assert(
+            listed[0]?.startsWith("Chapter 1:"),
+            `The site's own order is wrong (the first is "${listed[0]}").`,
+        );
+
+        // By number: "Chapter 2" comes before "Chapter 10", which a plain text
+        // sort would get wrong.
+        await setSort("number");
+        const byNumber = await titles();
+        const tenth = byNumber.find((title) => title.startsWith("Chapter 10:")) ?? "";
+        assert(
+            byNumber.length === 12,
+            `The list lost chapters when it was sorted (${byNumber.length} of 12).`,
+        );
+        assert(
+            (byNumber[1] ?? "").startsWith("Chapter 2:") && tenth && byNumber.indexOf(tenth) > 1,
+            `The chapters were not ordered by number (${byNumber.slice(0, 3).join(", ")}).`,
+        );
+
+        // By title: "Chapter 10" comes before "Chapter 2", the other way round.
+        await setSort("title");
+        const byTitle = await titles();
+        assert(
+            byTitle[0]?.startsWith("Chapter 10:"),
+            `The chapters were not ordered by title (the first is "${byTitle[0]}").`,
+        );
+
+        // The site's own order comes back.
+        await setSort("listed");
+        const restored = await titles();
+        assert(
+            restored[0]?.startsWith("Chapter 1:"),
+            `The site's own order was not restored (the first is "${restored[0]}").`,
+        );
+    });
+
     await check("selects, clears and inverts the selection", async () => {
         const selectedCount = async () =>
             Number(
