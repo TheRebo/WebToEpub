@@ -23,6 +23,28 @@ import { stripIllegalXmlCharacters } from "../util/xml-characters";
  */
 const XHTML_NAMESPACE = "http://www.w3.org/1999/xhtml";
 
+/** The namespace SVG elements live in. */
+const SVG_NAMESPACE = "http://www.w3.org/2000/svg";
+
+/**
+ * The name an element is written under.
+ *
+ * An HTML element's name is folded to lower case, because that is how HTML
+ * spells them. An SVG element's name is not: the name is part of the element,
+ * and a reader that is given `lineargradient` instead of `linearGradient` does
+ * not recognise it — the gradient is simply not drawn.
+ *
+ * The parser keeps the case of an SVG name for us — it is the only namespace
+ * whose names are case-sensitive — so the name is written as it stands.
+ *
+ * @param element The element.
+ * @returns The name to write.
+ */
+function elementName(element: Element): string {
+    if (element.namespaceURI === SVG_NAMESPACE) return element.tagName;
+    return element.tagName.toLowerCase();
+}
+
 /** The elements that never have content. */
 const VOID_ELEMENTS = new Set([
     "area",
@@ -83,7 +105,7 @@ function serializeNode(node: Node): string {
     if (node.nodeType === 4) return `<![CDATA[${splitCdata(node.nodeValue ?? "")}]]>`;
 
     const element = node as Element;
-    const tag = element.tagName.toLowerCase();
+    const tag = elementName(element);
 
     let output = `<${tag}`;
 
@@ -100,6 +122,11 @@ function serializeNode(node: Node): string {
         // The XHTML declaration is the exception: the root writes it, so
         // repeating it would say nothing new.
         if (attribute.name === "xmlns" && attribute.value === XHTML_NAMESPACE) continue;
+        // An attribute's name is written as it stands. A name that XML does
+        // not allow is dropped: a name carrying a `<` would start a tag, and
+        // the chapter would not be well-formed XML — which a reader refuses
+        // the whole book over, not just the one chapter.
+        if (!isXmlAttributeName(attribute.name)) continue;
         output += ` ${attribute.name}="${escapeAttribute(attribute.value)}"`;
     }
 
@@ -114,6 +141,24 @@ function serializeNode(node: Node): string {
     }
 
     return `${output}</${tag}>`;
+}
+
+/**
+ * Whether a name is one XML accepts for an attribute.
+ *
+ * An XML name may not hold a `<`, a `>`, a quote or an equals sign, and it
+ * may not start with a digit, a dot or a dash. A name that breaks the rule is
+ * not written out at all: an attribute whose name carries a `<` starts a tag
+ * where there should be none, and the file stops being well-formed XML.
+ *
+ * @param name The attribute's name.
+ * @returns Whether the name may be written.
+ */
+function isXmlAttributeName(name: string): boolean {
+    if (!name) return false;
+    // The XML name rule: a letter or an underscore, then letters, digits,
+    // hyphens, dots, underscores or colons.
+    return /^[A-Za-z_:][A-Za-z0-9._:-]*$/.test(name);
 }
 
 /**

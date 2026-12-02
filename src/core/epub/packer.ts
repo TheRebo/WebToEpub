@@ -224,16 +224,41 @@ const COVER_PAGE_PATH = "OEBPS/text/cover.xhtml";
 export function stylesheetHref(filePath: string): string {
     const fileDirectory = filePath.split("/").slice(0, -1);
     const cssDirectory = CSS_PATH.split("/").slice(0, -1);
+    const cssName = CSS_PATH.split("/").pop() ?? "styles.css";
 
-    // The number of directories the file has to climb to reach the root of
-    // the container, which is where the stylesheet's directory sits.
-    const climbs = fileDirectory.length - cssDirectory.length;
-    if (climbs <= 0) {
-        // The file is in the stylesheet's directory or above it, so the
-        // reference is a plain sibling name.
-        return CSS_PATH.split("/").pop() ?? "styles.css";
+    // The reference is resolved against the linking file, so it is the path
+    // from that file's directory to the stylesheet's directory. The two
+    // directories have to be compared, not just counted: a file at the root
+    // and the stylesheet in `OEBPS` are one directory apart in depth but not
+    // in place, and a reference that climbs only by depth points at a
+    // directory that has no stylesheet in it.
+    const shared = commonDirectoryDepth(fileDirectory, cssDirectory);
+    if (fileDirectory.length === shared && cssDirectory.length === shared) {
+        // The file is in the stylesheet's own directory, so the reference is
+        // a plain sibling name.
+        return cssName;
     }
-    return `${"../".repeat(climbs)}${CSS_PATH.split("/").pop()}`;
+
+    // The path climbs out of the file's directory and then down into the
+    // stylesheet's.
+    const climbs = fileDirectory.length - shared;
+    const descends = cssDirectory.slice(shared).join("/");
+    return `${"../".repeat(climbs)}${descends ? `${descends}/` : ""}${cssName}`;
+}
+
+/**
+ * How many leading directory names two paths share.
+ *
+ * @param first The first path's directory names.
+ * @param second The second path's directory names.
+ * @returns The number of names they have in common at the front.
+ */
+function commonDirectoryDepth(first: string[], second: string[]): number {
+    let shared = 0;
+    while (shared < first.length && shared < second.length && first[shared] === second[shared]) {
+        shared += 1;
+    }
+    return shared;
 }
 
 /**
@@ -574,13 +599,19 @@ export function buildPlaceholderChapter(
     reason: string,
     title?: string,
 ): ChapterToPack {
-    const safeUrl = redactUrl(url) ?? url;
+    // A URL that will not parse is not written into the book at all. The
+    // redaction exists to keep the query string out of a file the user sends
+    // to other people, and a URL that cannot be read cannot be redacted — so
+    // it is left out rather than written out unchanged.
+    const safeUrl = redactUrl(url);
     // The chapter keeps its own title, so the table of contents still says
     // which chapter is missing.
     const heading = title?.trim() || "Chapter unavailable";
+    const link = safeUrl
+        ? `\n    <p class="placeholder"><a href="${escapeText(safeUrl)}">${escapeText(safeUrl)}</a></p>`
+        : "";
     const body = `    <h1>${escapeText(heading)}</h1>
-    <p class="placeholder">${escapeText(reason)}</p>
-    <p class="placeholder"><a href="${escapeText(safeUrl)}">${escapeText(safeUrl)}</a></p>`;
+    <p class="placeholder">${escapeText(reason)}</p>${link}`;
     return {
         sourceUrl: url,
         title: heading,

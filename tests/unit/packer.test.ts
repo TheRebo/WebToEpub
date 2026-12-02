@@ -249,6 +249,19 @@ describe("buildPlaceholderChapter", () => {
         expect(placeholder.contentHtml).not.toContain("session");
         expect(placeholder.contentHtml).toContain("https://example.com/c/1");
     });
+
+    it("leaves out an address that cannot be read", () => {
+        // A URL that will not parse cannot be redacted, so it is left out
+        // rather than written out unchanged — writing it out would put
+        // whatever it holds into a file the user sends to other people.
+        const placeholder = buildPlaceholderChapter(
+            "not a url ?token=secret",
+            "The site refused the request.",
+        );
+        expect(placeholder.contentHtml).not.toContain("secret");
+        expect(placeholder.contentHtml).not.toContain("not a url");
+        expect(placeholder.contentHtml).toContain("The site refused the request.");
+    });
 });
 
 describe("buildPlaceholderImage", () => {
@@ -347,6 +360,16 @@ describe("the stylesheet reference", () => {
 
     it("links the stylesheet from a file in the same directory", () => {
         expect(stylesheetHref("OEBPS/nav.xhtml")).toBe("styles.css");
+    });
+
+    it("links the stylesheet from a file outside the stylesheet's directory", () => {
+        // The two directories are compared, not just counted. A file at the
+        // root of the container and the stylesheet in `OEBPS` are one level
+        // apart in depth but not in place, and a reference that climbs only
+        // by depth points at a directory with no stylesheet in it.
+        expect(stylesheetHref("chapter-0001.xhtml")).toBe("OEBPS/styles.css");
+        expect(stylesheetHref("other/chapter-0001.xhtml")).toBe("../OEBPS/styles.css");
+        expect(stylesheetHref("OEBPS/text/deep/chapter-0001.xhtml")).toBe("../../styles.css");
     });
 
     it("puts the stylesheet where the reference points", () => {

@@ -19,7 +19,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { readEpubFromFiles } from "../support/epub-reader";
-import { buildNcxXml, buildPackageXml } from "../../src/core/epub/writer";
+import { buildNavXml, buildNcxXml, buildPackageXml } from "../../src/core/epub/writer";
 import type { EpubDocument, EpubFile, NavigationPoint } from "../../src/core/epub/document";
 
 /** A file in a fake container. */
@@ -167,6 +167,52 @@ describe("the navigation document", () => {
         // The chapters are not in the top-level list as well.
         const labels = document.toc.map((point) => point.label);
         expect(labels).not.toContain("One");
+    });
+
+    it("writes an entry that is nested more than one level deep", () => {
+        // The navigation document and the NCX have to agree about what the
+        // book contains. The NCX follows the nesting all the way down; the
+        // navigation document has to as well, or an entry three levels deep
+        // is silently dropped from the book.
+        const toc: NavigationPoint[] = [
+            {
+                label: "Part One",
+                src: "part-0001.xhtml",
+                children: [
+                    {
+                        label: "Chapter One",
+                        src: "chapter-0001.xhtml",
+                        children: [
+                            { label: "A scene", src: "chapter-0001.xhtml#scene", children: [] },
+                        ],
+                    },
+                ],
+            },
+        ];
+
+        const xml = buildNavXml({
+            version: 3,
+            package: {
+                metadata: {
+                    identifier: "urn:uuid:1",
+                    title: "A Story",
+                    language: "en",
+                    creators: [],
+                    subjects: [],
+                    modified: "2024-01-02T03:04:05Z",
+                },
+                manifest: [],
+                spine: [],
+                uniqueIdentifier: "id",
+            },
+            toc,
+        } as unknown as EpubDocument);
+
+        expect(xml).toContain("A scene");
+        // The nesting is followed, so the deepest entry is inside its own
+        // list rather than sitting beside its parent: one list for the book's
+        // chapters, and one for each level below that.
+        expect(xml.match(/<ol>/g)).toHaveLength(3);
     });
 });
 

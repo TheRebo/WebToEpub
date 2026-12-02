@@ -146,6 +146,40 @@ describe("serializeAsXml", () => {
         parseXml(`<root>${xml}</root>`);
     });
 
+    it("keeps the case of an SVG element's name", () => {
+        // SVG names are case-sensitive. `linearGradient` is not the same
+        // element as `lineargradient`, and a reader that is given the
+        // lower-cased name does not draw the gradient at all.
+        const document = new DOMParser().parseFromString(
+            "<svg xmlns='http://www.w3.org/2000/svg'>" +
+                "<linearGradient id='g'><stop/></linearGradient>" +
+                "<clipPath id='c'/><textPath>x</textPath></svg>",
+            "text/html",
+        );
+        const xml = serializeAsXml(document.body);
+
+        expect(xml).toContain("<linearGradient");
+        expect(xml).toContain("<clipPath");
+        expect(xml).toContain("<textPath");
+        expect(xml).not.toContain("lineargradient");
+        parseXml(`<root>${xml}</root>`);
+    });
+
+    it("leaves out an attribute whose name XML does not allow", () => {
+        // A name carrying a `<` would start a tag where there should be none,
+        // and the chapter would stop being well-formed XML — which a reader
+        // refuses the whole book over, not just the one chapter.
+        const document = new DOMParser().parseFromString(
+            "<p foo<bar='1' ok='2'>x</p>",
+            "text/html",
+        );
+        const xml = serializeAsXml(document.body);
+
+        expect(xml).not.toContain("foo<bar");
+        expect(xml).toContain('ok="2"');
+        parseXml(`<root>${xml}</root>`);
+    });
+
     it("does not repeat the namespace the chapter's root already declares", () => {
         const document = new DOMParser().parseFromString(
             "<div xmlns='http://www.w3.org/1999/xhtml'><p>Hello</p></div>",

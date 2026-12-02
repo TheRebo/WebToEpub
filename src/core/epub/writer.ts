@@ -133,9 +133,12 @@ export function buildPackageXml(document: EpubDocument): string {
               .join("\n")
         : "";
 
+    // Every block in the metadata ends with a newline, so that the element
+    // after it starts on a line of its own. A block that does not runs the
+    // last of its elements into the next one.
     const subjects = metadata.subjects
-        .map((subject) => `    <dc:subject>${escapeXml(subject)}</dc:subject>`)
-        .join("\n");
+        .map((subject) => `    <dc:subject>${escapeXml(subject)}</dc:subject>\n`)
+        .join("");
 
     const manifestXml = manifest
         .map((item) => {
@@ -274,6 +277,28 @@ function buildNcxPoint(
 }
 
 /**
+ * One entry of the navigation document's list.
+ *
+ * A nested entry must sit in its own `<ol>`; a bare `<li>` inside an `<li>` is
+ * not a valid navigation document. The nesting is followed all the way down,
+ * so an entry three levels deep is written at its own level rather than being
+ * dropped — the navigation document and the NCX have to agree about what the
+ * book contains.
+ *
+ * @param point The point to write.
+ * @param depth How deep the point sits in the tree.
+ * @returns The entry's XML.
+ */
+function buildNavItem(point: NavigationPoint, depth = 1): string {
+    const indent = "    ".repeat(depth);
+    const children =
+        point.children.length > 0
+            ? `\n${indent}  <ol>\n${point.children.map((child) => buildNavItem(child, depth + 2)).join("\n")}\n${indent}  </ol>`
+            : "";
+    return `${indent}<li><a href="${escapeXmlAttribute(point.src)}">${escapeXml(point.label)}</a>${children}</li>`;
+}
+
+/**
  * The EPUB 3 navigation document.
  *
  * @param document The EPUB document.
@@ -282,17 +307,7 @@ function buildNcxPoint(
  *   name.
  */
 export function buildNavXml(document: EpubDocument, stylesheet = "styles.css"): string {
-    const listItems = document.toc
-        .map((point) => {
-            // A nested entry must sit in its own <ol>; a bare <li> inside an
-            // <li> is not a valid navigation document.
-            const children =
-                point.children.length > 0
-                    ? `\n      <ol>\n${point.children.map((child) => `        <li><a href="${escapeXmlAttribute(child.src)}">${escapeXml(child.label)}</a></li>`).join("\n")}\n      </ol>`
-                    : "";
-            return `    <li><a href="${escapeXmlAttribute(point.src)}">${escapeXml(point.label)}</a>${children}</li>`;
-        })
-        .join("\n");
+    const listItems = document.toc.map((point) => buildNavItem(point)).join("\n");
 
     return `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE html>
