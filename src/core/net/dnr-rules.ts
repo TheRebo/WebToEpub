@@ -202,7 +202,19 @@ export const PRIVATE_HOST_URL_PATTERN =
     "|169\\.254\\.[0-9]+\\.[0-9]+" +
     "|172\\.(1[6-9]|2[0-9]|3[01])\\.[0-9]+\\.[0-9]+" +
     "|192\\.168\\.[0-9]+\\.[0-9]+" +
-    "|\\[(::1?|::ffff:[^\\]]*|f[cd][0-9a-f]*:[^\\]]*|fe[89ab][0-9a-f]*:[^\\]]*|ff[0-9a-f]*:[^\\]]*)\\]" +
+    // A host name with no dot in it is a bare name — `nas`, `router` — and
+    // is resolved through the local search domain rather than on the public
+    // internet, so it names something on the user's own network. The name
+    // may not hold a dot, and the pattern has to say so: a name that may
+    // hold one would match the first part of every public host.
+    "|[^/:?#.]+" +
+    // The bracketed IPv6 addresses. `::ffff:` is an IPv4-mapped address and
+    // `::` is an IPv4-compatible one; both carry a whole IPv4 address in
+    // their last four bytes, and both reach the same hosts the IPv4 forms do.
+    // The address may be written with the last four bytes in dotted form
+    // (`::127.0.0.1`) or in the hexadecimal form the URL parser rewrites it
+    // into (`::7f00:1`), so both are matched.
+    "|\\[(::1?|::ffff:[^\\]]*|::([0-9a-f]{1,4}:)?[^\\]]*|f[cd][0-9a-f]*:[^\\]]*|fe[89ab][0-9a-f]*:[^\\]]*|ff[0-9a-f]*:[^\\]]*)\\]" +
     ")\\.?(:[0-9]+)?([/?#]|$)";
 
 /** Every resource type the extension's own requests can have. */

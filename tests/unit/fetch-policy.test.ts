@@ -119,6 +119,23 @@ describe("mayFetchUrl", () => {
         expect(await mayFetchUrl("http://nas.local:8080/story")).toBeNull();
     });
 
+    it("refuses a bare host name the user has not allowed", async () => {
+        // A name with no dot in it is not a name on the public internet: it is
+        // resolved through the local machine's own search domain, so it names
+        // something on the user's network. ADR-0032 lists a bare host name
+        // among the private hosts.
+        setNamespace(namespaceWith([]) as never);
+        expect(await mayFetchUrl("http://nas/story")).toBeNull();
+        expect(await mayFetchUrl("http://router:8080/admin")).toBeNull();
+    });
+
+    it("allows a bare host name the user has allowed", async () => {
+        // A story served from a machine on the user's own network is a real
+        // thing, and the grant is the answer.
+        setNamespace(namespaceWith(["http://nas/*"]) as never);
+        expect(await mayFetchUrl("http://nas/story")).not.toBeNull();
+    });
+
     it("refuses a private host when there is no browser to ask", async () => {
         setNamespace(undefined);
         expect(await mayFetchUrl("http://192.168.1.10/story/1")).toBeNull();

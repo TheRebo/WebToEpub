@@ -185,6 +185,25 @@ describe("the fetch client's custom-error handling", () => {
         expect(fetchMock.mock.calls.length).toBe(3);
     });
 
+    it("does not retry a JSON request whose body is not JSON", async () => {
+        // A body that is not JSON is the server's answer, not a hiccup. Asking
+        // again only wastes the server's time, and the failure is not about the
+        // network, so there is nothing a retry would fix.
+        const { client, fetchMock } = clientReturning(
+            "<html>not json</html>",
+            neverCustom,
+            "application/json",
+        );
+
+        await expect(
+            client.fetchJson("https://example.com/api", {
+                retry: { maxAttempts: 3, baseDelayMs: 1 },
+            }),
+        ).rejects.toThrow(/Invalid JSON/);
+
+        expect(fetchMock.mock.calls.length).toBe(1);
+    });
+
     it("returns the JSON when the handler does not claim it", async () => {
         const fetchMock = vi.fn(async () => new Response('{"ok":true}', { status: 200 }));
         const client = new FetchClient({ fetch: fetchMock as never, sleep: async () => {} });
@@ -710,6 +729,33 @@ describe("the fetch client's deadline", () => {
             const result = await pending;
             expect(result.text).toContain("late");
             expect(calls).toBe(2);
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
+    it("leaves no timer running once the body has been read", async () => {
+        // The deadline that waits for a body is cleared when the body has been
+        // read. A timer that is left running keeps the request's controller,
+        // its signal and the closure over them alive, and a download makes
+        // hundreds of requests.
+        vi.useFakeTimers();
+        try {
+            const fetchMock = vi.fn(
+                async () =>
+                    new Response("<html>fine</html>", {
+                        status: 200,
+                        headers: { "content-type": "text/html" },
+                    }),
+            );
+            const client = new FetchClient({ fetch: fetchMock as never, sleep: async () => {} });
+
+            const before = vi.getTimerCount();
+            await client.fetchHtml("https://example.com/chapter");
+
+            // The timer that waited for the headers is gone, and the one that
+            // waited for the body was never left behind.
+            expect(vi.getTimerCount()).toBe(before);
         } finally {
             vi.useRealTimers();
         }

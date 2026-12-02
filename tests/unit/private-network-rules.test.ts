@@ -39,6 +39,21 @@ describe("the private-network block pattern", () => {
         "http://[::1]/",
         "http://[fd00::1]/",
         "http://[fe80::1]/",
+        // IPv4-compatible IPv6 addresses (`::/96`). The URL parser rewrites
+        // them into their hexadecimal form, so `::127.0.0.1` arrives as
+        // `::7f00:1`. They carry a whole IPv4 address in their last four
+        // bytes, and they reach the same hosts the IPv4 forms do.
+        "http://[::7f00:1]/",
+        "http://[::a9fe:a9fe]/",
+        "http://[::10.0.0.1]/",
+        // IPv4-mapped IPv6 addresses (`::ffff:0:0/96`).
+        "http://[::ffff:7f00:1]/",
+        "http://[::ffff:a9fe:a9fe]/",
+        // A bare host name — `nas`, `router` — is resolved through the
+        // local search domain, so it names something on the user's network.
+        "http://nas/",
+        "http://router:8080/admin",
+        "http://printer/",
         "https://example.com/",
         "https://172.32.0.1/",
         "https://100.128.0.1/",

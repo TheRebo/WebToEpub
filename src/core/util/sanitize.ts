@@ -460,6 +460,13 @@ export function isPrivateHost(hostname: string): boolean {
     // A bare IPv6 address without brackets.
     if (host.includes(":")) return isPrivateIpv6(host);
 
+    // A host name with no dot in it is a bare name: `nas`, `router`,
+    // `printer`. It is not a name on the public internet — a name with a dot
+    // is what the internet uses — so it is resolved through the local
+    // machine's own search domain, and it names something on the user's
+    // network. ADR-0032 lists a bare host name among the private hosts.
+    if (!host.includes(".")) return true;
+
     return false;
 }
 

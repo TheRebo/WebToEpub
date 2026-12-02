@@ -264,6 +264,16 @@ export function looksLikeChallenge(bodyText: string): boolean {
 export class FetchClient {
     #environment: FetchEnvironment;
     #customErrorHandler: CustomErrorHandler | undefined;
+    /**
+     * The responses whose body has not been read yet, and the deadline that
+     * covers their bodies.
+     *
+     * The deadline that waits for a body is cleared once the body has been
+     * read. Without this the timer is left running for the rest of the
+     * request's life, and a download that makes hundreds of requests leaves
+     * hundreds of live timers behind it.
+     */
+    #pendingBodies = new WeakMap<Response, () => void>();
 
     constructor(environment: FetchEnvironment = defaultEnvironment()) {
         this.#environment = environment;
@@ -480,9 +490,14 @@ export class FetchClient {
                     try {
                         json = JSON.parse(text);
                     } catch {
+                        // A body that is not JSON is the server's answer, not a
+                        // hiccup. Asking again only wastes the server's time,
+                        // so the failure carries a code and the retry loop
+                        // leaves it alone.
                         throw new FetchError(`Invalid JSON from ${url}`, {
                             url,
                             attempts: attempt,
+                            code: "PARSE_FAILED",
                         });
                     }
                     return { response, json, url: response.url || url };
@@ -672,7 +687,8 @@ export class FetchClient {
                 });
             }
 
-            const response = await this.#request(validated.href, headers, options, method, body);
+            const request = await this.#request(validated.href, headers, options, method, body);
+            const response = request.response;
 
             // The browser follows redirects itself: a manual redirect comes back
             // opaque, with no status and no location to follow. A private hop
@@ -681,6 +697,7 @@ export class FetchClient {
             if (response.redirected && response.url && response.url !== validated.href) {
                 if (!(await mayFetchUrl(response.url))) {
                     await response.body?.cancel().catch(() => undefined);
+                    request.bodyRead();
                     throw new FetchError(`Refused to fetch ${response.url}`, {
                         url: response.url,
                         attempts: 1,
@@ -693,6 +710,10 @@ export class FetchClient {
             // walked hop by hop, each hop checked above.
             const location = response.headers.get("location");
             if (!location || response.status < 300 || response.status >= 400) {
+                // The body is read by the caller, so the deadline that covers
+                // it is cleared once the body has been read. The caller is
+                // told when that has happened.
+                this.#pendingBodies.set(response, request.bodyRead);
                 return response;
             }
 
@@ -700,12 +721,14 @@ export class FetchClient {
             try {
                 next = new URL(location, validated.href).href;
             } catch {
+                this.#pendingBodies.set(response, request.bodyRead);
                 return response;
             }
 
             // The next hop is validated at the top of the loop, so a redirect
             // to a private address is refused before the request is made.
             if (hop === MAX_REDIRECTS) {
+                request.bodyRead();
                 throw new FetchError(`Too many redirects for ${url}`, {
                     status: response.status,
                     url: current,
@@ -724,6 +747,8 @@ export class FetchClient {
                 body = null;
             }
 
+            // The hop that is being left behind has no body to read.
+            request.bodyRead();
             current = next;
         }
 
@@ -736,6 +761,9 @@ export class FetchClient {
 
     /**
      * Make a single request, with a deadline.
+     *
+     * The deadline covers the wait for the headers, and then the wait for the
+     * body, so the caller is handed a way to say that the body is finished.
      */
     async #request(
         url: string,
@@ -743,7 +771,7 @@ export class FetchClient {
         options: FetchOptions,
         method: string,
         body: BodyInit | null,
-    ): Promise<Response> {
+    ): Promise<{ response: Response; bodyRead: () => void }> {
         // The deadline covers the wait for the headers. The body then gets a
         // longer one of its own, so a large image on a slow link can finish.
         const deadline = new AbortController();
@@ -751,6 +779,18 @@ export class FetchClient {
         const signal = options.signal
             ? AbortSignal.any([options.signal, deadline.signal])
             : deadline.signal;
+
+        // The body timer is cleared when the body has been read. A timer that
+        // is left running keeps the whole request alive — the controller, the
+        // signal and the closure over them — for as long as it waits, and a
+        // download makes hundreds of requests.
+        let bodyTimer: ReturnType<typeof setTimeout> | undefined;
+        const clearBodyTimer = (): void => {
+            if (bodyTimer !== undefined) {
+                clearTimeout(bodyTimer);
+                bodyTimer = undefined;
+            }
+        };
 
         try {
             const response = await this.#environment.fetch(url, {
@@ -763,9 +803,17 @@ export class FetchClient {
             });
             clearTimeout(timer);
             timer = setTimeout(() => deadline.abort(), BODY_TIMEOUT_MS);
-            return response;
+            bodyTimer = timer;
+            return {
+                response,
+                bodyRead: () => {
+                    clearTimeout(timer);
+                    clearBodyTimer();
+                },
+            };
         } catch (error) {
             clearTimeout(timer);
+            clearBodyTimer();
             // A timeout is a transport failure like any other, so it is
             // retried; its name says what happened.
             if (deadline.signal.aborted && !options.signal?.aborted) {
@@ -807,6 +855,33 @@ export class FetchClient {
      * @returns The body's bytes.
      */
     async #readBody(response: Response, limit: number, signal?: AbortSignal): Promise<Uint8Array> {
+        // The deadline that covers the body stops once the body has been read.
+        // The timer is cleared here, in a `finally`, so that it goes away
+        // whether the read succeeded or failed.
+        const bodyRead = this.#pendingBodies.get(response);
+        try {
+            return await this.#readBodyBytes(response, limit, signal);
+        } finally {
+            if (bodyRead) {
+                this.#pendingBodies.delete(response);
+                bodyRead();
+            }
+        }
+    }
+
+    /**
+     * Read a response's body into a byte array.
+     *
+     * @param response The response.
+     * @param limit The largest body to accept, in bytes.
+     * @param signal The signal that stops the read, when there is one.
+     * @returns The body's bytes.
+     */
+    async #readBodyBytes(
+        response: Response,
+        limit: number,
+        signal?: AbortSignal,
+    ): Promise<Uint8Array> {
         const declared = Number(response.headers.get("content-length") ?? "");
         if (Number.isFinite(declared) && declared > limit) {
             throw new FetchError("The response was too large to read.", {
