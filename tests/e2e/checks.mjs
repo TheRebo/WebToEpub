@@ -343,6 +343,36 @@ export async function run(harness) {
         assertEqual(result.titleText, "中文", "The GBK page was not decoded as GBK.");
     });
 
+    await check("scrolls the chapter list", async () => {
+        // The list is virtualised: the rows are placed inside a spacer of a
+        // computed height, and the viewport that holds them scrolls. The
+        // viewport has to be bounded by the panel, or it grows to fit every
+        // row, its scroll range is zero, and the chapters below the fold are
+        // out of the user's reach.
+        const result = await harness.script(`
+            const list = document.querySelector("k-list");
+            const viewport = list.shadowRoot.querySelector(".viewport");
+            const before = {
+                clientHeight: viewport.clientHeight,
+                scrollHeight: viewport.scrollHeight,
+            };
+            viewport.scrollTop = 120;
+            viewport.dispatchEvent(new Event("scroll"));
+            return JSON.stringify({
+                before,
+                scrollTop: viewport.scrollTop,
+                rows: list.shadowRoot.querySelectorAll(".row").length,
+            });
+        `);
+
+        const data = JSON.parse(result);
+        assert(
+            data.before.scrollHeight > data.before.clientHeight,
+            `The list has nothing to scroll (${data.before.scrollHeight} tall, ${data.before.clientHeight} visible).`,
+        );
+        assert(data.scrollTop > 0, `The list did not scroll (scrollTop is ${data.scrollTop}).`);
+    });
+
     await check("selects, clears and inverts the selection", async () => {
         const selectedCount = async () =>
             Number(

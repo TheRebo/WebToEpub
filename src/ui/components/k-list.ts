@@ -106,7 +106,6 @@ const SPACER_MARGIN = 8;
 
 const LIST_STYLES = `
 :host {
-    display: block;
     position: relative;
     /*
      * The rows are absolutely positioned inside a spacer of a computed
@@ -121,6 +120,15 @@ const LIST_STYLES = `
     flex: 1 1 0;
     min-height: 240px;
     contain: content;
+    /*
+     * The host is a flex column, and the viewport is its only child. The
+     * viewport has to fill the host and stop there: a viewport with no
+     * height of its own grows to fit the rows, and a viewport that is as
+     * tall as its contents cannot scroll at all — the scroll range is
+     * zero, and the user cannot reach the chapters below the fold.
+     */
+    display: flex;
+    flex-direction: column;
 }
 
 :host([hidden]) { display: none; }
@@ -131,6 +139,13 @@ const LIST_STYLES = `
     overflow-x: hidden;
     overscroll-behavior: contain;
     border-radius: var(--radius-sm);
+    /*
+     * The viewport is the flex item that fills the host. It may not grow
+     * past the host — that is the whole point of the list — and it may not
+     * be pushed up by its contents either, so its minimum height is zero.
+     */
+    flex: 1 1 0;
+    min-height: 0;
 }
 
 /* The viewport is the list's tab stop; the document's focus rule does not
