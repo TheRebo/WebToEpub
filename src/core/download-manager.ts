@@ -144,6 +144,22 @@ interface Job {
      * progress is reported.
      */
     finished: boolean;
+    /**
+     * Whether the job has been asked to stop but has not stopped yet.
+     *
+     * The user is told at once that the job was cancelled, but the work that
+     * was in flight still has to unwind. The cleanup hook waits for that, so
+     * it never runs while the job is still working.
+     */
+    stopping: boolean;
+    /**
+     * The phase that was last reported to the user.
+     *
+     * A job that stops without changing its state — one cancelled during the
+     * preparation — has already been reported. The phase is not reported a
+     * second time, so the user's page does not see the same state twice.
+     */
+    reportedPhase: JobPhase | undefined;
 }
 
 /** The phases of a job. */
@@ -634,29 +650,43 @@ export class DownloadManager {
             fileName: undefined,
             fileSize: undefined,
             finished: false,
+            stopping: false,
+            reportedPhase: undefined,
         };
         this.#jobs.set(id, job);
 
-        void this.#run(job).catch((error) => {
-            // A cancellation is not a failure. The user asked for the job to
-            // stop, and the abort error that carries that request must not be
-            // allowed to turn "cancelled" into "failed" — the user pressed the
-            // button and would then be told the download went wrong.
-            if (job.controller.signal.aborted || isAbortError(error)) {
-                job.phase = "cancelled";
-                job.error = undefined;
-                this.#report(job);
+        void this.#run(job)
+            .catch((error) => {
+                // A cancellation is not a failure. The user asked for the job to
+                // stop, and the abort error that carries that request must not
+                // be allowed to turn "cancelled" into "failed" — the user pressed
+                // the button and would then be told the download went wrong.
+                if (job.controller.signal.aborted || isAbortError(error)) {
+                    job.phase = "cancelled";
+                    job.error = undefined;
+                    return;
+                }
+                // The user sees a sentence; the stack is only here, in the
+                // worker's console, where a bug report can find it.
+                console.error("[kintsugi] The download failed:", error);
+                job.phase = "failed";
+                job.error = toUserFacingError(error);
+            })
+            .finally(() => {
+                // The job has stopped, whatever stopped it. The cleanup hook
+                // waits until now, so that it never runs while the job is
+                // still working.
+                //
+                // The phase is reported again only when it has changed since
+                // the last report: a job that finished normally has already
+                // been reported as complete, and a job cancelled during the
+                // preparation was already reported as cancelled. The user's
+                // pages should not see the same state twice.
+                job.stopping = false;
+                if (job.reportedPhase === job.phase) this.#finish(job);
+                else this.#report(job);
                 this.#pruneFinishedJobs();
-                return;
-            }
-            // The user sees a sentence; the stack is only here, in the
-            // worker's console, where a bug report can find it.
-            console.error("[kintsugi] The download failed:", error);
-            job.phase = "failed";
-            job.error = toUserFacingError(error);
-            this.#report(job);
-            this.#pruneFinishedJobs();
-        });
+            });
 
         return id;
     }
@@ -667,6 +697,11 @@ export class DownloadManager {
         if (!job) return false;
         if (job.phase === "complete" || job.phase === "failed") return false;
         job.controller.abort();
+        // The job is stopping, not stopped: the work that was in flight still
+        // has to unwind. The phase is reported as "cancelled" at once, because
+        // that is what the user asked for and what they should see, but the
+        // cleanup hook waits until the job has really finished.
+        job.stopping = true;
         job.phase = "cancelled";
         this.#report(job);
         return true;
@@ -795,6 +830,18 @@ export class DownloadManager {
                     signal,
                     behaviour,
                 );
+                // The cancel can land while the fetch is waiting. The request
+                // may still come back normally — a page that was already on
+                // its way answers even after the abort — so the signal is
+                // checked again here, before the chapter is taken. Without
+                // this the job would carry on to the image phase and report
+                // it, and the user would be told the book was cancelled and
+                // then that it was downloading images.
+                if (signal.aborted) {
+                    job.phase = "cancelled";
+                    this.#report(job);
+                    return;
+                }
                 if (dom === null) {
                     // A chapter that could not be read is either skipped or
                     // kept as a placeholder, depending on the user's
@@ -1420,15 +1467,35 @@ export class DownloadManager {
     #report(job: Job): void {
         const progress = this.#toProgress(job);
         this.#dependencies.onProgress?.(progress);
+        job.reportedPhase = job.phase;
 
         // A job that has reached a terminal phase is finished for good. The
         // `onFinished` hook runs exactly once per job, so the cleanup it
         // performs — removing the copied partitioned cookies — happens once
         // too.
-        if (TERMINAL_PHASES.has(job.phase) && !job.finished) {
+        //
+        // A job that is still unwinding is not finished yet. The user has
+        // been told it was cancelled, but the work that was in flight is still
+        // running, and the cleanup it does — taking the copied session
+        // cookies away — would pull them out from under the job.
+        if (TERMINAL_PHASES.has(job.phase) && !job.finished && !job.stopping) {
             job.finished = true;
             this.#dependencies.onFinished?.(progress);
         }
+    }
+
+    /**
+     * Run the cleanup hook for a job that has stopped.
+     *
+     * The hook runs exactly once per job. It is kept apart from the report,
+     * because a job can stop without its state changing: a job cancelled
+     * during the preparation was already reported as cancelled, and the
+     * user's pages should not see the same state twice.
+     */
+    #finish(job: Job): void {
+        if (job.finished) return;
+        job.finished = true;
+        this.#dependencies.onFinished?.(this.#toProgress(job));
     }
 }
 

@@ -191,4 +191,124 @@ describe("cancelling a download", () => {
         expect(saved).toEqual([]);
         expect(progress.phase).toBe("cancelled");
     });
+
+    it("stays cancelled when the cancel lands while a chapter fetch is in flight", async () => {
+        // The chapter fetch is held open, so the cancel arrives while the
+        // request is waiting. The request then resolves *normally* — it does
+        // not throw an abort error — and the job must not carry on to the
+        // image phase. A job that reported "cancelled" and then reported
+        // "downloading-images" afterwards is telling the user two things at
+        // once, and it is still running after the user asked it to stop.
+        let release = (): void => {
+            // Nothing to release yet.
+        };
+        const chapterGate = new Promise<void>((resolve) => {
+            release = resolve;
+        });
+        let chapterEntered = (): void => {
+            // Nothing to wait for yet.
+        };
+        const chapterStarted = new Promise<void>((resolve) => {
+            chapterEntered = resolve;
+        });
+
+        const phases: string[] = [];
+        let finishedWhileRunning = false;
+
+        const parser: Parser = {
+            getRateLimit: () => 0,
+            fetchChapter: async () => {
+                chapterEntered();
+                await chapterGate;
+                const html = "<html><body><p>Prose.</p></body></html>";
+                return new DOMParser().parseFromString(html, "text/html");
+            },
+            extractAuthor: () => "An Author",
+            extractTitleImpl: () => "The Story",
+            extractLanguage: () => "en",
+            extractSubject: () => null,
+            extractDescription: () => null,
+            extractPublisher: () => null,
+            extractDatePublished: () => null,
+            extractChapterContent: () => {
+                const element = document.createElement("div");
+                element.appendChild(document.createElement("p"));
+                return element;
+            },
+            findCoverImageUrl: () => null,
+        } as unknown as Parser;
+
+        const { manager, saved } = harnessWithThrottle({
+            parserFor: () => parser,
+            onProgress: (progress: JobProgress) => {
+                phases.push(progress.phase);
+            },
+            onFinished: () => {
+                // The cleanup hook must not run while the job is still working.
+                // The job's own phase at that moment says whether it has.
+                finishedWhileRunning = phases.at(-1) !== "cancelled";
+            },
+        });
+
+        const jobId = manager.start("https://example.com/story", "The Story", [
+            { sourceUrl: "https://example.com/1", title: "One" },
+        ]);
+
+        await chapterStarted;
+        expect(manager.cancel(jobId)).toBe(true);
+        release();
+
+        const progress = await settle(manager, jobId);
+        await new Promise((resolve) => setTimeout(resolve, 50));
+
+        // The last phase the user sees is the terminal one.
+        expect(phases.at(-1)).toBe("cancelled");
+        expect(phases).not.toContain("downloading-images");
+        expect(progress.phase).toBe("cancelled");
+        expect(saved).toEqual([]);
+        // The job finished only once it had actually stopped.
+        expect(finishedWhileRunning).toBe(false);
+    });
+
+    it("reports a finished job's phase once, not twice", async () => {
+        // The job's cleanup runs when the job stops, and the phase is reported
+        // at the same time. A job that reports "complete" twice makes the
+        // user's page do the work of finishing twice.
+        const phases: string[] = [];
+        const { manager } = harnessWithThrottle({
+            parserFor: () =>
+                ({
+                    getRateLimit: () => 0,
+                    fetchChapter: async () =>
+                        new DOMParser().parseFromString(
+                            "<html><body><p>Prose.</p></body></html>",
+                            "text/html",
+                        ),
+                    extractAuthor: () => "An Author",
+                    extractTitleImpl: () => "The Story",
+                    extractLanguage: () => "en",
+                    extractSubject: () => null,
+                    extractDescription: () => null,
+                    extractPublisher: () => null,
+                    extractDatePublished: () => null,
+                    extractChapterContent: () => {
+                        const element = document.createElement("div");
+                        element.appendChild(document.createElement("p"));
+                        return element;
+                    },
+                    findCoverImageUrl: () => null,
+                }) as unknown as Parser,
+            onProgress: (progress: JobProgress) => {
+                phases.push(progress.phase);
+            },
+        });
+
+        const jobId = manager.start("https://example.com/story", "The Story", [
+            { sourceUrl: "https://example.com/1", title: "One" },
+        ]);
+        await settle(manager, jobId);
+        await new Promise((resolve) => setTimeout(resolve, 50));
+
+        expect(phases.filter((phase) => phase === "complete")).toHaveLength(1);
+    });
 });
