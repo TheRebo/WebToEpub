@@ -145,4 +145,29 @@ describe("mergeLibraryEntry", () => {
         const entry = makeEntry();
         expect(mergeLibraryEntry(null, entry)).toBe(entry);
     });
+
+    it("keeps the cover that is already there when the new download found none", () => {
+        // A download that found no cover — because the story's page no longer
+        // names one, or because the picture could not be fetched — does not
+        // throw away a cover the user already has and that is still good.
+        const cover = new Uint8Array([1, 2, 3]);
+        const existing = makeEntry({ cover, coverMediaType: "image/png" });
+        const merged = mergeLibraryEntry(existing, makeEntry({ cover: undefined }));
+
+        expect(merged.cover).toBe(cover);
+        expect(merged.coverMediaType).toBe("image/png");
+    });
+
+    it("takes the new cover when the new download found one", () => {
+        const cover = new Uint8Array([1, 2, 3]);
+        const newer = new Uint8Array([4, 5, 6]);
+        const existing = makeEntry({ cover, coverMediaType: "image/png" });
+        const merged = mergeLibraryEntry(
+            existing,
+            makeEntry({ cover: newer, coverMediaType: "image/jpeg" }),
+        );
+
+        expect(merged.cover).toBe(newer);
+        expect(merged.coverMediaType).toBe("image/jpeg");
+    });
 });

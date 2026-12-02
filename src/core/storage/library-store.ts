@@ -94,6 +94,11 @@ export function openLibraryDatabase(
  * date it was first added, so that a re-download does not make an old book
  * look new, and it takes the new title, author, cover and chapter list.
  *
+ * The cover is the one thing that is only taken when there is one. A download
+ * that found no cover — because the story's page no longer names one, or
+ * because the picture could not be fetched — does not throw away a cover the
+ * user already has and that is still perfectly good.
+ *
  * @param existing The entry that is already there, or `null` for a new story.
  * @param entry The entry that has just been produced.
  * @returns The entry to store.
@@ -103,11 +108,18 @@ export function mergeLibraryEntry(
     entry: LibraryEntry,
 ): LibraryEntry {
     if (!existing) return entry;
-    return {
+    const merged: LibraryEntry = {
         ...entry,
         id: existing.id,
         addedAt: existing.addedAt,
     };
+    // A cover that was found in the new download is the one to show. A
+    // download that found none keeps the cover that is already there.
+    if (!merged.cover && existing.cover) {
+        merged.cover = existing.cover;
+        merged.coverMediaType = existing.coverMediaType;
+    }
+    return merged;
 }
 
 /**
