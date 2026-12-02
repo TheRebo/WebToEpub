@@ -376,7 +376,9 @@ What did not:
 Two changes were made on the way across: Wattpad's `disabled()` was moved from
 the error handler to the parser, where the rewrite calls it, and Alicesw's
 locked chapters were marked the right way round — upstream's `!is_unlocked`
-marked the readable chapters unticked and the locked ones ticked.
+marked the readable chapters unticked and the locked ones ticked. Alicesw's
+`extractLanguage` was dropped upstream, and is kept here, so the books still
+say they are in Chinese.
 
 The upstream remote is `upstream`, and the judgement each change needed is in
 [ADR-0049](./decisions/ADR-0049-upstreams-site-fixes.md).

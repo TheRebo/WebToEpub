@@ -161,6 +161,14 @@ describe("the site fixes taken from upstream", () => {
         expect(chapters[1]!.isIncludeable).toBe(false);
     });
 
+    it("keeps the Alicesw books' language", () => {
+        const parser = legacyRegistry.fetchByUrl("https://alicesw.com/book/42");
+        expect(parser).not.toBeNull();
+        expect((parser as unknown as { extractLanguage(): string }).extractLanguage()).toBe(
+            "zh-CN",
+        );
+    });
+
     it("refuses to read Wattpad, which asked not to be scraped", () => {
         for (const host of ["wattpad.com", "wattpad.com.vn"]) {
             const parser = legacyRegistry.fetchByUrl(`https://${host}/`);

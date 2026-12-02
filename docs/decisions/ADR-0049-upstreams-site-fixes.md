@@ -58,6 +58,12 @@ Two changes are changed on the way across:
    The convention the other parsers follow is that `isIncludeable` answers
    "can this be read", so the field is used as it stands.
 
+One change is added back:
+
+- **Alicesw's `extractLanguage`.** Upstream's fix dropped it, so the books
+  would have stopped saying they are in Chinese. The site is still Chinese,
+  so the language is kept.
+
 ## Alternatives considered
 
 | Option                                               | Why it was rejected                                                                        |
