@@ -15,9 +15,10 @@ description. Three faults in the compat layer were behind it:
    `findParentNodeOfChapterLinkToRemoveAt?: …` as optional properties. The
    build targets ES2022, where a class field is a real property: every
    instance got its own `undefined`, which hides the method a migrated
-   parser defines on its prototype. Checked across all 465 legacy parser
-   classes: 296 lost their information page and description, and 49 lost
-   the clean-up of the elements around a next or previous chapter link.
+   parser defines on its prototype. Checked across the migrated parser
+   classes — 440 of them extend `Parser` directly — 296 lost their
+   information page and description, and 49 lost the clean-up of the elements
+   around a next or previous chapter link.
 2. **The parser cleaned the sanitised copy.** `populateInfoDiv` sanitised a
    node and then called the parser's `cleanInformationNode` on the result,
    as the original did. The original's sanitiser kept classes and `<nav>`;

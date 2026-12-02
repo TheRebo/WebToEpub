@@ -5,6 +5,13 @@
 - **Deciders:** The Kintsugi revamp
 - **Relates to:** [ADR-0007](./ADR-0007-permissions.md), [ADR-0030](./ADR-0030-host-access-one-site-at-a-time.md), [ADR-0032](./ADR-0032-what-the-extension-may-fetch.md)
 
+> **This ADR narrows ADR-0032's private-host rule.** ADR-0032 says a private host
+> is fetched "only when the user has granted the extension access to that
+> host". This ADR says what that phrase means: the grant must **name the
+> host**. The extension's own broad optional permission is not such a grant.
+> ADR-0032's other decisions — the scheme rule, the single place the check
+> happens, `mayFetchUrl` as the one function — are in force and unchanged.
+
 ## Context
 
 The extension ships with no host permissions. It asks for one site at a time, at

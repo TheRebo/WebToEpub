@@ -1,8 +1,16 @@
 # ADR-0009 — A headless test stack: Vitest + Playwright + axe-core
 
-- **Status:** Accepted
+- **Status:** Accepted — the component and a11y tier is superseded by [ADR-0013](./ADR-0013-marionette-end-to-end-testing.md)
 - **Date:** 2025-11-23
-- **Relates to:** [ADR-0003](ADR-0003-design-system.md)
+- **Relates to:** [ADR-0003](ADR-0003-design-system.md), [ADR-0013](./ADR-0013-marionette-end-to-end-testing.md)
+
+> **Partly superseded.** The Vitest tier, the quality tooling and the
+> headless `npm test` are in force and unchanged, and the tests are in
+> `tests/unit/` rather than beside the code they test. The component and
+> accessibility tier is not: there is no Playwright driver and no axe-core.
+> The tier runs through Firefox's own Marionette protocol, and the
+> accessibility contract is asserted against the DOM directly. See
+> [ADR-0013](./ADR-0013-marionette-end-to-end-testing.md).
 
 ---
 
@@ -32,8 +40,8 @@ We adopt a modern, headless, CI-first test stack.
   (the EPUB pipeline, the DOM utilities, the parser base class).
 - Node environment for the pure-logic units (the retry policy, the settings
   schema, the URL helpers).
-- Tests are **co-located** with the code they test (`src/core/foo.test.ts`),
-  not in a separate `unitTest/` folder, so a refactor cannot orphan a test.
+- Tests live in `tests/unit/`, named after the module they cover, so a
+  refactor cannot orphan a test.
 - `npm run test` runs headlessly and exits non-zero on failure. It is
   CI-ready without a browser.
 
@@ -90,7 +98,7 @@ This is the mechanism that lets the 434-parser migration proceed safely
 | **Prettier**             | Formatting                                                 | `npm run format:check` |
 | **TypeScript**           | `tsc --noEmit` over `src/` **and** the parsers             | `npm run typecheck`    |
 | **Vitest**               | Unit + integration                                         | `npm run test`         |
-| **Playwright**           | Component, a11y, e2e                                       | `npm run test:e2e`     |
+| **Marionette**           | End-to-end, and the extension's own accessibility contract | `npm run test:e2e`     |
 | **web-ext lint**         | Extension manifest and packaging validity                  | `npm run lint:ext`     |
 
 A **pre-commit hook** (via `husky` + `lint-staged`) runs lint, format check,

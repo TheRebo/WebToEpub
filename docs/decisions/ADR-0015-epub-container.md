@@ -2,7 +2,12 @@
 
 - **Status:** Accepted
 - **Date:** 2025-11-25
-- **Relates to:** [ADR-0008](ADR-0008-epub-pipeline.md), [ADR-0012](ADR-0012-lazy-zip.md)
+- **Relates to:** [ADR-0008](ADR-0008-epub-pipeline.md), [ADR-0012](ADR-0012-lazy-zip.md), [ADR-0017](ADR-0017-zip-without-a-worker.md)
+
+> **The `mimetype` decision is this ADR's.** [ADR-0017](./ADR-0017-zip-without-a-worker.md)
+> was written the same day and covers the same ground; it adds only the
+> worker's configuration (`useWebWorkers: false`). Where the two overlap, this
+> ADR is the record of the decision.
 
 ---
 

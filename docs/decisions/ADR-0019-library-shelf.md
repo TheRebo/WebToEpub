@@ -1,9 +1,18 @@
 # ADR-0019 — The library is a shelf, not a note
 
-- **Status:** Accepted
+- **Status:** Superseded by [ADR-0050](./ADR-0050-the-library-is-a-record-not-a-book.md)
 - **Date:** 2026-11-26
 - **Deciders:** The Kintsugi revamp
-- **Relates to:** [ADR-0006](./ADR-0006-storage.md), [ADR-0018](./ADR-0018-message-boundary.md)
+- **Relates to:** [ADR-0006](./ADR-0006-storage.md), [ADR-0018](./ADR-0018-message-boundary.md), [ADR-0050](./ADR-0050-the-library-is-a-record-not-a-book.md)
+
+> **Superseded.** The shelf is still a shelf, and most of this record still
+> holds: the library is a list the user can see and can empty, the worker
+> answers `library:list` with metadata only, removing a book deletes it with
+> no trash, and there is no cloud sync. Two decisions did not survive
+> contact with the code and are replaced by
+> [ADR-0050](./ADR-0050-the-library-is-a-record-not-a-book.md): the library
+> does **not** hold the book's bytes — it holds a record of the book — and
+> the grid draws a placeholder rather than the cover.
 
 ## Context
 

@@ -5,6 +5,11 @@
 - **Deciders:** The Kintsugi revamp
 - **Relates to:** [ADR-0005](./ADR-0005-background-worker.md), [ADR-0012](./ADR-0012-lazy-zip.md), [ADR-0015](./ADR-0015-epub-container.md)
 
+> **The `mimetype` decision belongs to ADR-0015.** This ADR was written the same
+> day and repeats it. [ADR-0015](./ADR-0015-epub-container.md) is the record of
+> how the entry is stored and of the test that asserts it; this ADR is the
+> record of the worker's configuration, which ADR-0015 does not cover.
+
 ## Context
 
 `zip.js` can compress in two ways: with the platform's `CompressionStream`,

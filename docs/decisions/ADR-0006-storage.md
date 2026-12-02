@@ -1,8 +1,16 @@
 # ADR-0006 — Typed storage: `browser.storage` for settings, IndexedDB for the library
 
-- **Status:** Accepted
+- **Status:** Accepted — the library half is superseded by [ADR-0050](./ADR-0050-the-library-is-a-record-not-a-book.md)
 - **Date:** 2025-11-23
-- **Relates to:** [ADR-0005](ADR-0005-background-worker.md)
+- **Relates to:** [ADR-0005](ADR-0005-background-worker.md), [ADR-0050](./ADR-0050-the-library-is-a-record-not-a-book.md)
+
+> **Partly superseded.** The settings half of this record — the typed store,
+> the validated schema, the group-wise merge — is in force and unchanged. The
+> library half is superseded by
+> [ADR-0050](./ADR-0050-the-library-is-a-record-not-a-book.md): the library
+> holds a _record_ of a book, not the book. The `LibraryRecord` interface
+> below is therefore not what the code has. The claim that `unlimitedStorage`
+> is not needed still holds, but not for the reason given here.
 
 ---
 

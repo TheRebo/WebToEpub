@@ -7,7 +7,7 @@
 
 ## Context
 
-Kintsugi supports 437 sites. Almost all of them are _migrated_ parsers: the
+Kintsugi supports 434 sites. Almost all of them are _migrated_ parsers: the
 original extension's parser files, moved into the rewrite's tree unchanged and
 wrapped in a compatibility layer. They were written against the original
 extension's `UserPreferences` — a bag of `{ value }` boxes that the parser
@@ -53,8 +53,8 @@ translate the rewrite's settings into it in one place.
 
 | Option                                                  | Why it was rejected                                                                                                                     |
 | ------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| Rewrite all 437 parsers to the new shape                | Every migrated parser would have to be re-verified against its site. The parser contract exists to make that unnecessary; see ADR-0002. |
-| Drop the migrated parsers and write new ones            | That is a rewrite of 437 sites' worth of knowledge, and the sites would break the moment the extension stopped shipping.                |
+| Rewrite all 434 parsers to the new shape                | Every migrated parser would have to be re-verified against its site. The parser contract exists to make that unnecessary; see ADR-0002. |
+| Drop the migrated parsers and write new ones            | That is a rewrite of 434 sites' worth of knowledge, and the sites would break the moment the extension stopped shipping.                |
 | Let the parsers read the new settings directly          | The parsers are not ours to change, and the two shapes would drift apart with every future change to either.                            |
 | Translate the settings once, at startup, and cache them | The settings can change while a download is running. A cached translation would apply the old value.                                    |
 

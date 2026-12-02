@@ -1,8 +1,16 @@
 # ADR-0005 — Move the download into a background service worker
 
-- **Status:** Accepted
+- **Status:** Accepted — the keep-alive and resume are superseded by [ADR-0051](./ADR-0051-the-pages-poll-the-worker.md)
 - **Date:** 2025-11-23
-- **Relates to:** [ADR-0004](ADR-0004-fetch-layer.md)
+- **Relates to:** [ADR-0004](ADR-0004-fetch-layer.md), [ADR-0051](./ADR-0051-the-pages-poll-the-worker.md)
+
+> **Partly superseded.** The central decision of this record — the download
+> lives in a background service worker, and the page is a client of it — is in
+> force and unchanged, as are the ownership table and the message protocol.
+> The keep-alive mechanism and the resumable download are not: there is no
+> `runtime.connect` port, no checkpoint and no resume. The pages poll the
+> worker instead, and a terminated worker ends the job. See
+> [ADR-0051](./ADR-0051-the-pages-poll-the-worker.md).
 
 ---
 
