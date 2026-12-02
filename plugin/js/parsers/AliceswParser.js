@@ -69,6 +69,10 @@ class AliceswParser extends Parser {
         return util.getFirstImgSrc(dom, ".book-cover");
     }
 
+    extractLanguage() {
+        return "zh-CN";
+    }
+
     extractTitleImpl(dom) {
         return dom.querySelector(".page_title__4Sgj6");
     }
