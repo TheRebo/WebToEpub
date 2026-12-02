@@ -1,0 +1,1 @@
+import{a,b,c,d,e,f,g,h,i,j,k,l}from"./chunk-A2H6F6JD.js";export{h as activePageUrl,g as activeTab,a as getNamespace,c as getURL,k as localStorageAdapter,f as onMessage,j as onStorageChanged,i as openTab,e as sendMessage,l as sessionStorageAdapter,b as setNamespace,d as version};

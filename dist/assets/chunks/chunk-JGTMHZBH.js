@@ -1,0 +1,1 @@
+import{d as r}from"./chunk-AFAYBJ5G.js";var n={maxArchiveBytes:256*1024*1024,maxEntryBytes:64*1024*1024,maxTotalBytes:512*1024*1024,maxEntries:1e4},t=class extends r{constructor(e){super(e,"UNSUPPORTED"),this.name="ImportLimitError"}};export{n as a,t as b};

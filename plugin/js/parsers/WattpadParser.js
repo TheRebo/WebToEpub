@@ -1,6 +1,7 @@
 "use strict";
 
 parserFactory.register("wattpad.com", () => new WattpadParser());
+HttpClient.blockedSites.add("wattpad.com");
 
 class WattpadFetchErrorHandler extends FetchErrorHandler {
     constructor() {
@@ -48,6 +49,10 @@ class WattpadParser extends Parser {
     constructor() {
         super(new WattpadImageCollector());
         this.minimumThrottle = 3000;
+    }
+
+    disabled() {
+        return UIText.Warning.parserDisabledNotification;
     }
 
     async getChapterUrls(dom) {

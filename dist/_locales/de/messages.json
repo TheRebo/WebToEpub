@@ -1,0 +1,1040 @@
+{
+  "appName": {
+    "message": "Kintsugi",
+    "description": "Der Name der Erweiterung."
+  },
+  "appTagline": {
+    "message": "Verwandeln Sie jeden Webroman in ein Buch, das Sie behalten wollen.",
+    "description": "Eine einzeilige Beschreibung der Erweiterung."
+  },
+  "workbenchTitle": {
+    "message": "Werkbank",
+    "description": "Der Titel der Hauptseite."
+  },
+  "workbenchStoryDetails": {
+    "message": "Story-Details",
+    "description": "Die Überschrift der Metadatenleiste."
+  },
+  "workbenchCover": {
+    "message": "Cover",
+    "description": "Die Überschrift des Cover-Bereichs."
+  },
+  "workbenchOptions": {
+    "message": "Optionen",
+    "description": "Die Überschrift des Optionsbereichs."
+  },
+  "workbenchChapters": {
+    "message": "Kapitel",
+    "description": "Die Überschrift der Kapitelliste."
+  },
+  "workbenchChapterCount": {
+    "message": "$VISIBLE$ von $TOTAL$",
+    "description": "Wie viele Kapitel sichtbar sind, von wie vielen gefunden wurden.",
+    "placeholders": {
+      "visible": {
+        "content": "$1",
+        "example": "12"
+      },
+      "total": {
+        "content": "$2",
+        "example": "48"
+      }
+    }
+  },
+  "workbenchPack": {
+    "message": "EPUB erstellen",
+    "description": "Die Schaltfläche, die das Buch erstellt."
+  },
+  "workbenchCancel": {
+    "message": "Abbrechen",
+    "description": "Die Schaltfläche, die einen Download stoppt."
+  },
+  "workbenchRetry": {
+    "message": "Erneut versuchen",
+    "description": "Startet einen fehlgeschlagenen oder abgebrochenen Download neu."
+  },
+  "workbenchDismiss": {
+    "message": "Ausblenden",
+    "description": "Blendet den Status eines beendeten Downloads aus."
+  },
+  "workbenchSavedAs": {
+    "message": "Gespeichert als $FILE$ ($SIZE$)",
+    "description": "Wird angezeigt, wenn das Buch gespeichert wurde.",
+    "placeholders": {
+      "file": {
+        "content": "$1",
+        "example": "1"
+      },
+      "size": {
+        "content": "$2",
+        "example": "1.2 MB"
+      }
+    }
+  },
+  "workbenchSelectAll": {
+    "message": "Alle auswählen",
+    "description": "Die Schaltfläche, die alle Kapitel auswählt."
+  },
+  "workbenchSelectNone": {
+    "message": "Auswahl aufheben",
+    "description": "Die Schaltfläche, die alle Kapitel abwählt."
+  },
+  "workbenchInvert": {
+    "message": "Umkehren",
+    "description": "Die Schaltfläche, die die Auswahl umkehrt."
+  },
+  "workbenchRanges": {
+    "message": "Bereiche",
+    "description": "Die Schaltfläche für einen Kapitelbereich."
+  },
+  "workbenchRangeTitle": {
+    "message": "Bereich auswählen",
+    "description": "Die Überschrift des Bereich-Dialogs."
+  },
+  "workbenchRangeFrom": {
+    "message": "Erstes Kapitel",
+    "description": "Das erste Kapitel des Bereichs."
+  },
+  "workbenchRangeTo": {
+    "message": "Letztes Kapitel",
+    "description": "Das letzte Kapitel des Bereichs."
+  },
+  "workbenchRangeCount": {
+    "message": "$COUNT$ Kapitel",
+    "description": "Wie viele Kapitel der Bereich umfasst.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "42"
+      }
+    }
+  },
+  "workbenchRangeCountOne": {
+    "message": "$COUNT$ Kapitel",
+    "description": "Wie viele Kapitel der Bereich umfasst, wenn es nur eines ist.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "42"
+      }
+    }
+  },
+  "workbenchRangeSelect": {
+    "message": "Bereich auswählen",
+    "description": "Wählt die Kapitel im Bereich aus."
+  },
+  "workbenchRangeDeselect": {
+    "message": "Bereich abwählen",
+    "description": "Hebt die Auswahl im Bereich auf."
+  },
+  "workbenchRangeInvalid": {
+    "message": "Geben Sie eine Kapitelnummer zwischen 1 und $COUNT$ ein.",
+    "description": "Wird angezeigt, wenn der Bereich nicht verwendet werden kann.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "42"
+      }
+    }
+  },
+  "workbenchFilter": {
+    "message": "Filter",
+    "description": "Die Schaltfläche, die den Filter öffnet."
+  },
+  "workbenchSortLabel": {
+    "message": "Reihenfolge der Kapitel",
+    "description": "Der Name der Auswahl, die die Kapitelliste ordnet."
+  },
+  "workbenchSortListed": {
+    "message": "Wie angegeben",
+    "description": "Die Reihenfolge, in der die Seite die Kapitel angegeben hat."
+  },
+  "workbenchSortNumber": {
+    "message": "Nach Nummer",
+    "description": "Die Reihenfolge der Kapitel nach ihrer Nummer."
+  },
+  "workbenchSortTitle": {
+    "message": "Nach Titel",
+    "description": "Die Reihenfolge der Kapitel nach ihrem Titel."
+  },
+  "workbenchNoChaptersSelected": {
+    "message": "Keine Kapitel ausgewählt",
+    "description": "Wird angezeigt, wenn nichts angehakt ist."
+  },
+  "workbenchBusy": {
+    "message": "Ein Buch wird gerade erstellt",
+    "description": "Warum Erstellen während eines Downloads nicht geht."
+  },
+  "workbenchWaitingForChapters": {
+    "message": "Suche nach Kapiteln…",
+    "description": "Wird beim Laden der Kapitelliste angezeigt."
+  },
+  "workbenchFieldTitle": {
+    "message": "Titel",
+    "description": "Der Titel der Story."
+  },
+  "workbenchFieldAuthor": {
+    "message": "Autor",
+    "description": "Der Autor der Story."
+  },
+  "workbenchFieldLanguage": {
+    "message": "Sprache",
+    "description": "Die Sprache der Story."
+  },
+  "workbenchFieldFilename": {
+    "message": "Dateiname",
+    "description": "Der Name der gespeicherten EPUB."
+  },
+  "workbenchResetFilename": {
+    "message": "Zurücksetzen",
+    "description": "Stellt den Standarddateinamen wieder her."
+  },
+  "workbenchRemoveCover": {
+    "message": "Cover entfernen",
+    "description": "Entfernt das Coverbild."
+  },
+  "workbenchIncludeAuthorNotes": {
+    "message": "Autorennotizen einschließen",
+    "description": "Behält die Notizen am Ende eines Kapitels."
+  },
+  "workbenchIncludeTocPage": {
+    "message": "Inhaltsverzeichnis als Kapitel einfügen",
+    "description": "Fügt das Inhaltsverzeichnis als Kapitel hinzu."
+  },
+  "workbenchMoreOptions": {
+    "message": "Weitere Optionen",
+    "description": "Öffnet die vollständige Einstellungsseite."
+  },
+  "workbenchOptionsHint": {
+    "message": "Das gilt für jedes Buch, das Sie erstellen.",
+    "description": "Erklärt, dass die Schalter die Einstellungen ändern."
+  },
+  "workbenchCoverUrl": {
+    "message": "Adresse des Coverbilds",
+    "description": "Die Adresse des Coverbilds."
+  },
+  "workbenchNoStoryHere": {
+    "message": "Auf dieser Seite wurde keine Story gefunden",
+    "description": "Wenn die Seite keine Story ist."
+  },
+  "workbenchNoStoryHint": {
+    "message": "Prüfen Sie, ob dies die Kapitelliste der Geschichte ist, oder zeigen Sie Kintsugi, wo die Kapitel stehen.",
+    "description": "Unter der leeren Kapitelliste."
+  },
+  "workbenchFieldUrl": {
+    "message": "Story-Adresse",
+    "description": "Das Feld mit der Adresse der Story-Seite."
+  },
+  "workbenchFieldUrlHint": {
+    "message": "Füge die Adresse der Kapitelliste ein.",
+    "description": "Der Hinweis unter dem Adressfeld."
+  },
+  "workbenchLoadStory": {
+    "message": "Laden",
+    "description": "Die Schaltfläche, die die Story lädt."
+  },
+  "workbenchUrlInvalid": {
+    "message": "Das ist keine Webadresse.",
+    "description": "Wenn die Adresse nicht verwendet werden kann."
+  },
+  "accessTitle": {
+    "message": "Zugriff auf diese Seite erlauben",
+    "description": "Die Überschrift der Zugriffsfrage."
+  },
+  "accessText": {
+    "message": "Kintsugi kann nur eine Seite lesen, die Sie erlaubt haben. Die Seiten werden auf Ihrem Rechner gelesen, und nichts wird verschickt.",
+    "description": "Der Text unter der Zugriffsfrage."
+  },
+  "accessGrant": {
+    "message": "Zugriff erlauben",
+    "description": "Die Schaltfläche, die den Browser um Zugriff bittet."
+  },
+  "accessDenied": {
+    "message": "Der Zugriff wurde nicht erlaubt, die Story kann nicht gelesen werden.",
+    "description": "Wenn der Browserdialog abgelehnt wird."
+  },
+  "accessGranted": {
+    "message": "Kintsugi darf diese Seite jetzt lesen.",
+    "description": "Wenn die Seite gerade erlaubt wurde."
+  },
+  "chapterStateQueued": {
+    "message": "In Warteschlange",
+    "description": "Ein Kapitel, das auf den Abruf wartet."
+  },
+  "chapterStateFetching": {
+    "message": "Wird abgerufen",
+    "description": "Ein Kapitel, das gerade abgerufen wird."
+  },
+  "chapterStateLoaded": {
+    "message": "Gelesen",
+    "description": "Ein Kapitel, das gelesen wurde."
+  },
+  "chapterStateDownloaded": {
+    "message": "Heruntergeladen",
+    "description": "Ein Kapitel, das im Buch enthalten ist."
+  },
+  "chapterStateFailed": {
+    "message": "Fehlgeschlagen",
+    "description": "Ein Kapitel, das nicht gelesen werden konnte."
+  },
+  "chapterStateNotStarted": {
+    "message": "Nicht begonnen",
+    "description": "Ein Kapitel, das noch nicht abgerufen wurde."
+  },
+  "phasePreparing": {
+    "message": "Wird vorbereitet",
+    "description": "Die erste Stufe eines Downloads."
+  },
+  "phaseFetchingChapters": {
+    "message": "Kapitel werden abgerufen",
+    "description": "Die Stufe, die die Kapitel liest."
+  },
+  "phaseDownloadingImages": {
+    "message": "Bilder werden geladen",
+    "description": "Die Stufe, die die Bilder liest."
+  },
+  "phaseBuildingEpub": {
+    "message": "EPUB wird erstellt",
+    "description": "Die Stufe, die das Buch zusammensetzt."
+  },
+  "phaseSaving": {
+    "message": "Wird gespeichert",
+    "description": "Die Stufe, die die Datei schreibt."
+  },
+  "phaseComplete": {
+    "message": "Gespeichert",
+    "description": "Wird angezeigt, wenn das Buch gespeichert wurde."
+  },
+  "phaseFailed": {
+    "message": "Fehlgeschlagen",
+    "description": "Wird angezeigt, wenn der Download fehlgeschlagen ist."
+  },
+  "phaseCancelled": {
+    "message": "Abgebrochen",
+    "description": "Wird angezeigt, wenn der Download gestoppt wurde."
+  },
+  "popupOpenWorkbench": {
+    "message": "Werkbank öffnen",
+    "description": "Die Hauptschaltfläche des Popups."
+  },
+  "popupLibraryShort": {
+    "message": "Bibliothek",
+    "description": "Die sichtbare Beschriftung der Bibliotheksschaltfläche."
+  },
+  "popupWorkbenchShort": {
+    "message": "Werkbank",
+    "description": "Die sichtbare Beschriftung der Werkbankschaltfläche."
+  },
+  "popupSettings": {
+    "message": "Einstellungen",
+    "description": "Die Einstellungsschaltfläche des Popups."
+  },
+  "popupNoStory": {
+    "message": "Auf dieser Seite wurde keine Story erkannt.",
+    "description": "Wenn die Seite keine Story ist."
+  },
+  "popupWelcome": {
+    "message": "Willkommen bei Kintsugi. Richten wir alles ein, bevor Sie Ihr erstes Buch machen.",
+    "description": "Beim ersten Start, vor der Einführung."
+  },
+  "popupGetStarted": {
+    "message": "Kintsugi einrichten",
+    "description": "Die Schaltfläche des Popups, die die Einführung öffnet."
+  },
+  "popupSaved": {
+    "message": "Ihr Buch ist fertig.",
+    "description": "Wird angezeigt, wenn ein Download endet."
+  },
+  "popupTryAgain": {
+    "message": "Erneut versuchen",
+    "description": "Die Wiederholen-Schaltfläche des Popups."
+  },
+  "popupChecking": {
+    "message": "Diese Seite wird gelesen…",
+    "description": "Wird angezeigt, während das Popup auf den Hintergrundprozess wartet."
+  },
+  "popupUnsupportedHost": {
+    "message": "$HOST$ wird noch nicht unterstützt.",
+    "description": "Wird angezeigt, wenn kein Parser zur aktuellen Seite passt.",
+    "placeholders": {
+      "host": {
+        "content": "$1",
+        "example": "example.com"
+      }
+    }
+  },
+  "popupChapterCount": {
+    "message": "$COUNT$ Kapitel",
+    "description": "Wie viele Kapitel das Popup gefunden hat.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "42"
+      }
+    }
+  },
+  "popupChapterCountOne": {
+    "message": "$COUNT$ Kapitel",
+    "description": "Wie viele Kapitel das Popup gefunden hat, wenn es nur eines ist.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "42"
+      }
+    }
+  },
+  "optionsAppearance": {
+    "message": "Darstellung",
+    "description": "Die Gruppe der Darstellungsoptionen."
+  },
+  "optionsStory": {
+    "message": "Story",
+    "description": "Die Gruppe der Story-Optionen."
+  },
+  "optionsEpub": {
+    "message": "EPUB",
+    "description": "Die Gruppe der EPUB-Optionen."
+  },
+  "optionsImages": {
+    "message": "Bilder",
+    "description": "Die Gruppe der Bildoptionen."
+  },
+  "optionsBehaviour": {
+    "message": "Verhalten",
+    "description": "Die Gruppe der Verhaltensoptionen."
+  },
+  "optionsAdvanced": {
+    "message": "Erweitert",
+    "description": "Die Gruppe der erweiterten Optionen."
+  },
+  "optionsTheme": {
+    "message": "Design",
+    "description": "Die Design-Einstellung."
+  },
+  "optionsAccent": {
+    "message": "Akzentfarbe",
+    "description": "Die Einstellung der Akzentfarbe."
+  },
+  "optionsDensity": {
+    "message": "Dichte",
+    "description": "Die Dichte-Einstellung."
+  },
+  "optionsThemeSystem": {
+    "message": "System",
+    "description": "Die System-Design-Option."
+  },
+  "optionsThemeLight": {
+    "message": "Hell",
+    "description": "Die helle Design-Option."
+  },
+  "optionsThemeDark": {
+    "message": "Dunkel",
+    "description": "Die dunkle Design-Option."
+  },
+  "optionsAccentGold": {
+    "message": "Gold",
+    "description": "Die goldene Akzentfarbe."
+  },
+  "optionsAccentInk": {
+    "message": "Tinte",
+    "description": "Die Akzentfarbe Tinte."
+  },
+  "optionsAccentVerdigris": {
+    "message": "Grünspan",
+    "description": "Die Akzentfarbe Grünspan."
+  },
+  "optionsAccentPlum": {
+    "message": "Pflaume",
+    "description": "Die Akzentfarbe Pflaume."
+  },
+  "optionsDensityComfortable": {
+    "message": "Komfortabel",
+    "description": "Die komfortable Dichte-Option."
+  },
+  "optionsDensityCompact": {
+    "message": "Kompakt",
+    "description": "Die kompakte Dichte-Option."
+  },
+  "optionsSearchSettings": {
+    "message": "Einstellungen durchsuchen",
+    "description": "Das Suchfeld für die Einstellungen."
+  },
+  "optionsSiteAccess": {
+    "message": "Seitenzugriff",
+    "description": "Die Liste der Seiten, die die Erweiterung lesen darf."
+  },
+  "optionsRevoke": {
+    "message": "Zugriff entfernen",
+    "description": "Entfernt den Zugriff auf eine Seite."
+  },
+  "optionsRevokeAll": {
+    "message": "Allen Zugriff entfernen",
+    "description": "Entfernt den Zugriff auf jede Seite."
+  },
+  "optionsRevokeAllConfirm": {
+    "message": "Kintsugi kann keine dieser Seiten mehr lesen, bis Sie jede wieder erlauben.",
+    "description": "Erklärung im Dialog, der den Zugriff auf alle Seiten entfernt."
+  },
+  "optionsSiteAccessEmpty": {
+    "message": "Noch keine Seiten. Kintsugi fragt, wenn Sie eine Geschichte öffnen.",
+    "description": "Der leere Zustand der Zugriffsliste."
+  },
+  "optionsSiteAccessHint": {
+    "message": "Kintsugi kann nur die hier aufgeführten Seiten lesen.",
+    "description": "Der Hinweis unter der Zugriffsüberschrift."
+  },
+  "optionsRevoked": {
+    "message": "Der Zugriff auf die Seite wurde zurückgenommen.",
+    "description": "Wird nach dem Widerruf gezeigt."
+  },
+  "optionsRevokedAll": {
+    "message": "Der Zugriff auf jede Seite wurde zurückgenommen.",
+    "description": "Wird nach dem Widerruf aller Seiten gezeigt."
+  },
+  "optionsExportSettings": {
+    "message": "Einstellungen exportieren",
+    "description": "Speichert die Einstellungen in einer Datei."
+  },
+  "optionsImportSettings": {
+    "message": "Einstellungen importieren",
+    "description": "Lädt die Einstellungen aus einer Datei."
+  },
+  "optionsResetAll": {
+    "message": "Alle Einstellungen zurücksetzen",
+    "description": "Setzt jede Einstellung auf den Standardwert."
+  },
+  "optionsExported": {
+    "message": "Die Einstellungen wurden in einer Datei gespeichert.",
+    "description": "Wird nach dem Export der Einstellungen angezeigt."
+  },
+  "optionsImported": {
+    "message": "Die Einstellungen wurden aus der Datei geladen.",
+    "description": "Wird nach dem Import der Einstellungen angezeigt."
+  },
+  "optionsImportInvalid": {
+    "message": "Diese Datei ist keine Kintsugi-Einstellungsdatei.",
+    "description": "Wird angezeigt, wenn die importierte Datei nicht gelesen werden kann."
+  },
+  "optionsResetDone": {
+    "message": "Jede Einstellung steht wieder auf ihrem Standardwert.",
+    "description": "Wird nach dem Zurücksetzen der Einstellungen angezeigt."
+  },
+  "optionsResetConfirm": {
+    "message": "Jede Einstellung geht auf ihren Standardwert zurück. Ihre Bibliothek und Ihre gespeicherten Seiten bleiben unberührt.",
+    "description": "Die Erklärung im Dialog zum Zurücksetzen."
+  },
+  "optionsResetConfirmAction": {
+    "message": "Alles zurücksetzen",
+    "description": "Die Bestätigungsschaltfläche im Dialog."
+  },
+  "optionsPrivacyNote": {
+    "message": "Kintsugi sendet nichts an irgendwen. Jede Netzwerkanfrage geht an die Seite, die Sie lesen.",
+    "description": "Der Hinweis am Fuß der Einstellungen."
+  },
+  "optionsLibrary": {
+    "message": "Bibliothek",
+    "description": "Der Bibliotheks-Tab und die von Ihnen erstellten Bücher."
+  },
+  "optionsLibraryEmptyTitle": {
+    "message": "Ihre Bibliothek ist leer.",
+    "description": "Die Überschrift der leeren Bibliothek."
+  },
+  "optionsLibraryEmptyText": {
+    "message": "Erstellte Bücher bleiben hier, damit Sie sie aktualisieren können, sobald ein neues Kapitel erscheint.",
+    "description": "Die Erklärung der leeren Bibliothek."
+  },
+  "optionsNoResults": {
+    "message": "Nichts passt zu dieser Suche.",
+    "description": "Wird angezeigt, wenn eine Suche in den Einstellungen nichts findet."
+  },
+  "optionsNavLabel": {
+    "message": "Einstellungsgruppen",
+    "description": "Der zugängliche Name der Einstellungs-Navigation."
+  },
+  "optionsLibraryMeta": {
+    "message": "$CHAPTERS$ Kapitel · $SIZE$",
+    "description": "Die Metadatenzeile der Bibliothekskarte.",
+    "placeholders": {
+      "chapters": {
+        "content": "$1",
+        "example": "42"
+      },
+      "size": {
+        "content": "$2",
+        "example": "1.2 MB"
+      }
+    }
+  },
+  "optionsLibraryMetaOne": {
+    "message": "$CHAPTERS$ Kapitel · $SIZE$",
+    "description": "Die Metadatenzeile der Bibliothekskarte, wenn das Buch nur ein Kapitel hat.",
+    "placeholders": {
+      "chapters": {
+        "content": "$1",
+        "example": "42"
+      },
+      "size": {
+        "content": "$2",
+        "example": "1.2 MB"
+      }
+    }
+  },
+  "optionsLibraryImport": {
+    "message": "Aus WebToEpub importieren",
+    "description": "Die Schaltfläche, die eine von WebToEpub 1.x exportierte Bibliothek importiert."
+  },
+  "optionsLibraryImported": {
+    "message": "$1 Bücher importiert.",
+    "description": "Bestätigung nach dem Import einer Bibliothek mit mehreren Büchern."
+  },
+  "optionsLibraryImportedOne": {
+    "message": "$1 Buch importiert.",
+    "description": "Bestätigung nach dem Import einer Bibliothek mit einem Buch."
+  },
+  "optionsLibraryTooLarge": {
+    "message": "Diese Datei ist zu groß zum Importieren. Die größte Bibliothek, die Kintsugi lesen kann, ist $SIZE$.",
+    "description": "Wird gezeigt, wenn der Benutzer einen Bibliotheksexport auswählt, der größer ist als Kintsugi liest.",
+    "placeholders": {
+      "size": {
+        "content": "$1",
+        "example": "1.2 MB"
+      }
+    }
+  },
+  "libraryRemove": {
+    "message": "Entfernen",
+    "description": "Entfernt ein Buch aus der Bibliothek."
+  },
+  "libraryRemoveTitle": {
+    "message": "Dieses Buch aus der Bibliothek entfernen?",
+    "description": "Überschrift des Entfernen-Dialogs."
+  },
+  "libraryRemoveConfirm": {
+    "message": "Die gespeicherte EPUB-Datei bleibt, wo sie ist. Nur ihr Eintrag in der Bibliothek verschwindet.",
+    "description": "Erklärung im Entfernen-Dialog."
+  },
+  "libraryRemoved": {
+    "message": "Aus der Bibliothek entfernt.",
+    "description": "Bestätigung nach dem Entfernen eines Buchs."
+  },
+  "settingReduceMotion": {
+    "message": "Bewegung immer reduzieren",
+    "description": "Die Einstellung zur Reduzierung von Bewegung."
+  },
+  "settingReduceMotionHint": {
+    "message": "Schaltet Übergänge auch dann ab, wenn das System es nicht verlangt.",
+    "description": "Erklärt die Einstellung zur Reduzierung von Bewegung."
+  },
+  "settingFilenameTemplate": {
+    "message": "Dateinamen-Vorlage",
+    "description": "Die Einstellung für die Dateinamen-Vorlage."
+  },
+  "settingFilenameTemplateHint": {
+    "message": "{title} und {author} werden beim Speichern der Datei ersetzt.",
+    "description": "Erklärt die Einstellung für die Dateinamen-Vorlage."
+  },
+  "settingDefaultLanguage": {
+    "message": "Standardsprache",
+    "description": "Die Einstellung der Standardsprache."
+  },
+  "settingDefaultLanguageHint": {
+    "message": "Die Sprache eines Buchs, wenn die Seite keine angibt.",
+    "description": "Erklärt die Einstellung der Standardsprache."
+  },
+  "settingRemoveAuthorNotes": {
+    "message": "Autorennotizen entfernen",
+    "description": "Die Einstellung zum Entfernen von Autorennotizen."
+  },
+  "settingRemoveAuthorNotesHint": {
+    "message": "Entfernt die Notizen, die viele Autoren ans Kapitelende setzen.",
+    "description": "Erklärt die Einstellung zum Entfernen von Autorennotizen."
+  },
+  "settingRemoveChapterNumbers": {
+    "message": "Kapitelnummern aus Titeln entfernen",
+    "description": "Die Einstellung zum Entfernen von Kapitelnummern."
+  },
+  "settingRemoveChapterNumbersHint": {
+    "message": "Entfernt die Nummer, die eine Seite an den Anfang eines Kapiteltitels setzt.",
+    "description": "Erklärt die Einstellung zum Entfernen von Kapitelnummern."
+  },
+  "settingIncludeTocPage": {
+    "message": "Inhaltsverzeichnis als Kapitel einfügen",
+    "description": "Die Einstellung zum Einfügen des Inhaltsverzeichnisses."
+  },
+  "settingEpubVersion": {
+    "message": "Version",
+    "description": "Die Einstellung der EPUB-Version."
+  },
+  "settingEpubVersionHint": {
+    "message": "Version 3 ist der Standard. Version 2 ist für ältere Reader.",
+    "description": "Erklärt die Einstellung der EPUB-Version."
+  },
+  "settingAddInfoPage": {
+    "message": "Informationsseite hinzufügen",
+    "description": "Die Einstellung für die Informationsseite."
+  },
+  "settingAddInfoPageHint": {
+    "message": "Eine Seite mit Titel, Autor und Quelle.",
+    "description": "Erklärt die Einstellung für die Informationsseite."
+  },
+  "settingRemoveNextPrevLinks": {
+    "message": "Links zu vorherigen und nächsten Kapiteln entfernen",
+    "description": "Die Einstellung zum Entfernen der Zurück- und Weiter-Links."
+  },
+  "settingIncludeSourceUrl": {
+    "message": "Quell-URL in jedem Kapitel einfügen",
+    "description": "Die Einstellung zum Einfügen der Quell-URL."
+  },
+  "settingSkipImages": {
+    "message": "Bilder ganz überspringen",
+    "description": "Die Einstellung zum Überspringen von Bildern."
+  },
+  "settingRemoveDuplicates": {
+    "message": "Doppelte Bilder entfernen",
+    "description": "Die Einstellung zum Entfernen doppelter Bilder."
+  },
+  "settingPreferHighestResolution": {
+    "message": "Höchste Auflösung bevorzugen",
+    "description": "Die Einstellung zur bevorzugten Auflösung."
+  },
+  "settingUseSvg": {
+    "message": "SVG-Bilder zulassen",
+    "description": "Die Einstellung für SVG-Bilder."
+  },
+  "settingSkipFailedChapters": {
+    "message": "Fehlgeschlagene Kapitel überspringen",
+    "description": "Die Einstellung zum Überspringen fehlgeschlagener Kapitel."
+  },
+  "settingSkipFailedChaptersHint": {
+    "message": "Ein fehlgeschlagenes Kapitel wird zu einer Notiz im Buch, statt den Lauf abzubrechen.",
+    "description": "Erklärt die Einstellung zum Überspringen fehlgeschlagener Kapitel."
+  },
+  "settingRetryOnEmptyPage": {
+    "message": "Bei leerer Seite erneut versuchen",
+    "description": "Die Einstellung zum erneuten Versuch bei leeren Seiten."
+  },
+  "settingEmptyPageIsError": {
+    "message": "Eine leere Seite ist ein Fehler",
+    "description": "Die Einstellung, nach der eine leere Seite ein Fehler ist."
+  },
+  "settingEmptyPageIsErrorHint": {
+    "message": "Manche Seiten antworten auf eine blockierte Anfrage mit einer leeren Seite. Ist diese Option an, wird eine leere Seite als Fehler gemeldet, statt zu einem leeren Kapitel zu werden.",
+    "description": "Erklärt die Einstellung, nach der eine leere Seite ein Fehler ist."
+  },
+  "settingMinimumDelay": {
+    "message": "Mindestverzögerung zwischen Anfragen",
+    "description": "Die Einstellung der Mindestverzögerung."
+  },
+  "settingMinimumDelayHint": {
+    "message": "In Millisekunden. Erhöhen Sie den Wert für Seiten mit strenger Ratenbegrenzung.",
+    "description": "Erklärt die Einstellung der Mindestverzögerung."
+  },
+  "settingMaxChapters": {
+    "message": "Maximale Kapitelzahl pro Buch",
+    "description": "Die Einstellung der maximalen Kapitelzahl."
+  },
+  "settingDelayPerChapter": {
+    "message": "Zusatzverzögerung pro Kapitel",
+    "description": "Die Einstellung der Verzögerung pro Kapitel."
+  },
+  "settingDelayPerChapterHint": {
+    "message": "In Millisekunden, zusätzlich zur Mindestverzögerung.",
+    "description": "Erklärt die Einstellung der Verzögerung pro Kapitel."
+  },
+  "settingDiagnostics": {
+    "message": "Entwickler-Diagnose",
+    "description": "Die Einstellung für die Diagnose."
+  },
+  "settingDiagnosticsHint": {
+    "message": "Schreibt mehr Details in die Konsole. Standardmäßig aus.",
+    "description": "Erklärt die Einstellung für die Diagnose."
+  },
+  "onboardingWelcome": {
+    "message": "Willkommen bei Kintsugi",
+    "description": "Die Überschrift des ersten Schritts."
+  },
+  "onboardingStep1": {
+    "message": "Schritt 1 von 3",
+    "description": "Die Beschriftung des ersten Einführungsschritts."
+  },
+  "onboardingStep2": {
+    "message": "Schritt 2 von 3",
+    "description": "Die Beschriftung des zweiten Einführungsschritts."
+  },
+  "onboardingStep3": {
+    "message": "Schritt 3 von 3",
+    "description": "Die Beschriftung des dritten Einführungsschritts."
+  },
+  "onboardingBack": {
+    "message": "Zurück",
+    "description": "Die Schaltfläche für den vorherigen Schritt."
+  },
+  "onboardingFinish": {
+    "message": "Fertig",
+    "description": "Die Schaltfläche, die die Einführung beendet."
+  },
+  "onboardingSkip": {
+    "message": "Überspringen",
+    "description": "Die Schaltfläche, die die Einführung überspringt."
+  },
+  "onboardingNextSites": {
+    "message": "Weiter: welche Seiten gehen",
+    "description": "Vom Willkommensschritt zum Seitenschritt."
+  },
+  "onboardingNextLook": {
+    "message": "Weiter: Aussehen wählen",
+    "description": "Vom Seitenschritt zum Aussehensschritt."
+  },
+  "onboardingWelcomeText": {
+    "message": "Verwandeln Sie jeden Webroman in ein Buch, das sich lohnt. Richten Sie Kintsugi auf eine Kapitelliste, und es erstellt ein sauberes EPUB mit Cover und Inhaltsverzeichnis.",
+    "description": "Die Erklärung des ersten Einführungsschritts."
+  },
+  "onboardingWelcomeFootnote": {
+    "message": "Kein Konto, kein Tracking. Kintsugi spricht nur mit den Seiten, die Sie lesen.",
+    "description": "Die Fußnote des ersten Einführungsschritts."
+  },
+  "onboardingWhichSite": {
+    "message": "Welche Seite lesen Sie?",
+    "description": "Die Überschrift des zweiten Einführungsschritts."
+  },
+  "onboardingWhichSiteText": {
+    "message": "Kintsugi kennt hunderte Seiten. Öffnen Sie eine davon, und es bietet an, das Buch zu erstellen.",
+    "description": "Die Erklärung des zweiten Einführungsschritts."
+  },
+  "onboardingWhichSiteFootnote": {
+    "message": "Nicht dabei? Kintsugi kann die Seite trotzdem lesen, wenn Sie ihm zeigen, wo die Kapitel stehen.",
+    "description": "Die Fußnote des zweiten Einführungsschritts."
+  },
+  "onboardingMakeItYours": {
+    "message": "Nach Ihrem Geschmack",
+    "description": "Die Überschrift des dritten Einführungsschritts."
+  },
+  "onboardingMakeItYoursText": {
+    "message": "Das ist eine Live-Vorschau. Wählen Sie, was Ihnen gefällt.",
+    "description": "Die Erklärung des dritten Einführungsschritts."
+  },
+  "errorGeneric": {
+    "message": "Etwas ist schiefgelaufen. Bitte versuche es erneut.",
+    "description": "Die Standard-Fehlermeldung."
+  },
+  "errorNetwork": {
+    "message": "Die Seite war nicht erreichbar.",
+    "description": "Ein Netzwerkfehler."
+  },
+  "errorNoParser": {
+    "message": "Kintsugi kennt diese Seite noch nicht.",
+    "description": "Kein Parser passte zur URL."
+  },
+  "errorCancelled": {
+    "message": "Abgebrochen.",
+    "description": "Der Nutzer hat den Vorgang abgebrochen."
+  },
+  "errorHttpStatus": {
+    "message": "Die Seite hat mit einem Fehler geantwortet.",
+    "description": "Der Server meldete einen HTTP-Fehler."
+  },
+  "errorRateLimited": {
+    "message": "Die Seite begrenzt die Anfragen. Warten Sie kurz und versuchen Sie es erneut.",
+    "description": "Der Server antwortete mit 429."
+  },
+  "errorChallenge": {
+    "message": "Die Seite möchte prüfen, ob Sie ein Mensch sind. Öffnen Sie die Seite und versuchen Sie es dann erneut.",
+    "description": "Die Seite zeigte eine Prüfung wie ein Captcha."
+  },
+  "errorEmptyChapter": {
+    "message": "Das Kapitel kam leer zurück. Es ist vielleicht gesperrt, oder die Seite hat sich geändert.",
+    "description": "Eine Kapitelseite ohne Text."
+  },
+  "errorStorageFull": {
+    "message": "Es ist nicht genug Platz, um dieses Buch zu speichern.",
+    "description": "Der Speicher des Browsers ist voll."
+  },
+  "errorPermission": {
+    "message": "Kintsugi darf diese Seite nicht lesen.",
+    "description": "Die Seite wurde nicht erlaubt."
+  },
+  "errorBusy": {
+    "message": "Ein anderes Buch wird noch erstellt. Warten Sie, bis es fertig ist, oder brechen Sie es ab.",
+    "description": "Ein zweiter Download wurde gestartet."
+  },
+  "errorParse": {
+    "message": "Die Seite konnte nicht gelesen werden.",
+    "description": "Die Seite konnte nicht ausgewertet werden."
+  },
+  "filterSearch": {
+    "message": "Suchen",
+    "description": "Das Suchfeld des Filters."
+  },
+  "filterUseRegex": {
+    "message": "Regulären Ausdruck verwenden",
+    "description": "Ob die Suche ein Regex ist."
+  },
+  "filterInclude": {
+    "message": "Einschließen",
+    "description": "Behält nur passende Kapitel."
+  },
+  "filterExclude": {
+    "message": "Ausschließen",
+    "description": "Entfernt passende Kapitel."
+  },
+  "filterMatchCount": {
+    "message": "$COUNT$ passende",
+    "description": "Wie viele Kapitel zum Filter passen.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "42"
+      }
+    }
+  },
+  "filterClear": {
+    "message": "Löschen",
+    "description": "Leert den Filter."
+  },
+  "optionsNumberRequired": {
+    "message": "Geben Sie eine Zahl ein.",
+    "description": "Unter einer leer gelassenen Zahleneinstellung."
+  },
+  "filterNoMatches": {
+    "message": "Kein Kapitel passt zu diesen Filtern",
+    "description": "Wenn der Filter alle Kapitel ausblendet."
+  },
+  "filterClearAll": {
+    "message": "Filter entfernen",
+    "description": "Entfernt den Filter, damit alle Kapitel wieder erscheinen."
+  },
+  "filterApply": {
+    "message": "Anwenden",
+    "description": "Wendet den Filter an."
+  },
+  "filterInvalidPattern": {
+    "message": "Das ist kein gültiges Muster.",
+    "description": "Wenn der Regex nicht kompiliert."
+  },
+  "siteSelectorBannerTitle": {
+    "message": "Kein Parser für diese Seite",
+    "description": "Der Titel des Hinweises, wenn der Ersatzparser verwendet wird."
+  },
+  "siteSelectorBannerText": {
+    "message": "Kintsugi errät, wo der Text steht. Sagen Sie es ihm einmal, und er merkt es sich.",
+    "description": "Die Erklärung des Hinweises."
+  },
+  "siteSelectorOpen": {
+    "message": "Diese Seite einrichten",
+    "description": "Die Schaltfläche, die den Selektor-Dialog öffnet."
+  },
+  "siteSelectorDialogTitle": {
+    "message": "CSS-Selektoren",
+    "description": "Die Überschrift des Selektor-Dialogs."
+  },
+  "siteSelectorIntro": {
+    "message": "Diese CSS-Selektoren zeigen Kintsugi, wo der Text eines Kapitels steht. Sie werden nur für diese Seite gespeichert.",
+    "description": "Die Einleitung des Dialogs."
+  },
+  "siteSelectorContent": {
+    "message": "Kapiteltext",
+    "description": "Die Beschriftung des Inhalts-Selektors."
+  },
+  "siteSelectorContentHint": {
+    "message": "Das Element, das den Kapiteltext enthält, als CSS-Selektor.",
+    "description": "Der Hinweis zum Inhalts-Selektor."
+  },
+  "siteSelectorTitle": {
+    "message": "Kapiteltitel",
+    "description": "Die Beschriftung des Titel-Selektors."
+  },
+  "siteSelectorTitleHint": {
+    "message": "Das Element, das den Kapiteltitel enthält. Optional.",
+    "description": "Der Hinweis zum Titel-Selektor."
+  },
+  "siteSelectorRemove": {
+    "message": "Zu entfernende Elemente",
+    "description": "Die Beschriftung des Entfernungs-Selektors."
+  },
+  "siteSelectorRemoveHint": {
+    "message": "Kommentare, Werbung und Navigation, die entfernt werden. Optional.",
+    "description": "Der Hinweis zum Entfernungs-Selektor."
+  },
+  "siteSelectorSuggest": {
+    "message": "Vorschlagen",
+    "description": "Die Schaltfläche, die den Scanner nach einem Vorschlag fragt."
+  },
+  "siteSelectorSuggested": {
+    "message": "Von der Seite geraten. Testen Sie ihn vor dem Speichern.",
+    "description": "Wird angezeigt, nachdem der Scanner Selektoren vorgeschlagen hat."
+  },
+  "siteSelectorTest": {
+    "message": "Testen",
+    "description": "Die Schaltfläche, die die Selektoren auf der Seite prüft."
+  },
+  "siteSelectorTestResult": {
+    "message": "$CHARS$ Zeichen gefunden.",
+    "description": "Wie viel Text der Inhalts-Selektor gefunden hat.",
+    "placeholders": {
+      "chars": {
+        "content": "$1",
+        "example": "4210"
+      }
+    }
+  },
+  "siteSelectorTestFailed": {
+    "message": "Dieser Selektor hat auf dieser Seite nichts gefunden.",
+    "description": "Wenn der Test nichts findet."
+  },
+  "siteSelectorInvalid": {
+    "message": "Das ist kein gültiger CSS-Selektor.",
+    "description": "Wenn ein Selektor nicht kompiliert."
+  },
+  "siteSelectorSave": {
+    "message": "Speichern",
+    "description": "Speichert die Selektoren."
+  },
+  "siteSelectorSaved": {
+    "message": "Gespeichert. Kintsugi verwendet sie ab jetzt für diese Seite.",
+    "description": "Bestätigung nach dem Speichern."
+  },
+  "siteSelectorForget": {
+    "message": "Diese Seite vergessen",
+    "description": "Entfernt die gespeicherten Selektoren."
+  },
+  "siteSelectorForgotten": {
+    "message": "Vergessen. Kintsugi wird wieder raten.",
+    "description": "Bestätigung nach dem Vergessen."
+  },
+  "siteSelectorList": {
+    "message": "Seiten-Selektoren",
+    "description": "Der Abschnitt der Seiten-Selektoren auf der Optionsseite."
+  },
+  "siteSelectorListEmpty": {
+    "message": "Noch keine Seite eingerichtet.",
+    "description": "Der leere Zustand der Selektorliste."
+  },
+  "siteSelectorTocDetected": {
+    "message": "Diese Seite sieht wie ein Inhaltsverzeichnis aus, nicht wie ein Kapitel. Öffnen Sie ein Kapitel und versuchen Sie es erneut.",
+    "description": "Wenn der Scanner ein Inhaltsverzeichnis erkennt."
+  },
+  "commonClose": {
+    "message": "Schließen",
+    "description": "Die Beschriftung einer Schaltfläche, die einen Dialog schließt."
+  },
+  "commonDismiss": {
+    "message": "Ausblenden",
+    "description": "Die Beschriftung einer Schaltfläche, die eine Meldung ausblendet."
+  },
+  "commonLoading": {
+    "message": "Wird geladen…",
+    "description": "Während eine Seite lädt."
+  },
+  "siteSelectorSuggesting": {
+    "message": "Die Seite wird gelesen…",
+    "description": "Während die Seite untersucht wird."
+  },
+  "siteSelectorTesting": {
+    "message": "Die Selektoren werden auf der Seite ausprobiert…",
+    "description": "Während die Selektoren getestet werden."
+  },
+  "commonCancel": {
+    "message": "Abbrechen",
+    "description": "Die Beschriftung einer Schaltfläche, die eine Aktion abbricht."
+  }
+}
