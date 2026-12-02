@@ -54,6 +54,7 @@ consequences — positive _and_ negative.
 | [0046](./ADR-0046-the-book-opens-on-its-cover.md)                    | The book opens on its cover, and the author is named once                      | Accepted | Every reader shows the cover, and chapters start with their heading                                  |
 | [0047](./ADR-0047-the-defaults-a-new-user-gets.md)                   | The defaults a new user gets                                                   | Accepted | Failed chapters are visible, books carry their synopsis and source, and defaults have one definition |
 | [0048](./ADR-0048-a-parser-method-is-not-a-field.md)                 | A parser's method is not hidden by a field, and it cleans before the sanitiser | Accepted | 296 parsers have their description and information page again                                        |
+| [0049](./ADR-0049-upstreams-site-fixes.md)                           | Upstream's site fixes are taken across, and each one is checked                | Accepted | Two sites that changed shape work again; Wattpad is left alone                                       |
 
 ---
 

@@ -47,6 +47,15 @@ There are two homes, and the difference matters:
   both, so a file added here by hand is lost on the next migration. Fix a
   migrated parser here only when the fix is also made on `legacy`. Otherwise,
   `node tools/migrate-parsers.mjs --check` reports the difference.
+
+    The `legacy` branch is where the original extension's parsers live, and it
+    is also where this repository's changes to them are made. The upstream
+    project is `dteviot/WebToEpub`, fetched as the `upstream` remote; its site
+    fixes are taken across onto `legacy` and then migrated here. See
+    [ADR-0049](docs/decisions/ADR-0049-upstreams-site-fixes.md) for the
+    judgement each change needed, because upstream's parsers run on a runtime
+    this rewrite replaced.
+
 - **`src/core/parsers/sites/`**: new parsers. Each one is imported from
   `src/core/parsers/site-parsers.ts`, in alphabetical order. A contract test
   fails if a file in `sites/` is not imported.

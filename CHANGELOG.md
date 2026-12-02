@@ -49,6 +49,15 @@ download paths, the copy, and accessibility.
   an emptied number field as zero.
 - Migrated parsers no longer carry an AI authorship line they did not have in
   the original.
+- Wuxiaworld.eu is read again: the site rebuilt, so its chapter list comes
+  from the URLs on the page and its text is read from where the site now puts
+  it.
+- Alicesw is read again: the site moved to a JSON chapter list, and its
+  locked chapters start unticked.
+- Wattpad is left alone: the site asked not to be scraped, so both of its
+  parsers refuse and the host is blocked.
+- A Pawchive post's own file — often the artwork — is in the chapter, and the
+  images link to their full-size copy.
 
 ### Changed
 
@@ -60,6 +69,9 @@ download paths, the copy, and accessibility.
   setting, and drops em dashes.
 - `AGENTS.md` describes where parsers live in `src/`.
 - Code with no callers is removed.
+- The upstream repository is fetched as `upstream`, so its site fixes can be
+  taken across as they are made. See
+  [ADR-0049](docs/decisions/ADR-0049-upstreams-site-fixes.md).
 
 ### Accessibility
 

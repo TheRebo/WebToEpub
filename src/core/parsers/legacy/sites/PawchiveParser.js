@@ -80,6 +80,16 @@ export class PawchiveParser extends Parser {
         let content = util.sanitize(this.escapeUnknownTags(post.content));
         util.moveChildElements(content.body, newDoc.content);
 
+        // A post can carry a single file of its own, separate from its
+        // attachments. It holds the actual artwork of many of these posts.
+        let file = post.file;
+        if (file?.name != null) {
+            let fileHeader = newDoc.dom.createElement("h2");
+            fileHeader.textContent = "File";
+            newDoc.content.appendChild(fileHeader);
+            this.appendFile(newDoc, file);
+        }
+
         let attachments = post.attachments;
         if (attachments.length > 0) {
             let attachHeader = newDoc.dom.createElement("h2");
@@ -87,22 +97,41 @@ export class PawchiveParser extends Parser {
             newDoc.content.appendChild(attachHeader);
 
             for (let att of attachments) {
-                if (this.isImageFileName(att.name)) {
-                    let img = newDoc.dom.createElement("img");
-                    img.src = this.buildImageUrl(att.path);
-                    img.alt = att.name;
-                    newDoc.content.appendChild(img);
-                } else {
-                    let link = newDoc.dom.createElement("a");
-                    link.href = this.buildFileUrl(att.path);
-                    link.textContent = att.name;
-                    newDoc.content.appendChild(link);
-                    newDoc.content.appendChild(newDoc.dom.createElement("br"));
-                }
+                this.appendFile(newDoc, att);
             }
         }
 
         return newDoc.dom;
+    }
+
+    /**
+     * Add a file to the chapter.
+     *
+     * An image is linked to the full-size copy, so that a reader who wants
+     * the original can follow the link; the image itself is the thumbnail,
+     * because that is what the site serves at a known size.
+     */
+    appendFile(newDoc, att) {
+        if (this.isImageFileName(att.name)) {
+            let img = newDoc.dom.createElement("img");
+            img.src = this.buildImageUrl(att.path);
+            img.alt = att.name;
+            let fullImageUrl = att.server ? att.server + "/data" + att.path : null;
+            if (fullImageUrl !== null) {
+                let link = newDoc.dom.createElement("a");
+                link.href = fullImageUrl;
+                link.appendChild(img);
+                newDoc.content.appendChild(link);
+            } else {
+                newDoc.content.appendChild(img);
+            }
+        } else {
+            let link = newDoc.dom.createElement("a");
+            link.href = this.buildFileUrl(att.path);
+            link.textContent = att.name;
+            newDoc.content.appendChild(link);
+            newDoc.content.appendChild(newDoc.dom.createElement("br"));
+        }
     }
 
     escapeUnknownTags(html) {

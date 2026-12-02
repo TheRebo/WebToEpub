@@ -6,11 +6,18 @@ import { LegacyParser as Parser } from "../../compat/legacy-parser.js";
 import { util } from "../../compat/legacy-util.js";
 import { HttpClient } from "../../compat/legacy-http-client.js";
 import { parserFactory } from "../../compat/legacy-factory.js";
+import { UIText } from "../../compat/legacy-globals.js";
 
 parserFactory.register("wattpad.com.vn", () => new WattpadVNParser());
+HttpClient.blockedSites.add("wattpad.com");
+
 export class WattpadVNParser extends Parser { // eslint-disable-line no-unused-vars
     constructor() {
         super();
+    }
+
+    disabled() {
+        return UIText.Warning.parserDisabledNotification;
     }
     async getChapterUrls(dom, chapterUrlsUI) {
         this.extractNovelId(dom);

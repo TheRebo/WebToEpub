@@ -6,10 +6,12 @@ import { LegacyParser as Parser } from "../../compat/legacy-parser.js";
 import { util } from "../../compat/legacy-util.js";
 import { HttpClient } from "../../compat/legacy-http-client.js";
 import { parserFactory } from "../../compat/legacy-factory.js";
+import { UIText } from "../../compat/legacy-globals.js";
 import { FetchErrorHandler } from "../../compat/legacy-globals.js";
 import { ImageCollector } from "../../compat/legacy-image-collector.js";
 
 parserFactory.register("wattpad.com", () => new WattpadParser());
+HttpClient.blockedSites.add("wattpad.com");
 
 export class WattpadFetchErrorHandler extends FetchErrorHandler {
     constructor() {
@@ -57,6 +59,10 @@ export class WattpadParser extends Parser {
     constructor() {
         super(new WattpadImageCollector());
         this.minimumThrottle = 3000;
+    }
+
+    disabled() {
+        return UIText.Warning.parserDisabledNotification;
     }
 
     async getChapterUrls(dom) {

@@ -346,6 +346,41 @@ Deliberately deferred:
    `extractSeriesInfo`, but the EPUB writer does not write what it collects,
    so a series name and index never reach the book.
 
+#### 2026-12-02 — Upstream's site fixes
+
+This repository is a fork of `dteviot/WebToEpub`, and upstream has made site
+fixes since the `legacy` branch was branched. They are taken across onto
+`legacy` and then migrated here.
+
+What came across:
+
+1. **Wuxiaworld.eu rebuilt.** Its `/api/chapters/<slug>/` endpoint is gone and
+   the text moved from `#chapterText` to `#chapter-content`. The chapter list
+   is built from the `/chapter/<slug>-<n>` URLs on the page.
+2. **Alicesw moved to a JSON chapter list**, and to hashed CSS classes. Its
+   locked chapters start unticked.
+3. **Wattpad asked not to be scraped.** Both of its parsers refuse, and the
+   host is blocked.
+4. **A Pawchive post can carry a file**, which is now in the chapter, and the
+   images link to their full-size copy.
+
+What did not:
+
+1. **Lunarx's move to the new tab loader.** The rewrite has no
+   `ChapterTabLoader`.
+2. **Pawchive's own image collector.** The rewrite's download pipeline
+   fetches the images itself (ADR-0008).
+3. **The `web-app-cors-proxy` branch's 56 parser fixes.** They belong to a
+   proxy-based web extension.
+
+Two changes were made on the way across: Wattpad's `disabled()` was moved from
+the error handler to the parser, where the rewrite calls it, and Alicesw's
+locked chapters were marked the right way round — upstream's `!is_unlocked`
+marked the readable chapters unticked and the locked ones ticked.
+
+The upstream remote is `upstream`, and the judgement each change needed is in
+[ADR-0049](./decisions/ADR-0049-upstreams-site-fixes.md).
+
 ---
 
 ## Risks
