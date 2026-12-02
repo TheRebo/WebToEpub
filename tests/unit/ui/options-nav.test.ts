@@ -239,6 +239,19 @@ describe("the options address bar", () => {
         expect(window.location.hash).toBe("#site-access");
     });
 
+    it("puts the tab a search selects in the URL", async () => {
+        // The panel on screen and the address in the bar have to agree: a
+        // link that is copied from the bar, or a page that is reloaded, has to
+        // open on the group the user is looking at.
+        const controller = await startPageWithHash();
+
+        controller.elements.search.value = "filename";
+        controller.elements.search.dispatchEvent(new Event("input", { bubbles: true }));
+
+        expect(controller.active).toBe("story");
+        expect(window.location.hash).toBe("#story");
+    });
+
     it("shows the tab the URL names when the user goes back", async () => {
         const controller = await startPageWithHash();
 

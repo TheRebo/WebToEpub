@@ -348,12 +348,16 @@ export class WorkbenchController {
      *
      * The user's filename template is filled in. It is only used while the
      * user has not named the file themselves.
+     *
+     * @param title The story's title.
+     * @param author The author's name. When it is not given, the name already
+     *   in the story is used.
      */
-    #derivedFileName(title: string): Partial<StoryMeta> {
+    #derivedFileName(title: string, author?: string): Partial<StoryMeta> {
         if (this.#store.state.story.fileNameEdited) return {};
         const template = this.#settingsValue?.story.filenameTemplate ?? DEFAULT_FILENAME_TEMPLATE;
         return {
-            fileName: deriveFilename(title, this.#store.state.story.author, template),
+            fileName: deriveFilename(title, author ?? this.#store.state.story.author, template),
         };
     }
 
@@ -439,7 +443,13 @@ export class WorkbenchController {
             });
         });
         elements.authorField.addEventListener("input", () => {
-            this.#store.setStory({ author: elements.authorField.value });
+            this.#store.setStory({
+                author: elements.authorField.value,
+                // The file name follows the author as well as the title, so it
+                // is derived again here. The template may name the author, and
+                // a name that still says the old one is a name that is wrong.
+                ...this.#derivedFileName(this.#store.state.story.title, elements.authorField.value),
+            });
         });
         elements.languageField.addEventListener("change", () => {
             this.#store.setStory({ language: elements.languageField.value });

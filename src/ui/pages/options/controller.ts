@@ -423,7 +423,14 @@ export class OptionsController {
             // setting in another group selects that group rather than
             // showing two panels at once.
             const match = firstMatchingGroup(GROUPS, this.#query);
-            if (match && match !== this.#active) this.#active = match;
+            if (match && match !== this.#active) {
+                this.#active = match;
+                // The address bar is written as well. The panel on screen and
+                // the address in the bar have to agree: a link that is copied
+                // from the bar, or a page that is reloaded, has to open on the
+                // group the user is looking at.
+                this.#hash?.write(match);
+            }
 
             this.#render();
         });

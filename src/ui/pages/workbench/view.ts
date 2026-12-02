@@ -890,9 +890,15 @@ export function renderWorkbench(
         String(total),
     ]);
 
-    const selected = state.chapters.filter((chapter) => chapter.selected).length;
-    elements.selectAll.checked = total > 0 && selected === total;
-    elements.selectAll.indeterminate = selected > 0 && selected < total;
+    // The header checkbox speaks about the chapters the user can choose. A
+    // locked chapter is never ticked by the bulk actions, so counting it in
+    // the total leaves the checkbox stuck in its half-ticked state even when
+    // every chapter that can be chosen has been — and the next click on it
+    // then clears the selection instead of making it.
+    const selectable = state.chapters.filter((chapter) => chapter.isIncludeable !== false);
+    const selected = selectable.filter((chapter) => chapter.selected).length;
+    elements.selectAll.checked = selectable.length > 0 && selected === selectable.length;
+    elements.selectAll.indeterminate = selected > 0 && selected < selectable.length;
     elements.selectAll.disabled = total === 0;
 
     elements.loadingState.hidden = !state.loadingChapters;
@@ -923,17 +929,30 @@ export function renderWorkbench(
     renderStatus(elements, state);
 }
 
-/** Render the cover preview. */
+/**
+ * Render the cover preview.
+ *
+ * The preview is drawn again on every render, and a render happens on every
+ * change of any kind — a keystroke in the cover field, a tick of the progress
+ * during a download. The picture is therefore kept and only its address is
+ * changed, rather than being torn down and built again: a picture that is
+ * thrown away and fetched anew flickers, and a download makes the progress
+ * tick twice a second.
+ */
 function renderCover(elements: WorkbenchElements, coverUrl: string): void {
-    elements.coverPreview.replaceChildren();
     elements.removeCover.hidden = !coverUrl;
 
+    const existing = elements.coverPreview.querySelector("img");
     if (!coverUrl) {
-        elements.coverPreview.appendChild(createIcon("image", 24));
+        // The placeholder stands in for a picture that is not there.
+        elements.coverPreview.replaceChildren(createIcon("image", 24));
         return;
     }
 
-    const image = document.createElement("img");
+    // The same picture is already on screen: leave it alone.
+    if (existing && existing.getAttribute("src") === coverUrl) return;
+
+    const image = existing ?? document.createElement("img");
     image.src = coverUrl;
     image.alt = "";
     image.loading = "lazy";
@@ -941,7 +960,7 @@ function renderCover(elements: WorkbenchElements, coverUrl: string): void {
         // A broken cover shows the placeholder, never a broken-image glyph.
         elements.coverPreview.replaceChildren(createIcon("image", 24));
     });
-    elements.coverPreview.appendChild(image);
+    if (!existing) elements.coverPreview.replaceChildren(image);
 }
 
 /** Render the status bar. */

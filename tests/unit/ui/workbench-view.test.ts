@@ -91,6 +91,75 @@ describe("deriveFilename", () => {
     });
 });
 
+describe("the workbench's select-all checkbox", () => {
+    it("is ticked when every chapter that can be chosen is chosen", () => {
+        // A locked chapter is never ticked by the bulk actions, so counting it
+        // in the total leaves the checkbox half-ticked even when every
+        // chapter the user can choose has been chosen — and the next click on
+        // it then clears the selection instead of making it.
+        const { elements } = build();
+        const state = emptyState();
+        state.chapters = [
+            { sourceUrl: "a", title: "A", selected: true, isIncludeable: true, state: "idle" },
+            { sourceUrl: "b", title: "B", selected: true, isIncludeable: true, state: "idle" },
+            {
+                sourceUrl: "c",
+                title: "C",
+                selected: false,
+                isIncludeable: false,
+                state: "idle",
+            },
+        ];
+
+        renderWorkbench(elements, state, [0, 1, 2], 2);
+
+        expect(elements.selectAll.checked).toBe(true);
+        expect(elements.selectAll.indeterminate).toBe(false);
+    });
+
+    it("is half-ticked when only some of the chapters that can be chosen are", () => {
+        const { elements } = build();
+        const state = emptyState();
+        state.chapters = [
+            { sourceUrl: "a", title: "A", selected: true, isIncludeable: true, state: "idle" },
+            { sourceUrl: "b", title: "B", selected: false, isIncludeable: true, state: "idle" },
+        ];
+
+        renderWorkbench(elements, state, [0, 1], 1);
+
+        expect(elements.selectAll.checked).toBe(false);
+        expect(elements.selectAll.indeterminate).toBe(true);
+    });
+});
+
+describe("the workbench's cover preview", () => {
+    it("keeps the picture that is already on screen", () => {
+        // The preview is drawn again on every render, and a render happens on
+        // every change of any kind — a keystroke, a tick of the progress. A
+        // picture that is torn down and fetched anew flickers.
+        const { elements } = build();
+        const state = emptyState();
+        state.story.coverUrl = "https://example.com/cover.png";
+
+        renderWorkbench(elements, state, [], 0);
+        const first = elements.coverPreview.querySelector("img");
+        expect(first).not.toBeNull();
+
+        renderWorkbench(elements, state, [], 0);
+        expect(elements.coverPreview.querySelector("img")).toBe(first);
+    });
+
+    it("shows the placeholder when there is no cover", () => {
+        const { elements } = build();
+        const state = emptyState();
+
+        renderWorkbench(elements, state, [], 0);
+
+        expect(elements.coverPreview.querySelector("img")).toBeNull();
+        expect(elements.coverPreview.children.length).toBeGreaterThan(0);
+    });
+});
+
 describe("the workbench's controls", () => {
     it("gives the filter's fields a label", () => {
         // The filter's fields were built with a helper that returns both the

@@ -25,6 +25,7 @@ import "../../../src/ui/components/k-switch";
 import "../../../src/ui/components/k-toast";
 
 import { setNamespace } from "../../../src/core/browser-api";
+import { SETTINGS_KEY } from "../../../src/core/storage/settings-store";
 import { WorkbenchController } from "../../../src/ui/pages/workbench/index";
 
 /** A message the controller sent to the worker. */
@@ -43,6 +44,8 @@ interface FakeWorker {
         type: string,
         answer: (payload: Record<string, unknown>) => Promise<unknown> | unknown,
     ): void;
+    /** Write the settings the controller will read. */
+    setSettings(settings: Record<string, unknown>): Promise<void>;
 }
 
 /**
@@ -108,6 +111,9 @@ function fakeWorker(): FakeWorker {
         calls,
         on(type, answer) {
             answers.set(type, answer);
+        },
+        async setSettings(settings) {
+            stored[SETTINGS_KEY] = settings;
         },
     };
 }
@@ -261,5 +267,44 @@ describe("the workbench's story loading", () => {
 
         expect(controller.state.chapters).toHaveLength(1);
         expect(controller.state.chapters[0]?.sourceUrl).toContain("second");
+    });
+});
+
+describe("the workbench's file name", () => {
+    let controller: WorkbenchController | undefined;
+
+    beforeEach(() => {
+        document.body.replaceChildren();
+    });
+
+    afterEach(() => {
+        controller?.dispose();
+        controller = undefined;
+        setNamespace(undefined);
+    });
+
+    it("follows the author as well as the title", async () => {
+        // The filename template may name the author, and a name that still
+        // says the old one is a name that is wrong.
+        const worker = fakeWorker();
+        worker.on("page:analyze", (payload) => analysis(String(payload["url"])));
+        worker.on("chapters:list", (payload) => chapterList(String(payload["url"])));
+
+        // The template names the author, so the name follows it.
+        await worker.setSettings({ story: { filenameTemplate: "{title} by {author}" } });
+
+        controller = new WorkbenchController(document.body);
+        await controller.start();
+
+        controller.elements.urlField.value = "https://example.com/first";
+        pressLoad(controller);
+        await settle();
+
+        controller.elements.authorField.value = "Jane";
+        controller.elements.authorField.dispatchEvent(new Event("input", { bubbles: true }));
+        await settle();
+
+        expect(controller.state.story.author).toBe("Jane");
+        expect(controller.state.story.fileName).toContain("Jane");
     });
 });
