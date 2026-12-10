@@ -400,7 +400,7 @@ function transform(fileName, source, exportedBy, ownNames) {
     const body = stripPrologue(stripDeadBranches(fileName, source)).replace(
         /^(export\s+)?(class|const|let|var|function)\s+([A-Za-z_$][\w$]*)/gm,
         (match, existingExport, keyword, name) =>
-            `${existingExport ?? ""}export ${keyword} ${name}`,
+            `${existingExport || "export "}${keyword} ${name}`,
     );
 
     // The parsers are their authors' code, so the tool adds no authorship

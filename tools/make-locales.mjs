@@ -639,6 +639,7 @@ function buildMessages(locale, translations) {
             description: translated ? translated[1] : description,
         };
 
+        const sourceOrder = placeholdersIn(message);
         const used = placeholdersIn(text);
         if (used.length > 0) {
             entry.placeholders = {};
@@ -647,10 +648,13 @@ function buildMessages(locale, translations) {
                     content: "$1",
                     example: "1",
                 };
+                const sourceIndex = sourceOrder.indexOf(name);
+                const slot = sourceIndex >= 0 ? sourceIndex + 1 : index + 1;
                 entry.placeholders[name.toLowerCase()] = {
-                    // Firefox substitutes positionally, so each placeholder in
-                    // a message gets its own index.
-                    content: `$${index + 1}`,
+                    // Firefox substitutes positionally in the caller's argument
+                    // order (the English source order), even if a translation
+                    // reorders the tokens.
+                    content: `$${slot}`,
                     example: declaration.example,
                 };
             });
