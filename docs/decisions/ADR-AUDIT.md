@@ -362,7 +362,7 @@ because the plan was abandoned. `AGENTS.md` describes the arrangement correctly.
 not. It does:
 
 ```
-- **Relates to:** [ADR-0002](…), [ADR-0022](…), [ADR-0028](…)
+- **Relates to:** [ADR-0002](ADR-0002-parser-contract.md), [ADR-0022](ADR-0022-settings-enforcement.md), [ADR-0028](ADR-0028-dead-and-mis-mapped-settings.md)
 ```
 
 **ADR-0027's range control.** Implemented, in
