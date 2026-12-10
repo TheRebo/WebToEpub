@@ -334,6 +334,22 @@ describe("the browser cookie adapter", () => {
     it("returns nothing when the browser has no cookie API", () => {
         expect(createCookieApi(undefined)).toBeUndefined();
     });
+
+    it("queries the registrable domain for subdomains and omits path on remove", async () => {
+        const getAll = vi.fn(async () => []);
+        const remove = vi.fn(async () => {});
+        const api = createCookieApi({
+            getAll,
+            set: async () => {},
+            remove,
+        });
+
+        await api?.getAll({ domain: "www.example.com" });
+        expect(getAll).toHaveBeenCalledWith({ domain: "example.com", partitionKey: {} });
+
+        await api?.remove({ url: "https://example.com/app", name: "sid", path: "/app" });
+        expect(remove).toHaveBeenCalledWith({ url: "https://example.com/app", name: "sid" });
+    });
 });
 
 describe("the bridge and the user's own cookies", () => {

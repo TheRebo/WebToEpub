@@ -17,6 +17,7 @@
  * See ADR-0004 and SECURITY.md §3.5.
  */
 import type { CookieApi, CookieRecord } from "./cookie-bridge";
+import { registrableDomain } from "../util/sanitize";
 
 /**
  * The browser's cookie record, as the namespace reports it.
@@ -98,7 +99,7 @@ export function createCookieApi(api: BrowserCookieApi | undefined): CookieApi | 
             // query without a partition key returns unpartitioned cookies only.
             // Asked by URL, it wants the unpartitioned ones the request will send.
             const cookies = details.domain
-                ? await api.getAll({ domain: hostOf(url), partitionKey: {} })
+                ? await api.getAll({ domain: lookupDomain(hostOf(url)), partitionKey: {} })
                 : await api.getAll({ url });
 
             return cookies.map((cookie) => {
@@ -149,19 +150,25 @@ export function createCookieApi(api: BrowserCookieApi | undefined): CookieApi | 
                 url: string;
                 name: string;
                 partitionKey?: unknown;
-                path?: string;
             } = {
                 url: details.url,
                 name: details.name,
             };
-            // The browser identifies a cookie by its domain, its path and its
-            // name. A removal that names a different path does not match the
-            // cookie, and the copy stays in the jar.
-            if (details.path) target.path = details.path;
+            // Firefox's `cookies.remove` schema rejects a `path` property and
+            // matches the cookie's path from `details.url` instead.
             if ("partitionKey" in details) target.partitionKey = details.partitionKey;
             await api.remove(target);
         },
     };
+}
+
+/**
+ * The domain to query for partitioned cookies, so subdomain requests also see
+ * parent-domain cookies such as `.example.com`.
+ */
+function lookupDomain(host: string): string {
+    if (!host || host.includes(":") || /^\d{1,3}(\.\d{1,3}){3}$/.test(host)) return host;
+    return registrableDomain(host);
 }
 
 /**

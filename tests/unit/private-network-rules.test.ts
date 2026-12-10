@@ -62,6 +62,8 @@ describe("the private-network block pattern", () => {
         "https://localhost.example.com/",
         "https://[2001:db8::1]/",
         "https://example.com/?next=http://127.0.0.1/",
+        "http://x@127.0.0.1/",
+        "http://user:pass@169.254.169.254/latest/meta-data/",
     ];
 
     for (const url of urls) {

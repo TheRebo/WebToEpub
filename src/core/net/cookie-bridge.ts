@@ -153,14 +153,15 @@ export class CookieBridge {
                     // counterpart of a partitioned cookie.
                     partitionKey: null,
                 });
-                copied.push({ name: cookie.name, path, domain: host });
+                const copy: CopiedCookie = { name: cookie.name, path, domain: host };
+                this.#retain(copy);
+                copied.push(copy);
             } catch {
                 // Some cookies cannot be set from an extension context. Skip
                 // them; the request may still succeed.
             }
         }
 
-        for (const copy of copied) this.#retain(copy);
         return copied;
     }
 

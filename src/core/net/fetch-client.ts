@@ -273,7 +273,7 @@ export class FetchClient {
      * request's life, and a download that makes hundreds of requests leaves
      * hundreds of live timers behind it.
      */
-    #pendingBodies = new WeakMap<Response, () => void>();
+    #pendingBodies = new WeakMap<Response, { bodyRead: () => void; timedOut: () => boolean }>();
 
     constructor(environment: FetchEnvironment = defaultEnvironment()) {
         this.#environment = environment;
@@ -543,6 +543,7 @@ export class FetchClient {
                 try {
                     const response = await this.#performRequest(url, options);
                     if (!response.ok) {
+                        await this.#releaseBody(response);
                         const error = new FetchError(`HTTP ${response.status} for ${url}`, {
                             status: response.status,
                             url,
@@ -713,7 +714,10 @@ export class FetchClient {
                 // The body is read by the caller, so the deadline that covers
                 // it is cleared once the body has been read. The caller is
                 // told when that has happened.
-                this.#pendingBodies.set(response, request.bodyRead);
+                this.#pendingBodies.set(response, {
+                    bodyRead: request.bodyRead,
+                    timedOut: request.timedOut,
+                });
                 return response;
             }
 
@@ -721,7 +725,10 @@ export class FetchClient {
             try {
                 next = new URL(location, validated.href).href;
             } catch {
-                this.#pendingBodies.set(response, request.bodyRead);
+                this.#pendingBodies.set(response, {
+                    bodyRead: request.bodyRead,
+                    timedOut: request.timedOut,
+                });
                 return response;
             }
 
@@ -771,7 +778,7 @@ export class FetchClient {
         options: FetchOptions,
         method: string,
         body: BodyInit | null,
-    ): Promise<{ response: Response; bodyRead: () => void }> {
+    ): Promise<{ response: Response; bodyRead: () => void; timedOut: () => boolean }> {
         // The deadline covers the wait for the headers. The body then gets a
         // longer one of its own, so a large image on a slow link can finish.
         const deadline = new AbortController();
@@ -810,6 +817,7 @@ export class FetchClient {
                     clearTimeout(timer);
                     clearBodyTimer();
                 },
+                timedOut: () => deadline.signal.aborted,
             };
         } catch (error) {
             clearTimeout(timer);
@@ -854,17 +862,36 @@ export class FetchClient {
      * @param signal The signal that stops the read, when there is one.
      * @returns The body's bytes.
      */
+    /** Cancel an unread response stream and clear its pending body timer. */
+    async #releaseBody(response: Response): Promise<void> {
+        const pending = this.#pendingBodies.get(response);
+        if (pending) {
+            this.#pendingBodies.delete(response);
+            pending.bodyRead();
+        }
+        await response.body?.cancel().catch(() => undefined);
+    }
+
     async #readBody(response: Response, limit: number, signal?: AbortSignal): Promise<Uint8Array> {
         // The deadline that covers the body stops once the body has been read.
         // The timer is cleared here, in a `finally`, so that it goes away
         // whether the read succeeded or failed.
-        const bodyRead = this.#pendingBodies.get(response);
+        const pending = this.#pendingBodies.get(response);
         try {
             return await this.#readBodyBytes(response, limit, signal);
+        } catch (error) {
+            if (pending?.timedOut() && !signal?.aborted) {
+                const timedOut = new Error(
+                    `The request to ${response.url || "the site"} timed out.`,
+                );
+                timedOut.name = "TimeoutError";
+                throw timedOut;
+            }
+            throw error;
         } finally {
-            if (bodyRead) {
+            if (pending) {
                 this.#pendingBodies.delete(response);
-                bodyRead();
+                pending.bodyRead();
             }
         }
     }
@@ -884,6 +911,7 @@ export class FetchClient {
     ): Promise<Uint8Array> {
         const declared = Number(response.headers.get("content-length") ?? "");
         if (Number.isFinite(declared) && declared > limit) {
+            await response.body?.cancel().catch(() => undefined);
             throw new FetchError("The response was too large to read.", {
                 status: response.status,
                 url: response.url,

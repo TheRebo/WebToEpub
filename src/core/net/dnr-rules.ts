@@ -168,7 +168,9 @@ export async function installOriginStripRule(api: DnrApi | undefined): Promise<b
         // extension cannot see another extension's rules.
         const existing = await api.getDynamicRules();
         await api.updateDynamicRules({
-            removeRuleIds: existing.map((rule) => rule.id),
+            removeRuleIds: existing
+                .map((rule) => rule.id)
+                .filter((id) => id === ORIGIN_STRIP_RULE_ID),
             addRules: [createOriginStripRule()],
         });
         return true;
@@ -193,7 +195,7 @@ const PRIVATE_NETWORK_ALLOW_RULE_BASE = 100;
  * extension into the user's own network (ADR-0045).
  */
 export const PRIVATE_HOST_URL_PATTERN =
-    "^https?://(" +
+    "^https?://([^/?#@]*@)?(" +
     "localhost|ip6-localhost|ip6-loopback|[^/:?#]*\\.localhost|[^/:?#]*\\.local" +
     "|0\\.[0-9]+\\.[0-9]+\\.[0-9]+" +
     "|10\\.[0-9]+\\.[0-9]+\\.[0-9]+" +

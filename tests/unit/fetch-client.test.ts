@@ -760,4 +760,29 @@ describe("the fetch client's deadline", () => {
             vi.useRealTimers();
         }
     });
+
+    it("clears the body timer and cancels the stream on non-2xx fetchBinary responses", async () => {
+        vi.useFakeTimers();
+        try {
+            const cancel = vi.fn(async () => {});
+            const fetchMock = vi.fn(async () => ({
+                ok: false,
+                status: 404,
+                url: "https://example.com/missing.png",
+                headers: new Headers(),
+                body: { cancel },
+            }));
+            const client = new FetchClient({ fetch: fetchMock as never, sleep: async () => {} });
+
+            const before = vi.getTimerCount();
+            await expect(client.fetchBinary("https://example.com/missing.png")).rejects.toThrow(
+                /404/,
+            );
+
+            expect(cancel).toHaveBeenCalledOnce();
+            expect(vi.getTimerCount()).toBe(before);
+        } finally {
+            vi.useRealTimers();
+        }
+    });
 });

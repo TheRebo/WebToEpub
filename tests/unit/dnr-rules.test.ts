@@ -146,7 +146,7 @@ describe("installOriginStripRule", () => {
             expect(await installOriginStripRule(api)).toBe(true);
 
             expect(updateDynamicRules).toHaveBeenCalledWith({
-                removeRuleIds: [1, 2],
+                removeRuleIds: [ORIGIN_STRIP_RULE_ID],
                 addRules: [expect.objectContaining({ id: ORIGIN_STRIP_RULE_ID })],
             });
         } finally {
