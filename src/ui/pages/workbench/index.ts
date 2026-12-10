@@ -114,6 +114,7 @@ export class WorkbenchController {
     /**Stops the poll for a running download. */
     #stopPoll: (() => void) | undefined;
     #renderQueued = false;
+    #starting = false;
     /**
      * The story that is currently being loaded.
      *
@@ -219,9 +220,11 @@ export class WorkbenchController {
         // Another story's title and chapters must not stay on screen while
         // this one loads, or if it fails: Pack would build the wrong book.
         if (url !== this.#store.state.story.sourceUrl) {
-            this.#store.setStory({ ...initialState().story });
+            this.#store.setStory({ ...initialState().story, sourceUrl: url });
             this.#store.setChapters([]);
             this.#store.setUsedDefaultParser(false);
+            this.#clearFilter();
+            this.#store.setSort("listed");
         }
 
         const origin = originOf(url);
@@ -1037,11 +1040,20 @@ export class WorkbenchController {
 
     /** Start the download. */
     async #pack(): Promise<void> {
+        if (this.#starting || this.#jobId) return;
         const state = this.#store.state;
         const selected = state.chapters
             .map((chapter, index) => ({ chapter, index }))
             .filter((entry) => entry.chapter.selected);
         if (selected.length === 0) return;
+
+        this.#starting = true;
+        this.#store.setError(undefined);
+        for (let index = 0; index < state.chapters.length; index += 1) {
+            if (state.chapters[index]?.state !== "idle") {
+                this.#store.setChapterState(index, "idle");
+            }
+        }
 
         // The job counts its own chapters, so the mapping back to the
         // workbench's list is kept for the progress poll.
@@ -1073,6 +1085,8 @@ export class WorkbenchController {
             this.#startPolling();
         } catch (error) {
             this.#store.setError(caughtErrorMessage(error));
+        } finally {
+            this.#starting = false;
         }
     }
 
@@ -1184,7 +1198,15 @@ export class WorkbenchController {
         } catch {
             // The job may already have finished; nothing to cancel.
         }
-        // The poll has stopped, so the bar is told the job ended here.
+        // The poll has stopped, so any row still marked in-flight is reset
+        // and the bar is told the job ended here.
+        const chapters = this.#store.state.chapters;
+        for (let index = 0; index < chapters.length; index += 1) {
+            const chapterState = chapters[index]?.state;
+            if (chapterState === "fetching" || chapterState === "queued") {
+                this.#store.setChapterState(index, "idle");
+            }
+        }
         const progress = this.#store.state.progress;
         if (progress) {
             this.#store.setProgress({

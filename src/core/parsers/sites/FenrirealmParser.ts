@@ -176,14 +176,14 @@ export class FenrirealmParser extends Parser {
         tabId: number,
         chapter: FenrirChapterEntry,
     ): Promise<FenrirSnapshot> {
-        let downloadIsActive = !util.getSleepController().signal.aborted;
+        let downloadIsActive = !(this.signal?.aborted ?? false);
         while (downloadIsActive) {
             let snapshot = await this.observeChapterTab(tabId, chapter.id);
             if (snapshot?.status === "ready") {
                 // Closing the tab before the read-token request finishes forces
                 // verification again on the next chapter.
                 await util.sleep(1000);
-                if (util.getSleepController().signal.aborted) {
+                if (this.signal?.aborted) {
                     break;
                 }
                 snapshot = await this.readChapterTab(tabId, chapter.id);
@@ -192,14 +192,14 @@ export class FenrirealmParser extends Parser {
                 return snapshot;
             }
             await this.retryChapterTab(tabId, chapter);
-            downloadIsActive = !util.getSleepController().signal.aborted;
+            downloadIsActive = !(this.signal?.aborted ?? false);
         }
         throw new Error("Fenrir Realm chapter download cancelled.");
     }
 
     observeChapterTab(tabId: number, chapterId: string): Promise<FenrirSnapshot | undefined> {
         return new Promise((resolve, reject) => {
-            const signal = util.getSleepController().signal;
+            const signal = this.signal;
             let settled = false;
             let installation: Promise<FenrirSnapshot | undefined> | undefined;
             const timer = setTimeout(() => finish({ status: "timeout" }), 60000);
@@ -227,9 +227,9 @@ export class FenrirealmParser extends Parser {
             chrome.tabs.onUpdated.addListener(onTabUpdated);
             chrome.tabs.onRemoved.addListener(onTabRemoved);
             chrome.runtime.onMessage.addListener(onChapterSnapshot);
-            signal.addEventListener("abort", onCancelled, { once: true });
+            signal?.addEventListener("abort", onCancelled, { once: true });
 
-            if (signal.aborted) {
+            if (signal?.aborted) {
                 onCancelled();
                 return;
             }
@@ -271,7 +271,7 @@ export class FenrirealmParser extends Parser {
                 chrome.tabs.onUpdated.removeListener(onTabUpdated);
                 chrome.tabs.onRemoved.removeListener(onTabRemoved);
                 chrome.runtime.onMessage.removeListener(onChapterSnapshot);
-                signal.removeEventListener("abort", onCancelled);
+                signal?.removeEventListener("abort", onCancelled);
                 // Stopping before installation completes would leave a late observer running.
                 installation?.then(
                     () => {
@@ -481,12 +481,8 @@ export class FenrirealmParser extends Parser {
         );
         message.openurl = url;
         message.blockurl = url;
-        return new Promise((resolve, reject) => {
-            message.retryAction = resolve;
-            message.cancelAction = () =>
-                reject(new Error("Fenrir Realm chapter download cancelled."));
-            ErrorLog.showErrorMessage(message);
-        });
+        ErrorLog.showErrorMessage(message);
+        return Promise.reject(message);
     }
 
     chapterCacheKeyFromUrl(url: string) {

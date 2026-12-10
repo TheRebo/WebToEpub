@@ -334,6 +334,12 @@ describe("cancelling a download", () => {
             ]),
         ).toThrow(/still being made/);
 
+        expect(() =>
+            manager.start("https://example.com/story", "The Story", [
+                { sourceUrl: "https://example.com/1", title: "One" },
+            ]),
+        ).toThrow(/still being made/);
+
         releaseImage();
         await settle(manager, jobId);
         await new Promise((resolve) => setTimeout(resolve, 20));

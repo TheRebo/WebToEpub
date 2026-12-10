@@ -63,7 +63,7 @@
     "placeholders": {
       "file": {
         "content": "$1",
-        "example": "1"
+        "example": "book.epub"
       },
       "size": {
         "content": "$2",
@@ -584,12 +584,24 @@
     "description": "Le bouton qui importe une bibliothèque exportée par WebToEpub 1.x."
   },
   "optionsLibraryImported": {
-    "message": "$1 livres importés.",
-    "description": "Confirmation après l'import d'une bibliothèque de plusieurs livres."
+    "message": "$COUNT$ livres importés.",
+    "description": "Confirmation après l'import d'une bibliothèque de plusieurs livres.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "42"
+      }
+    }
   },
   "optionsLibraryImportedOne": {
-    "message": "$1 livre importé.",
-    "description": "Confirmation après l'import d'une bibliothèque d'un seul livre."
+    "message": "$COUNT$ livre importé.",
+    "description": "Confirmation après l'import d'une bibliothèque d'un seul livre.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "42"
+      }
+    }
   },
   "optionsLibraryTooLarge": {
     "message": "Ce fichier est trop volumineux pour être importé. La plus grande bibliothèque que Kintsugi peut lire fait $SIZE$.",

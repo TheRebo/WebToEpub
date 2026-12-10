@@ -9,6 +9,7 @@
  * without giving up, and giving up without ever retrying.
  */
 import { describe, expect, it, vi } from "vitest";
+import { UserFacingErrorError } from "../../src/core/util/errors";
 import {
     FetchClient,
     FetchError,
@@ -784,5 +785,75 @@ describe("the fetch client's deadline", () => {
         } finally {
             vi.useRealTimers();
         }
+    });
+
+    it("surfaces oversized bodies as UNSUPPORTED_CONTENT instead of status 200", async () => {
+        const fetchMock = vi.fn(
+            async () =>
+                new Response("small", {
+                    status: 200,
+                    headers: { "content-length": String(MAX_RESPONSE_BYTES + 1) },
+                }),
+        );
+        const client = new FetchClient({ fetch: fetchMock as never, sleep: async () => {} });
+
+        const error = await client
+            .fetchHtml("https://example.com/chapter", { retry: { maxAttempts: 1 } })
+            .catch((caught: unknown) => caught);
+
+        expect(error).toBeInstanceOf(UserFacingErrorError);
+        expect((error as UserFacingErrorError).code).toBe("UNSUPPORTED_CONTENT");
+        expect((error as UserFacingErrorError).message).toContain("too large");
+    });
+
+    it("detects bot challenges on fetchJson 403/503 responses", async () => {
+        const fetchMock = vi.fn(
+            async () =>
+                new Response("<html><title>Just a moment...</title></html>", {
+                    status: 403,
+                    headers: { "content-type": "text/html" },
+                }),
+        );
+        const client = new FetchClient({ fetch: fetchMock as never, sleep: async () => {} });
+
+        const error = await client
+            .fetchJson("https://example.com/api", { retry: { maxAttempts: 1 } })
+            .catch((caught: unknown) => caught);
+
+        expect(error).toBeInstanceOf(FetchError);
+        expect((error as FetchError).isChallenge).toBe(true);
+    });
+
+    it("interrupts retry sleep immediately when aborted", async () => {
+        const controller = new AbortController();
+        const fetchMock = vi.fn(async () => new Response("err", { status: 503 }));
+        const client = new FetchClient({
+            fetch: fetchMock as never,
+            sleep: (ms, signal) =>
+                new Promise((resolve, reject) => {
+                    if (signal?.aborted) {
+                        reject(new DOMException("aborted", "AbortError"));
+                        return;
+                    }
+                    const timer = setTimeout(resolve, ms);
+                    signal?.addEventListener(
+                        "abort",
+                        () => {
+                            clearTimeout(timer);
+                            reject(new DOMException("aborted", "AbortError"));
+                        },
+                        { once: true },
+                    );
+                }),
+        });
+
+        const pending = client.fetchHtml("https://example.com/chapter", {
+            signal: controller.signal,
+            retry: { maxAttempts: 3, baseDelayMs: 60_000 },
+        });
+        await new Promise((resolve) => setTimeout(resolve, 10));
+        controller.abort();
+
+        await expect(pending).rejects.toMatchObject({ name: "AbortError" });
     });
 });

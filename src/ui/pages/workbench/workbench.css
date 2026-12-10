@@ -535,6 +535,26 @@ select.story-field__input {
     color: var(--accent);
 }
 
+.status-bar__icon svg[data-spin="true"] {
+    animation: k-spin 0.7s linear infinite;
+}
+
+@keyframes k-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .status-bar__icon svg[data-spin="true"] {
+        animation: none;
+    }
+}
+
+:root[data-reduce-motion="true"] .status-bar__icon svg[data-spin="true"] {
+    animation: none;
+}
+
 .status-bar[data-variant="success"] .status-bar__icon {
     color: var(--success);
 }

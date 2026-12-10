@@ -364,6 +364,7 @@ export class OptionsController {
         renderStatus(this.#elements, "loading");
 
         await this.#loadSettings();
+        if (!this.#settings) return;
 
         if (this.#active === "library") await this.#loadLibrary();
         if (this.#active === "site-selectors") await this.#loadSiteSelectors();
@@ -1042,9 +1043,10 @@ export class OptionsController {
         updateNav(this.#elements, this.#active);
         updateGroups(this.#elements, GROUPS, this.#active, this.#query);
 
-        const onLibrary = this.#active === "library";
-        const onSelectors = this.#active === "site-selectors";
-        const onAccess = this.#active === "site-access";
+        const searching = this.#query.trim() !== "";
+        const onLibrary = this.#active === "library" && !searching;
+        const onSelectors = this.#active === "site-selectors" && !searching;
+        const onAccess = this.#active === "site-access" && !searching;
         this.#elements.content.hidden = onLibrary || onSelectors || onAccess;
         this.#elements.library.hidden = !onLibrary;
         this.#elements.siteSelectors.hidden = !onSelectors;

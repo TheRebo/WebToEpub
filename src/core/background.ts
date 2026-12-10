@@ -88,6 +88,7 @@ class BackgroundWorker {
     #preferences = defaultParserPreferences();
     /** The page and parser each recent chapter list came from, by story URL. */
     #stories = new Map<string, { dom: Document; parser: Parser }>();
+    #privateRulesQueue: Promise<void> = Promise.resolve();
 
     /**
      * The startup promise.
@@ -110,7 +111,7 @@ class BackgroundWorker {
 
         this.#fetch = new FetchClient({
             fetch: globalThis.fetch.bind(globalThis),
-            sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+            sleep,
             cookies: this.#cookies,
         });
 
@@ -377,12 +378,16 @@ class BackgroundWorker {
      * Rebuild the rules that keep redirects out of the user's network, so a
      * private host the user granted by name stays reachable (ADR-0045).
      */
-    async #refreshPrivateNetworkRules(): Promise<void> {
-        const granted = (await listHostAccess()).filter((pattern) => {
-            const host = /^[^:]+:\/\/([^/]+)\//.exec(pattern)?.[1];
-            return host !== undefined && isPrivateHost(host);
+    #refreshPrivateNetworkRules(): Promise<void> {
+        const next = this.#privateRulesQueue.then(async () => {
+            const granted = (await listHostAccess()).filter((pattern) => {
+                const host = /^[^:]+:\/\/([^/]+)\//.exec(pattern)?.[1];
+                return host !== undefined && isPrivateHost(host);
+            });
+            await installPrivateNetworkRules(getNamespace()?.declarativeNetRequest, granted);
         });
-        await installPrivateNetworkRules(getNamespace()?.declarativeNetRequest, granted);
+        this.#privateRulesQueue = next.catch(() => undefined);
+        return next;
     }
 
     /** Rebuild the private-network rules whenever a host grant changes. */
@@ -486,7 +491,7 @@ class BackgroundWorker {
             }),
             "download:progress": (payload) => {
                 const progress = this.#downloads.progress(payload.jobId);
-                if (!progress) throw new Error("No such job.");
+                if (!progress) throw new UserFacingErrorError("No such job.", "UNKNOWN");
                 return progress;
             },
             "download:list": () => ({ jobs: this.#downloads.list() }),
@@ -664,13 +669,23 @@ class BackgroundWorker {
         // user has granted the extension access to it. The same check guards
         // `page:analyze` and `chapters:list`.
         if (!(await mayFetchUrl(payload.url))) {
-            throw new Error("The story's URL is not a web address.");
+            throw new UserFacingErrorError(
+                "The story's URL is not a web address.",
+                "PERMISSION_DENIED",
+                undefined,
+                payload.url,
+            );
         }
 
         const chapters: Array<{ sourceUrl: string; title: string; state: "queued" }> = [];
         for (const chapter of payload.chapters) {
             if (!(await mayFetchUrl(chapter.sourceUrl))) {
-                throw new Error("A chapter's URL is not a web address.");
+                throw new UserFacingErrorError(
+                    "A chapter's URL is not a web address.",
+                    "PERMISSION_DENIED",
+                    undefined,
+                    chapter.sourceUrl,
+                );
             }
             chapters.push({
                 sourceUrl: chapter.sourceUrl,
@@ -798,7 +813,7 @@ function disabledMessage(parser: Parser): string | null {
 
 /** The error for a site whose parser is disabled. */
 function disabledSiteError(message: string): UserFacingError {
-    return { message, code: "UNSUPPORTED" };
+    return { message, code: "DISABLED" };
 }
 
 /**

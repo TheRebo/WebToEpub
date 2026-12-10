@@ -29,6 +29,7 @@ const ERROR_MESSAGE_KEYS: Partial<Record<ErrorCode, string>> = {
     EMPTY_CONTENT: "errorEmptyChapter",
     STORAGE_FULL: "errorStorageFull",
     PARSE_FAILED: "errorParse",
+    UNSUPPORTED: "errorNoParser",
     CANCELLED: "errorCancelled",
     PERMISSION_DENIED: "errorPermission",
     BUSY: "errorBusy",

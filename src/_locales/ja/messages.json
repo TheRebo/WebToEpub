@@ -63,7 +63,7 @@
     "placeholders": {
       "file": {
         "content": "$1",
-        "example": "1"
+        "example": "book.epub"
       },
       "size": {
         "content": "$2",
@@ -584,12 +584,24 @@
     "description": "WebToEpub 1.x が書き出したライブラリを読み込むボタン。"
   },
   "optionsLibraryImported": {
-    "message": "$1 冊を取り込みました。",
-    "description": "ライブラリを取り込んだ後の確認（複数冊の場合）。"
+    "message": "$COUNT$ 冊を取り込みました。",
+    "description": "ライブラリを取り込んだ後の確認（複数冊の場合）。",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "42"
+      }
+    }
   },
   "optionsLibraryImportedOne": {
-    "message": "$1 冊を取り込みました。",
-    "description": "ライブラリを取り込んだ後の確認（一冊の場合）。"
+    "message": "$COUNT$ 冊を取り込みました。",
+    "description": "ライブラリを取り込んだ後の確認（一冊の場合）。",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "42"
+      }
+    }
   },
   "optionsLibraryTooLarge": {
     "message": "このファイルは大きすぎて取り込めません。Kintsugi が読み込める最大のライブラリは $SIZE$ です。",

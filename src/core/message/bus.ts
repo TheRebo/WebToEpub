@@ -473,7 +473,8 @@ const PAYLOAD_RULES: {
         isValidHostName((payload as { hostname: string }).hostname) &&
         hasString(payload, "contentCss") &&
         hasString(payload, "titleCss") &&
-        hasString(payload, "removeCss"),
+        hasString(payload, "removeCss") &&
+        hasOptionalString(payload, "testUrl"),
     "site-selectors:list": () => true,
     "site-selectors:remove": (payload) =>
         hasString(payload, "hostname") &&

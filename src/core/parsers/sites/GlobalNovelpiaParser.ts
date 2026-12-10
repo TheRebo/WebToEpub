@@ -48,7 +48,7 @@ export class GlobalNovelpiaParser extends Parser {
             });
         } catch (error) {
             ErrorLog.showErrorMessage(error);
-            return undefined;
+            throw error;
         }
     }
 

@@ -63,7 +63,7 @@
     "placeholders": {
       "file": {
         "content": "$1",
-        "example": "1"
+        "example": "book.epub"
       },
       "size": {
         "content": "$2",
@@ -584,12 +584,24 @@
     "description": "The button that imports a library exported by WebToEpub 1.x."
   },
   "optionsLibraryImported": {
-    "message": "Imported $1 books.",
-    "description": "Confirmation after importing a library, when it held several books."
+    "message": "Imported $COUNT$ books.",
+    "description": "Confirmation after importing a library, when it held several books.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "42"
+      }
+    }
   },
   "optionsLibraryImportedOne": {
-    "message": "Imported $1 book.",
-    "description": "Confirmation after importing a library, when it held one book."
+    "message": "Imported $COUNT$ book.",
+    "description": "Confirmation after importing a library, when it held one book.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "42"
+      }
+    }
   },
   "optionsLibraryTooLarge": {
     "message": "That file is too large to import. The largest library Kintsugi can read is $SIZE$.",

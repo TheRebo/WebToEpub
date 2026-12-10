@@ -280,4 +280,23 @@ describe("the options address bar", () => {
         expect(controller.active).toBe("site-selectors");
         expect(window.history.length).toBe(length);
     });
+
+    it("shows the no-results message when searching with no matches from a peer tab", async () => {
+        const controller = await startPage();
+        controller.elements.navButtons.get("library")?.click();
+        expect(controller.elements.library.hidden).toBe(false);
+
+        controller.elements.search.value = "zzznomatch";
+        controller.elements.search.dispatchEvent(new Event("input", { bubbles: true }));
+
+        expect(controller.elements.content.hidden).toBe(false);
+        expect(controller.elements.library.hidden).toBe(true);
+        expect(controller.elements.noResults.hidden).toBe(false);
+
+        controller.elements.search.value = "";
+        controller.elements.search.dispatchEvent(new Event("input", { bubbles: true }));
+
+        expect(controller.elements.content.hidden).toBe(true);
+        expect(controller.elements.library.hidden).toBe(false);
+    });
 });

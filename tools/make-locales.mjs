@@ -272,11 +272,11 @@ const SOURCE = {
         "The button that imports a library exported by WebToEpub 1.x.",
     ],
     optionsLibraryImported: [
-        "Imported $1 books.",
+        "Imported $COUNT$ books.",
         "Confirmation after importing a library, when it held several books.",
     ],
     optionsLibraryImportedOne: [
-        "Imported $1 book.",
+        "Imported $COUNT$ book.",
         "Confirmation after importing a library, when it held one book.",
     ],
     optionsLibraryTooLarge: [
@@ -590,6 +590,10 @@ const PLACEHOLDERS = {
     CHARS: {
         content: "$1",
         example: "4210",
+    },
+    FILE: {
+        content: "$1",
+        example: "book.epub",
     },
 };
 /**

@@ -1,5 +1,6 @@
 import { Parser, type Chapter } from "../parser";
 import { util } from "../util";
+import { HttpClient } from "../http-client";
 import { parserFactory } from "../registry";
 
 interface FenrirChaptersResponse {
@@ -85,21 +86,22 @@ export class FenrirScansParser extends Parser {
                     nonce: nonce,
                 });
 
-                const response = await fetch("https://fenrirscans.com/wp-admin/admin-ajax.php", {
-                    method: "POST",
-                    headers: {
-                        "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
-                        "X-Requested-With": "XMLHttpRequest",
+                const xhr = await HttpClient.wrapFetch(
+                    "https://fenrirscans.com/wp-admin/admin-ajax.php",
+                    {
+                        fetchOptions: {
+                            method: "POST",
+                            headers: {
+                                "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
+                                "X-Requested-With": "XMLHttpRequest",
+                            },
+                            credentials: "include",
+                            body: body.toString(),
+                        },
                     },
-                    credentials: "include",
-                    body: body.toString(),
-                });
+                );
 
-                if (!response.ok) {
-                    continue;
-                }
-
-                const responseText = await response.text();
+                const responseText = xhr.text;
                 if (!responseText || responseText.trim() === "-1") {
                     break;
                 }

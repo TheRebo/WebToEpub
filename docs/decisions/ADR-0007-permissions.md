@@ -2,7 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2025-11-23
-- **Relates to:** [ADR-0004](ADR-0004-fetch-layer.md)
+- **Relates to:** [ADR-0004](ADR-0004-fetch-layer.md), [ADR-0045](ADR-0045-the-browser-follows-redirects.md), [ADR-0050](ADR-0050-the-library-is-a-record-not-a-book.md)
 
 ---
 
@@ -57,9 +57,11 @@ the library stores EPUBs as **base64 data URLs** in `chrome.storage.local`
 (`Library.js:874-879`). That representation inflates size by ~33 % and
 exceeds the 10 MB per-item quota, forcing the blanket permission.
 
-As decided in [ADR-0006](ADR-0006-storage.md), the library moves to
-IndexedDB, which stores bytes natively and has no per-item limit. The
-permission becomes unnecessary.
+As decided in [ADR-0006](ADR-0006-storage.md) and superseded by
+[ADR-0050](ADR-0050-the-library-is-a-record-not-a-book.md), Kintsugi does not
+store EPUB bytes in `storage.local` or IndexedDB at all — the EPUB is written
+to disk and only its record (metadata, cover bytes, and chapter URLs) is stored
+in IndexedDB. `unlimitedStorage` is therefore unnecessary.
 
 ### `cookies` — behaviourally narrow, granted unscoped
 
@@ -154,11 +156,13 @@ const ORIGIN_STRIP_RULE: Rule = {
 };
 ```
 
-The condition `initiatorDomains: [EXTENSION_ID]` means the rule applies
-**only to requests the extension itself originates** — exactly the baseline's
-intent, with a fraction of the permission. The rule is installed once at
-startup as a **persistent** static rule (`declarativeNetRequest` static rules
-survive service-worker restarts, unlike session rules).
+The condition `initiatorDomains: [initiatorDomain()]` (the extension's runtime
+`moz-extension://<uuid>` host) means the rule applies **only to requests the
+extension itself originates** — exactly the baseline's intent, with a fraction
+of the permission. Because Firefox only resolves that host at runtime, the rule
+is installed on worker startup as a **dynamic** rule (`updateDynamicRules`).
+Session-scoped DNR rules are also installed for per-site headers and
+private-network redirect protection ([ADR-0045](ADR-0045-the-browser-follows-redirects.md)).
 
 ### Declarative host permission for the DNR rule
 

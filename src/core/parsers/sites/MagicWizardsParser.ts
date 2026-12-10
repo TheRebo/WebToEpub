@@ -30,7 +30,7 @@ export class MagicWizardsParser extends Parser {
     override async getChapterUrls(dom: Document) {
         let chapterLinks = [
             ...dom.querySelectorAll<HTMLAnchorElement>(
-                "article a, .article-content a, window.location.hostname, #content article a, #content .article-content a, .articles-listing .article-item a, .articles-bloc .article .details a",
+                "article a, .article-content a, #content article a, #content .article-content a, .articles-listing .article-item a, .articles-bloc .article .details a",
             ),
         ];
         // Filter out author links using their URL pattern

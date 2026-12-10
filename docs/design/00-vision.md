@@ -47,7 +47,7 @@ asset.** The revamp is about everything _around_ it:
 | 1 animation, no reduced-motion support                                 | A motion system with `prefers-reduced-motion` honoured throughout  |
 | 6 equal-weight error buttons, raw stack traces                         | A designed error surface with human-readable messages              |
 | No empty, loading, or error states anywhere                            | Every state designed                                               |
-| 7 permissions incl. `webRequest` + `unlimitedStorage`                  | 4 permissions, host access made optional                           |
+| 7 permissions incl. `webRequest` + `unlimitedStorage`                  | 6 permissions, host access made optional                           |
 
 ---
 
@@ -190,8 +190,9 @@ The revamp is done when:
    scrolling**, on a 720 px-wide window.
 2. Every screen has a designed empty, loading, error, and success state.
 3. Light and dark themes are both first-class and share one component library.
-4. The whole product passes axe-core with zero critical/serious violations,
-   and every interactive element is reachable and operable by keyboard.
+4. The whole product passes the automated accessibility checks in CI and E2E
+   (WCAG contrast ratios, accessible names, visible focus rings, keyboard
+   navigation, reduced motion).
 5. The permission set is **smaller** than the original and every permission
    has a written justification.
 6. The chapter list renders 5 000 rows without a frame drop.

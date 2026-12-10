@@ -229,21 +229,64 @@ export function rewriteImageElements(
     document: Document,
     images: Map<string, PackagedImage>,
     baseUrl: string,
-    hrefFor: (image: PackagedImage) => string,
+    hrefFor: (image: PackagedImage, keyUrl: string) => string,
 ): boolean {
     let changed = false;
 
     /** The packaged image a reference points at, if it points at one. */
-    const packaged = (value: string): PackagedImage | undefined => {
+    const packaged = (value: string): { keyUrl: string; image: PackagedImage } | undefined => {
         const absolute = resolveUrl(value, baseUrl);
-        return absolute ? images.get(absolute) : undefined;
+        if (!absolute) return undefined;
+        const found = images.get(absolute);
+        return found ? { keyUrl: absolute, image: found } : undefined;
     };
 
     const format = (url: string, descriptor: string): string =>
         descriptor ? `${url} ${descriptor}` : url;
 
+    const pictureFallbackHrefs = new Map<Element, string>();
+    for (const source of document.querySelectorAll("source")) {
+        const srcset = source.getAttribute("srcset");
+        if (srcset === null) continue;
+
+        const candidates = parseSrcset(srcset);
+        const kept: string[] = [];
+        let firstHref: string | undefined;
+        for (const candidate of candidates) {
+            if (isPackagedReference(candidate.url)) {
+                firstHref = firstHref ?? candidate.url;
+                kept.push(format(candidate.url, candidate.descriptor));
+                continue;
+            }
+            const found = packaged(candidate.url);
+            if (!found) continue;
+            const href = hrefFor(found.image, found.keyUrl);
+            firstHref = firstHref ?? href;
+            kept.push(format(href, candidate.descriptor));
+        }
+
+        if (kept.length === 0) {
+            // A `<source>` with nothing to offer is removed. A `<picture>`
+            // whose sources are all gone still works: the `<img>` inside it is
+            // what a reader falls back to.
+            source.remove();
+            changed = true;
+            continue;
+        }
+        const picture = source.closest("picture");
+        if (picture && firstHref && !pictureFallbackHrefs.has(picture)) {
+            pictureFallbackHrefs.set(picture, firstHref);
+        }
+        const rewritten = kept.join(", ");
+        if (rewritten !== srcset) {
+            source.setAttribute("srcset", rewritten);
+            changed = true;
+        }
+    }
+
     for (const image of document.querySelectorAll("img")) {
-        const src = image.getAttribute("src");
+        const rawSrc = image.getAttribute("src");
+        const src = rawSrc?.trim() ?? "";
         // A reference that already points at a packaged image is left exactly
         // as it is: rewriting it again would point it at the site instead.
         const srcImage = src && !isPackagedReference(src) ? packaged(src) : undefined;
@@ -251,7 +294,7 @@ export function rewriteImageElements(
         const srcset = image.getAttribute("srcset");
         const candidates = srcset === null ? [] : parseSrcset(srcset);
         const kept: string[] = [];
-        let firstKept: PackagedImage | undefined;
+        let firstKept: { keyUrl: string; image: PackagedImage } | undefined;
 
         for (const candidate of candidates) {
             // A reference that already points at a packaged image is left
@@ -263,7 +306,7 @@ export function rewriteImageElements(
             const found = packaged(candidate.url);
             if (!found) continue;
             firstKept = firstKept ?? found;
-            kept.push(format(hrefFor(found), candidate.descriptor));
+            kept.push(format(hrefFor(found.image, found.keyUrl), candidate.descriptor));
         }
 
         if (srcset !== null) {
@@ -281,9 +324,12 @@ export function rewriteImageElements(
             }
         }
 
+        const picture = image.closest("picture");
+        const pictureHref = picture ? pictureFallbackHrefs.get(picture) : undefined;
+
         if (srcImage) {
-            const href = hrefFor(srcImage);
-            if (image.getAttribute("src") !== href) {
+            const href = hrefFor(srcImage.image, srcImage.keyUrl);
+            if (rawSrc !== href) {
                 image.setAttribute("src", href);
                 changed = true;
             }
@@ -291,14 +337,20 @@ export function rewriteImageElements(
             // An image whose `src` was not packaged but whose `srcset` was
             // needs its `src` pointed at the packaged file, because a reader
             // is free to ignore `srcset`.
-            const href = hrefFor(firstKept);
-            if (image.getAttribute("src") !== href) {
+            const href = hrefFor(firstKept.image, firstKept.keyUrl);
+            if (rawSrc !== href) {
                 image.setAttribute("src", href);
                 changed = true;
             }
+        } else if (pictureHref && !isPackagedReference(src)) {
+            // A `<picture>` whose `<source>` was packaged needs its fallback
+            // `<img>` pointed at the packaged file as well, because EPUB 2
+            // readers and many EPUB 3 readers ignore `<source>`.
+            image.setAttribute("src", pictureHref);
+            changed = true;
         } else if (
-            (src !== null && !isPackagedReference(src) && isFetchable(src, baseUrl)) ||
-            (src === null && srcset !== null && kept.length === 0)
+            (src !== "" && !isPackagedReference(src) && isFetchable(src, baseUrl)) ||
+            (src === "" && srcset !== null && kept.length === 0)
         ) {
             // Nothing about this image is in the book. The element is removed
             // rather than left pointing at the site's own servers (or left as
@@ -306,37 +358,6 @@ export function rewriteImageElements(
             // would fetch the picture from the network every time the chapter is
             // opened, and one that cannot shows a broken picture.
             removeImageElement(image);
-            changed = true;
-        }
-    }
-
-    for (const source of document.querySelectorAll("source")) {
-        const srcset = source.getAttribute("srcset");
-        if (srcset === null) continue;
-
-        const candidates = parseSrcset(srcset);
-        const kept: string[] = [];
-        for (const candidate of candidates) {
-            if (isPackagedReference(candidate.url)) {
-                kept.push(format(candidate.url, candidate.descriptor));
-                continue;
-            }
-            const found = packaged(candidate.url);
-            if (!found) continue;
-            kept.push(format(hrefFor(found), candidate.descriptor));
-        }
-
-        if (kept.length === 0) {
-            // A `<source>` with nothing to offer is removed. A `<picture>`
-            // whose sources are all gone still works: the `<img>` inside it is
-            // what a reader falls back to.
-            source.remove();
-            changed = true;
-            continue;
-        }
-        const rewritten = kept.join(", ");
-        if (rewritten !== srcset) {
-            source.setAttribute("srcset", rewritten);
             changed = true;
         }
     }

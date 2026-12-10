@@ -311,7 +311,7 @@ is intended, not to change it.
 
 ADR-0026 said _"Kintsugi supports 437 sites"_, and ADR-0048 said _"Checked
 across all 465 legacy parser classes"_. The tree has **434** files in
-`src/core/parsers/legacy/sites/`, and `AGENTS.md`, `README.md`, `CHANGELOG.md`
+`src/core/parsers/sites/`, and `AGENTS.md`, `README.md`, `CHANGELOG.md`
 and the code comments all say 434.
 
 The three numbers are three different counts of three different things — files
@@ -324,10 +324,10 @@ The counts actually available in the tree are:
 
 | Count                          | Number | What it is                                           |
 | ------------------------------ | ------ | ---------------------------------------------------- |
-| Parser modules                 | 434    | files in `src/core/parsers/legacy/sites/`            |
+| Parser modules                 | 434    | files in `src/core/parsers/sites/`                   |
 | Classes extending `Parser`     | 440    | the direct subclasses; the site parsers              |
 | Exported classes in the folder | 483    | including base classes and helpers                   |
-| Registered hosts               | 642    | unique host names passed to `parserFactory.register` |
+| Registered hosts               | 646    | unique host names passed to `parserFactory.register` |
 
 **What was done.**
 
@@ -336,25 +336,13 @@ The counts actually available in the tree are:
   `Parser` directly"_, which is the figure its count of 296 and 49 was measured
   over. The consequential counts (296 and 49) are unchanged.
 
-## 8. `AGENTS.md` — **no change needed**
+## 8. `AGENTS.md` — **updated in ADR-0052**
 
-`AGENTS.md` §2 describes two homes for parsers:
-
-> - **`src/core/parsers/legacy/sites/`**: the 434 parsers migrated…
-> - **`src/core/parsers/sites/`**: new parsers. Each one is imported from
->   `src/core/parsers/site-parsers.ts`…
-
-An earlier reading of this audit concluded that `src/core/parsers/sites/` and
-`site-parsers.ts` did not exist. **That was wrong.** Both exist:
-
-- `src/core/parsers/sites/` is present, holding only a `.gitkeep`.
-- `src/core/parsers/site-parsers.ts` is present, and is imported by
-  `src/core/parsers/register-all.ts` after the migrated parsers, so that a new
-  parser for a host the migrated ones cover fails loudly as a duplicate rather
-  than silently taking it over.
-
-The folder is empty because no parser has been written after the migration, not
-because the plan was abandoned. `AGENTS.md` describes the arrangement correctly.
+When all 434 parsers migrated to native TypeScript ([ADR-0052](./ADR-0052-native-typescript-parsers.md)),
+`src/core/parsers/legacy/` and `src/core/parsers/compat/` were deleted. Every
+site parser now lives in `src/core/parsers/sites/` and is imported from
+`src/core/parsers/site-parsers.ts`. `AGENTS.md` was updated to describe the
+unified tree.
 
 ## 9. Two smaller corrections — **no change needed**
 
@@ -378,7 +366,7 @@ These were checked against the code and need nothing:
 | ADR                          | Verified against                                                                                                   |
 | ---------------------------- | ------------------------------------------------------------------------------------------------------------------ |
 | 0001 rewrite                 | `src/` tree, `tools/build.mjs`, `tsconfig.json`                                                                    |
-| 0002 parser contract         | `src/core/parsers/compat/legacy-parser.ts`, `parser-contract.test.ts`                                              |
+| 0002 parser contract         | `src/core/parsers/parser.ts`, `parser-contract.test.ts` (compat shim retired by ADR-0052)                          |
 | 0003 design system           | `src/ui/styles/tokens.css`, the `no-raw-colors-in-components` ESLint rule, `tests/unit/ui/tokens-contrast.test.ts` |
 | 0004 fetch layer             | `src/core/net/fetch-client.ts` — one retry policy, `AbortSignal`, cookie cleanup                                   |
 | 0006 storage (settings half) | `src/core/storage/settings-store.ts` — settings in `storage.local`, validated, one definition of the defaults      |
@@ -386,7 +374,7 @@ These were checked against the code and need nothing:
 | 0008 EPUB pipeline           | `src/core/epub/document.ts`, `writer.ts`, `packer.ts` — a real document model, no regex on XML                     |
 | 0010 i18n                    | `tools/locales/`, `src/_locales/`, `tests/unit/locales.test.ts` — five complete locales, catalogue test            |
 | 0011 site selectors          | `src/core/parsers/heuristic-scanner.ts`, `storage/site-selectors.ts`, the `site-selectors:*` messages              |
-| 0012 lazy zip                | `src/core/parsers/compat/legacy-zip.ts` — the `Proxy` facade, exactly as described                                 |
+| 0012 lazy zip                | `src/core/parsers/sites/DarkNovelsParser.ts` — dynamic `import("@zip.js/zip.js")` (ADR-0052)                       |
 | 0013 Marionette              | `tools/marionette.mjs`, `tools/e2e-harness.mjs` — a hand-written client, no axe, no Playwright driver              |
 | 0014 dark theme ramp         | `src/ui/styles/tokens.css` — the dark block reverses `--gray-0`…`--gray-900`                                       |
 | 0016 package images          | `src/core/util/image-references.ts` — stable hashed names under `OEBPS/images/`                                    |
@@ -397,7 +385,7 @@ These were checked against the code and need nothing:
 | 0023 URL redaction           | `src/core/util/diagnostics.ts` — `safeUrlForLog`, `<unparsable url>`                                               |
 | 0024 media types             | `src/core/net/media-types.ts` — one place answers "what is a page" and "what is an image"                          |
 | 0025 XML chapters            | `src/core/epub/xhtml.ts` — a tree-walking serialiser, not `XMLSerializer`                                          |
-| 0026 legacy preferences      | `src/core/parsers/compat/legacy-preferences.ts` — the one translation function, the two renames kept in step       |
+| 0026 legacy preferences      | `src/core/parsers/preferences.ts` (`toParserPreferences`), the two renames kept in step (ADR-0052)                 |
 | 0027 chapter range           | `src/ui/pages/workbench/` — the range dialog, its validation and its count                                         |
 | 0028 dead settings           | the `privacy` group is gone; `behaviour.emptyPageIsError` is the rename                                            |
 | 0029 diagnostics             | `src/core/util/diagnostics.ts` — one logger, off by default, `no-console` elsewhere                                |

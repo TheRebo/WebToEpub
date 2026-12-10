@@ -29,14 +29,12 @@ The manifest declares this explicitly, and Firefox enforces it:
 Everything Kintsugi stores is stored **locally in your browser profile** and
 is visible to you in the options page.
 
-| Data                                        | Where it lives                                      | Why                              | How to remove it                        |
-| ------------------------------------------- | --------------------------------------------------- | -------------------------------- | --------------------------------------- |
-| Settings (theme, accent, density, defaults) | `browser.storage.local`, key `kintsugi.settings`    | Remembered preferences           | Options → Advanced → Reset all settings |
-| Saved site access                           | `browser.permissions`                               | Knowing which sites you approved | Options → Site access → Revoke          |
-| Custom parsers (CSS selectors you wrote)    | `browser.storage.local`, key `kintsugi.parsers`     | Reuse your selectors             | Options → Site access → Custom parsers  |
-| Reading list                                | `browser.storage.local`, key `kintsugi.readingList` | Unpacked stories you saved       | Options → Reading list → Delete         |
-| Your library (EPUB files)                   | **IndexedDB**, database `kintsugi-library`          | The books you made               | Options → Library → Delete              |
-| In-progress download checkpoints            | `sessionStorage`                                    | Resume a download after a reload | Cleared when the tab closes             |
+| Data                                        | Where it lives                                        | Why                                    | How to remove it                        |
+| ------------------------------------------- | ----------------------------------------------------- | -------------------------------------- | --------------------------------------- |
+| Settings (theme, accent, density, defaults) | `browser.storage.local`, key `kintsugi.settings`      | Remembered preferences                 | Options → Advanced → Reset all settings |
+| Saved site access                           | `browser.permissions`                                 | Knowing which sites you approved       | Options → Site access → Remove access   |
+| Custom site selectors (CSS you wrote)       | `browser.storage.local`, key `kintsugi.siteSelectors` | Reuse your selectors                   | Options → Site selectors → Forget       |
+| Your library (book records & covers)        | **IndexedDB**, database `kintsugi-library`            | Metadata and covers of books you built | Options → Library → Remove              |
 
 **None of this is encrypted, and none of it is transmitted.** Firefox's
 extension storage is already protected by your operating system's profile
@@ -59,18 +57,8 @@ These requests carry the ordinary headers a browser sends, including the
 cookies that site has already set — because that is what makes a
 logged-in page readable. Kintsugi does not copy cookies to anywhere else.
 
-### One optional request, off by default
-
-Kintsugi can look up book metadata (author, cover, description) from a public
-metadata service. This is **off by default** and requires two explicit
-opt-ins in Options → Privacy:
-
-1. "Look up book metadata" — enables the feature at all.
-2. "Send the story URL to the metadata service" — permits the story's URL to
-   leave your machine.
-
-If both are off — the default — no request ever leaves the sites you are
-reading.
+No optional third-party lookup or background request is ever sent to any
+external metadata service.
 
 ---
 

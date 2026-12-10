@@ -1,8 +1,8 @@
 import { Parser, type Chapter } from "../parser";
 import { util } from "../util";
 import { HttpClient } from "../http-client";
+import { FetchError } from "../../net/fetch-client";
 import { parserFactory } from "../registry";
-import { ErrorLog, FetchErrorHandler } from "../runtime";
 
 parserFactory.register("readcomiconline.li", () => new ReadComicOnlineParser());
 
@@ -12,12 +12,6 @@ parserFactory.register("readcomiconline.li", () => new ReadComicOnlineParser());
  * Usually need to open a first page of chapter before rest will work.
  * Also, sometimes pages return a CAPTCHA
  */
-interface RetryableError extends Error {
-    retryAction?: () => void;
-    cancelAction?: () => void;
-    cancelLabel?: string;
-}
-
 export class ReadComicOnlineParser extends Parser {
     static rawDom: Document | null = null;
 
@@ -123,65 +117,21 @@ export class ReadComicOnlineParser extends Parser {
         if (ReadComicOnlineParser.rawDom != null) {
             return ReadComicOnlineParser.rawDom;
         }
-        let html = null;
-        while (html === null) {
-            html = await ReadComicOnlineParser.tryFetchChapter(url);
+        const fetchOptions = this.signal ? { signal: this.signal } : undefined;
+        const response = await HttpClient.wrapFetch(
+            url,
+            fetchOptions ? { fetchOptions } : undefined,
+        );
+        const finalUrl = response.response.url || url;
+        if (finalUrl !== url) {
+            throw new FetchError(`CAPTCHA verification required at ${finalUrl}`, {
+                status: 403,
+                url: finalUrl,
+                attempts: 1,
+                isChallenge: true,
+            });
         }
-        return html;
-    }
-
-    static async tryFetchChapter(url: string) {
-        const response = await fetch(url, HttpClient.makeOptions());
-        if (response.ok) {
-            if (url !== response.url) {
-                await ReadComicOnlineParser.doCaptchaRequest(response.url);
-                return null;
-            }
-            const text = await response.text();
-            const html = util.sanitize(text);
-            util.setBaseTag(response.url, html);
-            return html;
-        }
-        if (response.status === 503) {
-            await ReadComicOnlineParser.do503Text(url);
-            return null;
-        }
-        return null;
-    }
-
-    static async doCaptchaRequest(url: string) {
-        await util.createChapterTab(url);
-        const errorText =
-            "Site is probably trying to get you to complete a CAPTCHA.\n" +
-            " WebToEpub has tried to open a tab to url " +
-            url +
-            "\n" +
-            " If tab has not opened, you'll need to open it.\n" +
-            ' Once open, complete the CAPTCHA, close tab and click the "Retry" button above.';
-        return ReadComicOnlineParser.promptUserForRetry(errorText);
-    }
-
-    static async do503Text(url: string) {
-        await util.createChapterTab(url);
-        const errorText =
-            "Site is probably trying to run javascript to avoid DDOS.\n" +
-            " WebToEpub has tried to open a tab to url " +
-            url +
-            "\n" +
-            " If tab has not opened, you'll need to open it.\n" +
-            ' Once open, wait for comic book chapter to load. then close tab and click the "Retry" button above';
-        return ReadComicOnlineParser.promptUserForRetry(errorText);
-    }
-
-    static async promptUserForRetry(errorText: string) {
-        const msg: RetryableError = new Error(errorText);
-        const cancelLabel = FetchErrorHandler.cancelButtonText();
-        return new Promise(function (resolve, reject) {
-            msg.retryAction = () => resolve(true);
-            msg.cancelAction = () => reject(false);
-            msg.cancelLabel = cancelLabel;
-            ErrorLog.showErrorMessage(msg);
-        });
+        return response.responseXML;
     }
 
     getInformationEpubItemChildNodes(dom: Document) {

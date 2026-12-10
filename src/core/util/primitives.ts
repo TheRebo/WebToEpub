@@ -186,12 +186,14 @@ export class Delay {
 
     /** Wait for the given duration. */
     wait(ms: number): Promise<void> {
+        this.cancel();
         return new Promise((resolve) => {
+            this.#resolve = resolve;
             this.#timer = setTimeout(() => {
                 this.#timer = undefined;
+                this.#resolve = undefined;
                 resolve();
             }, ms);
-            this.#resolve = resolve;
         });
     }
 
@@ -200,8 +202,9 @@ export class Delay {
         if (this.#timer !== undefined) {
             clearTimeout(this.#timer);
             this.#timer = undefined;
-            this.#resolve?.();
+            const resolve = this.#resolve;
             this.#resolve = undefined;
+            resolve?.();
         }
     }
 }

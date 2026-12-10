@@ -102,7 +102,7 @@ export function stateLabel(state: ListItemState): string {
  *
  * The value must match `--space-2` in the design tokens.
  */
-const SPACER_MARGIN = 8;
+const SPACER_MARGIN = 4;
 
 const LIST_STYLES = `
 :host {

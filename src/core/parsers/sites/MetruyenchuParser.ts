@@ -1,5 +1,6 @@
 import { Parser, type Chapter } from "../parser";
 import { util } from "../util";
+import { HttpClient } from "../http-client";
 import { parserFactory } from "../registry";
 
 interface MeTruyenChuListChapResponse {
@@ -29,14 +30,17 @@ export class MeTruyenChuParser extends Parser {
         if (bid && maxPage > 1) {
             for (let i = 1; i <= maxPage; i++) {
                 try {
-                    const response = await fetch(`${baseUrl}/get/listchap/${bid}?page=${i}`, {
-                        headers: {
-                            "X-Requested-With": "XMLHttpRequest",
-                            Accept: "application/json",
-                        },
-                    });
-
-                    const json = (await response.json()) as MeTruyenChuListChapResponse;
+                    const json = (
+                        await HttpClient.fetchJson<MeTruyenChuListChapResponse>(
+                            `${baseUrl}/get/listchap/${bid}?page=${i}`,
+                            {
+                                headers: {
+                                    "X-Requested-With": "XMLHttpRequest",
+                                    Accept: "application/json",
+                                },
+                            },
+                        )
+                    ).json;
                     const sanitized = util.sanitize(json.data);
                     const tempDiv = sanitized.querySelector("div");
 

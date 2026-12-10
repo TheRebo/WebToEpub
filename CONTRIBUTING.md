@@ -121,17 +121,16 @@ therefore not a crash — but it is a gap, and the test suite will say so.
 
 ## Adding a site parser
 
-The original's parsers are preserved and wrapped by compatibility shims
-([ADR-0002](./docs/decisions/ADR-0002-parser-contract.md)).
+All site parsers live in `src/core/parsers/sites/` as native TypeScript modules
+([ADR-0002](./docs/decisions/ADR-0002-parser-contract.md),
+[ADR-0052](./docs/decisions/ADR-0052-native-typescript-parsers.md)).
 [`AGENTS.md`](./AGENTS.md) is the full guide; in short:
 
-- The 434 migrated parsers live in `src/core/parsers/legacy/sites/`.
-  `tools/migrate-parsers.mjs` generates that folder from the `legacy` branch
-  and rewrites it on every run, so do not add files there by hand.
-- A **new** parser goes in `src/core/parsers/sites/`, written against the
-  compat layer, and is imported from `src/core/parsers/site-parsers.ts` in
-  alphabetical order. A contract test fails if a file in `sites/` is not
-  imported.
+- All 434 migrated parsers and any newly added parsers live in
+  `src/core/parsers/sites/<SiteName>Parser.ts`, extending `Parser` from
+  `../parser`.
+- Each parser is imported from `src/core/parsers/site-parsers.ts`. A contract
+  test fails if a `.ts` file in `sites/` is not imported.
 
 > **The repository's `AGENTS.md` asks that AI agents do not write unit tests or
 > mock fixtures for individual parsers.** That rule still applies. A parser is

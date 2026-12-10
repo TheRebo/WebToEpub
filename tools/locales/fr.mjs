@@ -262,11 +262,11 @@ export default {
         "Le bouton qui importe une bibliothèque exportée par WebToEpub 1.x.",
     ],
     optionsLibraryImported: [
-        "$1 livres importés.",
+        "$COUNT$ livres importés.",
         "Confirmation après l'import d'une bibliothèque de plusieurs livres.",
     ],
     optionsLibraryImportedOne: [
-        "$1 livre importé.",
+        "$COUNT$ livre importé.",
         "Confirmation après l'import d'une bibliothèque d'un seul livre.",
     ],
     optionsLibraryTooLarge: [

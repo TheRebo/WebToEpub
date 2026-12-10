@@ -51,8 +51,8 @@ function rewriteImageHrefs(html: string, images: Map<string, ImageData>, baseUrl
     if (!/<(?:img|source)\b/i.test(html)) return html;
 
     const document = new DOMParser().parseFromString(html, "text/html");
-    const changed = rewriteImageElements(document, images, baseUrl, (image) =>
-        chapterImageHref(image.url, image.mediaType),
+    const changed = rewriteImageElements(document, images, baseUrl, (image, keyUrl) =>
+        chapterImageHref(image.url || keyUrl, image.mediaType),
     );
 
     if (!changed) return html;
@@ -700,6 +700,10 @@ export function repairIds(root: Element): void {
     const seen = new Set<string>();
     for (const element of Array.from(root.querySelectorAll("[id]"))) {
         const id = element.getAttribute("id") ?? "";
+        if (id.trim() === "") {
+            element.removeAttribute("id");
+            continue;
+        }
         const next = XML_NAME.test(id) ? id : `id-${id.replace(/[^\p{L}\p{N}_.-]/gu, "_")}`;
         if (seen.has(next)) {
             element.removeAttribute("id");

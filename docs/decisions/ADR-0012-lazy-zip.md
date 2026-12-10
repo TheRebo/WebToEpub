@@ -1,8 +1,10 @@
 # ADR-0012 — Load the ZIP library on demand, behind a lazy facade
 
-- **Status:** Accepted
+- **Status:** Accepted — `Proxy` facade superseded by [ADR-0052](ADR-0052-native-typescript-parsers.md)
 - **Date:** 2025-11-23
-- **Relates to:** [ADR-0002](ADR-0002-parser-contract.md), [ADR-0008](ADR-0008-epub-pipeline.md)
+- **Relates to:** [ADR-0002](ADR-0002-parser-contract.md), [ADR-0008](ADR-0008-epub-pipeline.md), [ADR-0052](ADR-0052-native-typescript-parsers.md)
+
+> **Note:** The lazy-loading decision remains in force. Once `DarkNovelsParser` migrated to native TypeScript and the compat shim was removed ([ADR-0052](ADR-0052-native-typescript-parsers.md)), the `Proxy` facade (`src/core/parsers/compat/legacy-zip.ts`) was replaced by a direct `await import("@zip.js/zip.js")` inside `DarkNovelsParser.getStringFromZip()`.
 
 ---
 

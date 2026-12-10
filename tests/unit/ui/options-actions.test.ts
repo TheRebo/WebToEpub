@@ -291,4 +291,27 @@ describe("the options actions", () => {
         await Promise.resolve();
         expect(removeFromLibrary).toHaveBeenCalledWith("book-1");
     });
+
+    it("hides the revoke-all button when no site access has been granted", async () => {
+        const root = document.createElement("div");
+        document.body.appendChild(root);
+        const { store } = makeStore();
+        const controller = new OptionsController({
+            root,
+            store,
+            theme,
+            target: "site-access",
+            hostAccess: {
+                list: async () => [],
+                revoke: async () => true,
+                revokeAll: async () => true,
+            },
+        });
+        await controller.start();
+
+        const revokeAll = controller.elements.siteAccess.querySelector<HTMLElement>(
+            '[data-action="revoke-all-access"]',
+        );
+        expect(revokeAll?.hidden).toBe(true);
+    });
 });

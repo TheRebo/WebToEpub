@@ -10,7 +10,7 @@
  * The rewrite does not have globals. It has modules. But the 434 parsers are
  * the product's core asset and they must keep working, so this module
  * re-creates the handful of globals the parsers actually touch, as ordinary
- * exported objects that the codemod turns into imports.
+ * exported objects that migrated parsers import directly.
  *
  * Every shim here is **inert**: it records what happened and reports it
  * through the message bus, but it does not try to drive a UI that no longer

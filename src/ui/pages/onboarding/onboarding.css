@@ -355,14 +355,14 @@
 }
 
 /* The reduced motion removes the preview's only movement. */
-.onboarding-preview[data-reduced-motion="true"] .onboarding-preview-pulse {
+.onboarding-preview[data-reduce-motion="true"] .onboarding-preview-pulse {
     animation: none;
     opacity: 0.6;
     transform: none;
 }
 
-.onboarding-preview[data-reduced-motion="true"] .onboarding-preview-row,
-.onboarding-preview[data-reduced-motion="true"] .onboarding-preview-chip {
+.onboarding-preview[data-reduce-motion="true"] .onboarding-preview-row,
+.onboarding-preview[data-reduce-motion="true"] .onboarding-preview-chip {
     transition: none;
 }
 

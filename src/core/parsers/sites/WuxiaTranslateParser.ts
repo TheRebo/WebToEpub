@@ -1,5 +1,6 @@
 import { Parser } from "../parser";
 import { util } from "../util";
+import { HttpClient } from "../http-client";
 import { parserFactory } from "../registry";
 
 interface WuxiaTranslateNovelRow {
@@ -66,30 +67,26 @@ export class WuxiaTranslateParser extends Parser {
     }
 
     async fetchSupabaseGet<T>(path: string): Promise<T> {
-        const response = await fetch(`${this.apiBase}${path}`, {
-            headers: {
-                apikey: this.apiKey,
-            },
-        });
-        if (!response.ok) {
-            throw new Error("api error " + response.status + " for " + path);
-        }
-        return response.json() as Promise<T>;
+        return (
+            await HttpClient.fetchJson<T>(`${this.apiBase}${path}`, {
+                headers: {
+                    apikey: this.apiKey,
+                },
+            })
+        ).json;
     }
 
     async fetchSupabaseRpc<T>(functionName: string, body: Record<string, unknown>): Promise<T> {
-        const response = await fetch(`${this.apiBase}/rpc/${functionName}`, {
-            method: "POST",
-            headers: {
-                apikey: this.apiKey,
-                "Content-Type": "application/json",
-            },
-            body: JSON.stringify(body),
-        });
-        if (!response.ok) {
-            throw new Error("rpc error " + response.status + " for " + functionName);
-        }
-        return response.json() as Promise<T>;
+        return (
+            await HttpClient.fetchJson<T>(`${this.apiBase}/rpc/${functionName}`, {
+                method: "POST",
+                headers: {
+                    apikey: this.apiKey,
+                    "Content-Type": "application/json",
+                },
+                body: JSON.stringify(body),
+            })
+        ).json;
     }
 
     async fetchNovelData(dom: { baseURI: string }): Promise<WuxiaTranslateNovelData> {

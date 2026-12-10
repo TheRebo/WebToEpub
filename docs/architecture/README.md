@@ -110,14 +110,14 @@ anything.
 | `net/fetch-client.ts`             | `fetch`, `fetchJson`, `fetchText`, `fetchHtml`. Owns the `AbortController`, the retry policy, and the cookie scoping.                   |
 | `net/cookie-bridge.ts`            | Partitioned → unpartitioned cookie bridging, with `finally` cleanup.                                                                    |
 | `net/dnr-rules.ts`                | The declarativeNetRequest rule manager (static rules, additive, scoped).                                                                |
-| `parser/parser.ts`                | The abstract `Parser` class, the chapter-fetch orchestration, and the DOM → content pipeline.                                           |
-| `parser/registry.ts`              | The parser registry and the selection strategy (host → URL rule → confidence rule → default).                                           |
-| `parser/default-parser.ts`        | The heuristic fallback parser.                                                                                                          |
-| `parser/heuristic-scanner.ts`     | The heuristic that finds a chapter list and the content of a chapter page.                                                              |
-| `parser/constructed-content.ts`   | Builds a synthetic document for parsers that produce content from JSON rather than from HTML.                                           |
-| `parser/register-all.ts`          | Registers every site parser. Generated from the filesystem at build time.                                                               |
-| `parser/legacy-parsers.ts`        | The bridge to the preserved legacy parsers.                                                                                             |
-| `parser/compat/*`                 | The compatibility shims that give the legacy parsers the globals they expect (see ADR-0002).                                            |
+| `parsers/parser.ts`               | The abstract `Parser` class, the chapter-fetch orchestration, and the DOM → content pipeline.                                           |
+| `parsers/registry.ts`             | The parser registry and the selection strategy (host → URL rule → confidence rule → default).                                           |
+| `parsers/default-parser.ts`       | The heuristic fallback parser.                                                                                                          |
+| `parsers/heuristic-scanner.ts`    | The heuristic that finds a chapter list and the content of a chapter page.                                                              |
+| `parsers/constructed-content.ts`  | Builds a synthetic document for parsers that produce content from JSON rather than from HTML.                                           |
+| `parsers/register-all.ts`         | Calls `site-parsers.ts` to register all site parsers in order.                                                                          |
+| `parsers/site-parsers.ts`         | Imports all 434 native TypeScript site parsers from `sites/`.                                                                           |
+| `parsers/preferences.ts`          | Translates `Settings` to the parser preference boxes (`toParserPreferences`).                                                           |
 | `storage/settings-store.ts`       | `SettingsStore`: schema-validated settings in `browser.storage.local`.                                                                  |
 | `storage/library-store.ts`        | `LibraryStore`: IndexedDB, transactional.                                                                                               |
 | `storage/site-selectors-store.ts` | The user's saved selectors, per site.                                                                                                   |
@@ -133,31 +133,30 @@ anything.
 | `styles/base.css`            | Resets, typography defaults, the app shell, the focus policy.            |
 | `styles/theme-controller.ts` | Resolves "system" to a theme and applies the attributes on `<html>`.     |
 | `components/base.ts`         | `KComponent`: the shadow root, the adopted stylesheet, the a11y helpers. |
-| `components/k-*.ts`          | The 13 Web Components (`k-button`, `k-field`, `k-dialog`, `k-list`, …).  |
+| `components/k-*.ts`          | The 12 Web Components (`k-button`, `k-field`, `k-dialog`, `k-list`, …).  |
 | `components/icons.ts`        | The icon set — 24×24, 2 px stroke, `currentColor`.                       |
 | `pages/popup/`               | The popup: the launcher and the live progress indicator.                 |
 | `pages/workbench/`           | The workbench page: mounts the components, owns the view state.          |
-| `pages/options/`             | The options page: settings, library, reading list, site permissions.     |
+| `pages/options/`             | The options page: settings, library, site selectors, site permissions.   |
 | `pages/onboarding/`          | The first-run experience.                                                |
 | `i18n.ts`                    | `t(key, subs)` — memoised, substitution-based.                           |
 | `i18n-bootstrap.ts`          | Installs the `browser.i18n` catalogue before the first render.           |
 
-### 3.3 `src/core/parsers/legacy/` — the sites
+### 3.3 `src/core/parsers/sites/` — the sites
 
-434 site parser modules, one per site family, preserved from the original and
-wrapped by the compatibility shims. The build generates the registry from the
-filesystem, so there is no hand-maintained list. See
-[ADR-0002](../decisions/ADR-0002-parser-contract.md).
+434 site parser modules written in strict TypeScript, one per site family,
+imported in order from `src/core/parsers/site-parsers.ts`. See
+[ADR-0002](../decisions/ADR-0002-parser-contract.md) and
+[ADR-0052](../decisions/ADR-0052-native-typescript-parsers.md).
 
-### 3.4 Vendored dependencies
+### 3.4 Bundled third-party dependencies
 
-Two third-party libraries are vendored into `src/core/vendor/`, rather than
-being bundled from `node_modules` at build time:
+Two third-party runtime libraries are used:
 
-| Library          | Where it is used                        | Why it is vendored                                                                                            |
-| ---------------- | --------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| DOMPurify        | `src/core/vendor/dompurify.ts`          | The build must produce a browser bundle with no bundler in the hot path.                                      |
-| `@zip.js/zip.js` | `src/core/parsers/compat/legacy-zip.ts` | Loaded lazily, behind a facade, so 155 KB of ZIP code is fetched only by the parser that needs it (ADR-0012). |
+| Library          | Where it is used                                | Why / how it is loaded                                                                                   |
+| ---------------- | ----------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| DOMPurify        | `src/core/vendor/dompurify.ts`                  | Vendored so the build stays self-contained.                                                              |
+| `@zip.js/zip.js` | `epub/archiver.ts`, `DarkNovelsParser.ts`, etc. | Loaded lazily via dynamic `import("@zip.js/zip.js")` so ZIP code is fetched only when needed (ADR-0012). |
 
 Both are MIT-licensed. Their licences are reproduced in `LICENSE.md`.
 
@@ -189,10 +188,9 @@ sequenceDiagram
     participant S as Site
     participant D as Disk
 
-    U->>P: Ctrl/Cmd + Enter (or click Pack)
-    P->>W: start(story) over a MessagePort
+    U->>P: Ctrl/Cmd + Enter (or click Build EPUB)
+    P->>W: download:start (runtime.sendMessage)
     W->>W: controller = new AbortController()
-    W->>W: checkpoint = loadCheckpoint()
 
     loop each chapter (sequential, throttled)
         W->>W: await throttle(minimumThrottle)
@@ -203,15 +201,16 @@ sequenceDiagram
         W->>S: GET image
         S-->>W: bytes
         W->>W: write image into resource map
-        W->>P: progress(done, total)
-        W->>W: checkpoint after each chapter
+        P->>W: poll download:progress (every 500 ms)
+        W-->>P: progress(done, total)
     end
 
     W->>W: sanitise (DOMPurify) every chapter
     W->>W: build the typed EPUB document
     W->>W: serialise → ZIP (zip.js)
     W->>D: browser.downloads.download(blob)
-    W->>P: done(fileName, bytes)
+    W->>W: save record + cover to IndexedDB
+    W-->>P: complete(fileName, bytes)
     P->>U: success state in the status bar
 ```
 
@@ -222,8 +221,9 @@ sequenceDiagram
   knob — it is not configurable by the user beyond a floor.
 - **Cancel is real.** `controller.abort()` aborts the in-flight `fetch`
   _and_ the throttle delay.
-- **Checkpoints after every chapter.** A worker restart or browser crash
-  resumes from the last completed chapter.
+- **Pages poll the worker.** The popup and workbench poll `download:progress`
+  instead of holding a `MessagePort` or writing `sessionStorage` checkpoints
+  ([ADR-0051](../decisions/ADR-0051-the-pages-poll-the-worker.md)).
 - **Deterministic output.** The same book built twice differs only in the
   OPF timestamp.
 
@@ -234,49 +234,10 @@ sequenceDiagram
 Every cross-context message is a **discriminated union** validated at the
 boundary by a hand-written type guard. There is no `any` on this path.
 
-```mermaid
-graph LR
-    subgraph page["Page (workbench / options / popup)"]
-        A["send(request)"]
-    end
-    subgraph worker["Background worker"]
-        B["validate(request)"]
-        C["dispatch → handler"]
-        D["emit(event)"]
-    end
-    A -->|"runtime.sendMessage / Port"| B
-    B --> C
-    C --> D
-    D -->|"onMessage / Port"| A
-```
-
-```ts
-// Requests (page → worker)
-type Request =
-    | { type: "story.analyse"; url: string }
-    | { type: "download.start"; story: StoryDescriptor }
-    | { type: "download.cancel" }
-    | { type: "download.resume" }
-    | { type: "library.list" }
-    | { type: "library.put"; record: LibraryRecord }
-    | { type: "library.delete"; id: string }
-    | { type: "settings.get" }
-    | { type: "settings.set"; patch: DeepPartial<Settings> };
-
-// Events (worker → page)
-type Event =
-    | {
-          type: "progress";
-          phase: Phase;
-          done: number;
-          total: number;
-          label: string;
-      }
-    | { type: "chapter.state"; sourceUrl: string; state: ChapterState }
-    | { type: "done"; fileName: string; bytes: number }
-    | { type: "error"; error: UserFacingError }
-    | { type: "settings.changed"; settings: Settings };
-```
+The message bus uses `browser.runtime.sendMessage` request/response pairs
+validated by `PAYLOAD_RULES` in `src/core/message/bus.ts`. See
+[ADR-0018](../decisions/ADR-0018-message-boundary.md) and
+[ADR-0051](../decisions/ADR-0051-the-pages-poll-the-worker.md).
 
 ---
 
@@ -308,21 +269,19 @@ component CSS changes. This is enforced by
 ```mermaid
 graph TB
     subgraph ext["Extension storage"]
-        BS["browser.storage.local<br/>settings · reading list · parser configs<br/>(namespaced, schema-validated)"]
-        IDB["IndexedDB<br/>books: Blob + metadata<br/>meta: ordered id list"]
-        SS["sessionStorage<br/>download checkpoints<br/>(per-session, namespaced)"]
+        BS["browser.storage.local<br/>settings · site selectors<br/>(namespaced, schema-validated)"]
+        IDB["IndexedDB<br/>library records + optional covers"]
     end
 
     UI["UI"] -->|SettingsStore| BS
-    UI -->|LibraryStore| IDB
-    W["Worker"] --> SS
-    W --> IDB
+    W["Worker"] -->|LibraryStore| IDB
 ```
 
-`browser.storage.local` for small, structured, schema-validated settings.
-IndexedDB for the library, because it stores **bytes** transactionally and
-needs no blanket quota permission
-([ADR-0006](../decisions/ADR-0006-storage.md)).
+`browser.storage.local` holds small, structured, schema-validated settings and
+per-site CSS selectors. IndexedDB holds the library's book **records**
+(metadata, optional cover bytes, and chapter URLs — never the EPUB itself)
+([ADR-0006](../decisions/ADR-0006-storage.md),
+[ADR-0050](../decisions/ADR-0050-the-library-is-a-record-not-a-book.md)).
 
 ---
 
@@ -331,6 +290,7 @@ needs no blanket quota permission
 ```mermaid
 graph LR
     subgraph granted["Granted at install"]
+        A["activeTab"]
         D["downloads"]
         S["scripting"]
         ST["storage"]
@@ -338,7 +298,7 @@ graph LR
         C["cookies"]
     end
     subgraph optional["Optional — per site, on request"]
-        H["*://*/*"]
+        H["http://*/* · https://*/*"]
     end
 
     W["Worker"] -->|"saves the file"| D
@@ -417,10 +377,10 @@ pure function**, so it is exhaustively testable. The UI never renders a
 | Remote code               | None. The extension ships all of its code.                                                                                   |
 | Prototype pollution       | Structured-clone storage values; schemas validated on read; no `Object.assign` of parsed JSON onto a live object.            |
 | URL injection             | Every URL a parser returns is validated (`new URL`, scheme allow-list, same registrable domain unless explicitly permitted). |
-| Regex denial of service   | User-supplied patterns are compiled with a length cap and executed with a timeout, and validated before use.                 |
+| Regex denial of service   | User-supplied patterns are compiled inside a `try/catch` and validated inline before applying.                               |
 | Cookie leakage            | Unpartitioned copies are removed in a `finally`, scoped to the registrable domain of the URL being fetched.                  |
 | Sensitive data            | No telemetry, no accounts, no sync. `data_collection_permissions: { required: ["none"] }`.                                   |
-| Third-party requests      | Only the site being read, plus an explicitly opt-in metadata lookup.                                                         |
+| Third-party requests      | Only the site being read (and any CDN it links to for images, when granted access).                                          |
 
 ---
 

@@ -118,7 +118,9 @@ export class NovelightParser extends Parser {
 
     override async fetchChapter(url: string) {
         if (this.ChacheChapterTitle.size === 0) {
-            const pagesToFetch = [...this.state.webPages.values()].filter((c) => c.isIncludeable);
+            const pagesToFetch = [...this.state.webPages.values()].filter(
+                (c) => c.isIncludeable !== false,
+            );
             pagesToFetch.map((a) => this.ChacheChapterTitle.set(a.sourceUrl, a.title ?? ""));
         }
         const restUrl = this.toRestUrl(url);

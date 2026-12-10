@@ -35,7 +35,7 @@ export class KakaoParser extends Parser {
     }
 
     async setAuthorizationToken() {
-        if (typeof this.token === "undefined") {
+        if (this.token === null) {
             const jsonUrl = "https://page.kakao.com/api/login";
 
             const fetchOptions = {

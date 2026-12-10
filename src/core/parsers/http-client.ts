@@ -756,7 +756,7 @@ async function runLegacyFetch(
                 if (custom.status === 999 && bridge.hasPendingDelay()) {
                     // The fetch client ran out of attempts before the legacy
                     // delay list did, so the legacy sequence continues here.
-                    await util.sleep(bridge.takeDelay() ?? 0);
+                    await sleepWithSignal(bridge.takeDelay() ?? 0, fetchOptions.signal);
                     continue;
                 }
                 throw new FetchError(custom.message ?? `Custom error for ${url}`, {
@@ -802,13 +802,13 @@ async function runLegacyFetch(
                 // continues here, so a parser that asked for thirty retries
                 // with an eighty-second wait still gets them.
                 if (status === 999 && bridge.hasPendingDelay()) {
-                    await util.sleep(bridge.takeDelay() ?? 0);
+                    await sleepWithSignal(bridge.takeDelay() ?? 0, fetchOptions.signal);
                     continue;
                 }
 
                 if (status === 403 && !retried403) {
                     retried403 = true;
-                    await util.sleep(1000);
+                    await sleepWithSignal(1000, fetchOptions.signal);
                     continue;
                 }
                 if (custom?.message) {
@@ -856,6 +856,24 @@ async function wrapFetch(
     });
 }
 
+function sleepWithSignal(ms: number, signal?: AbortSignal): Promise<void> {
+    if (!signal) return util.sleep(ms);
+    if (signal.aborted) {
+        return Promise.reject(new DOMException("The operation was aborted.", "AbortError"));
+    }
+    return new Promise((resolve, reject) => {
+        const timer = setTimeout(() => {
+            signal.removeEventListener("abort", onAbort);
+            resolve();
+        }, ms);
+        const onAbort = (): void => {
+            clearTimeout(timer);
+            reject(new DOMException("The operation was aborted.", "AbortError"));
+        };
+        signal.addEventListener("abort", onAbort, { once: true });
+    });
+}
+
 /**
  * Fetch a JSON document.
  */
@@ -882,7 +900,7 @@ async function fetchJson<T = unknown>(
                 const custom = bridge.customError;
                 if (custom) {
                     if (custom.status === 999 && bridge.hasPendingDelay()) {
-                        await util.sleep(bridge.takeDelay() ?? 0);
+                        await sleepWithSignal(bridge.takeDelay() ?? 0, fetchOptions.signal);
                         continue;
                     }
                     throw new FetchError(custom.message ?? `Custom error for ${url}`, {
@@ -904,13 +922,13 @@ async function fetchJson<T = unknown>(
                     const status = custom?.status ?? error.status;
 
                     if (status === 999 && bridge.hasPendingDelay()) {
-                        await util.sleep(bridge.takeDelay() ?? 0);
+                        await sleepWithSignal(bridge.takeDelay() ?? 0, fetchOptions.signal);
                         continue;
                     }
 
                     if (status === 403 && !retried403) {
                         retried403 = true;
-                        await util.sleep(1000);
+                        await sleepWithSignal(1000, fetchOptions.signal);
                         continue;
                     }
 

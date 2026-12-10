@@ -22,7 +22,7 @@
  *   packaged add-on, so the worker fails to start and the write never
  *   completes. The worker buys nothing for a book of a few megabytes.
  *
- * See ADR-0011.
+ * See ADR-0015 and ADR-0017.
  */
 import type { EpubFile } from "./document";
 import { MIMETYPE_PATH } from "./document";

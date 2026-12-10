@@ -83,7 +83,9 @@ export class ChosentwofanficParser extends Parser {
 
     override preprocessRawDom() {
         if (this.ChacheChapterTitle.size === 0) {
-            const pagesToFetch = [...this.state.webPages.values()].filter((c) => c.isIncludeable);
+            const pagesToFetch = [...this.state.webPages.values()].filter(
+                (c) => c.isIncludeable !== false,
+            );
             pagesToFetch.forEach((a) => this.ChacheChapterTitle.set(a.sourceUrl, a.title ?? ""));
         }
     }

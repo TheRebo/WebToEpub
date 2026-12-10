@@ -3,7 +3,9 @@
 - **Status:** Accepted
 - **Date:** 2026-11-28
 - **Deciders:** The Kintsugi revamp
-- **Relates to:** [ADR-0026](./ADR-0026-legacy-preferences-bridge.md), [ADR-0047](./ADR-0047-the-defaults-a-new-user-gets.md)
+- **Relates to:** [ADR-0026](./ADR-0026-legacy-preferences-bridge.md), [ADR-0047](./ADR-0047-the-defaults-a-new-user-gets.md), [ADR-0052](./ADR-0052-native-typescript-parsers.md)
+
+> **Note ([ADR-0052](./ADR-0052-native-typescript-parsers.md)):** `LegacyParser` was merged into `Parser` in `src/core/parsers/parser.ts` (which looks up the two optional methods via private helpers without declaring class fields), and parser selector fixes are now applied directly in `src/core/parsers/sites/`.
 
 ## Context
 

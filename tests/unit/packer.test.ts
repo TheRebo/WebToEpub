@@ -448,6 +448,17 @@ describe("a chapter's ids", () => {
         expect(ids).toEqual(["id-1", "note"]);
         expect(doc.querySelector("a")?.getAttribute("href")).toBe("#id-1");
     });
+
+    it("drops empty id attributes instead of rewriting href='#' links", async () => {
+        const { repairIds } = await import("../../src/core/epub/packer");
+        const doc = new DOMParser().parseFromString(
+            '<p id="">a</p><a href="#">top</a>',
+            "text/html",
+        );
+        repairIds(doc.body);
+        expect(doc.querySelector("p")?.hasAttribute("id")).toBe(false);
+        expect(doc.querySelector("a")?.getAttribute("href")).toBe("#");
+    });
 });
 
 describe("text written into the book's XML", () => {

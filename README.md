@@ -100,9 +100,9 @@ Kintsugi splits that in two: a **popup that is only a launcher**, and a
 | **Parsers loaded at once** | Every parser script in the popup's document                                 | None in the popup; the background event page owns all 434                             |
 | **Theming**                | Dark mode as five inverted background rules                                 | Light, dark, and system themes, each designed, plus an accent colour                  |
 | **Keyboard support**       | Effectively none                                                            | Every action has a keyboard path; focus rings are a token, never removed              |
-| **Languages**              | English only                                                                | English, French, German, Japanese, Indonesian, 232 message keys each, none partial    |
+| **Languages**              | English only                                                                | English, French, German, Japanese, Indonesian, 236 message keys each, none partial    |
 | **Permissions**            | 7, including `webRequest`, `unlimitedStorage`, and a permanent `<all_urls>` | 6, no static host permissions; `http:` and `https:` are optional and granted per site |
-| **Bundle size**            | One 1090-line HTML file plus a 461-entry hand-maintained script list        | `dist/` ≈ 1.4 MB; packaged `.xpi` ≈ 397 KB                                            |
+| **Bundle size**            | One 1090-line HTML file plus a 461-entry hand-maintained script list        | `dist/` ≈ 1.4 MB; packaged `.xpi` ≈ 395 KB                                            |
 
 The permission reduction is the part worth being precise about. The original
 held a permanent, install-time grant to every site you visit. Kintsugi holds
@@ -263,7 +263,7 @@ Everything the project knows about itself lives in `docs/`.
 | [`docs/discovery/`](docs/discovery/01-product-inventory.md) | What the original was, feature by feature, and the technical and UX audits it was rewritten from                |
 | [`docs/design/`](docs/design/00-vision.md)                  | Vision and design principles, the design system, UX guidelines, and screen-by-screen specifications             |
 | [`docs/architecture/`](docs/architecture/README.md)         | The authoritative map of the system: layering, module map, pipeline, message protocol, storage, errors, budgets |
-| [`docs/decisions/`](docs/decisions/README.md)               | Fourteen accepted architecture decision records, from the rewrite decision to the dark theme's token ramp       |
+| [`docs/decisions/`](docs/decisions/README.md)               | Fifty-two architecture decision records, from the rewrite decision to the native TypeScript parser migration    |
 | [`docs/permissions.md`](docs/permissions.md)                | Every permission, why it exists, where it is used, and what it is not used for                                  |
 | [`docs/development.md`](docs/development.md)                | Setup, build, run in Firefox, debug, test, and release                                                          |
 | [`docs/WORKLOG.md`](docs/WORKLOG.md)                        | The running record of decisions, progress, and open questions                                                   |
@@ -284,7 +284,7 @@ npm install        # install dependencies
 npm run verify     # lint + typecheck + tests + build + extension lint + e2e
 npm run build      # build dist/
 npm run web-ext:run  # launch Firefox with the extension loaded
-npm test           # 1095 unit and integration tests in 71 files (vitest)
+npm test           # 1191 unit and integration tests in 72 files (vitest)
 npm run test:e2e   # end-to-end checks against a real Firefox (Marionette)
 ```
 

@@ -118,6 +118,50 @@ describe("the library store", () => {
         expect(entries).toHaveLength(1);
         expect(entries[0]?.title).toBe("Third");
     });
+
+    it("reopens the database if the browser closes or upgrades the connection", async () => {
+        let opens = 0;
+        let currentDb:
+            | { onclose?: () => void; onversionchange?: () => void; close: () => void }
+            | undefined;
+        const inner = createFakeIndexedDb();
+        const factory = {
+            open(name: string, version?: number) {
+                opens += 1;
+                const req = inner.open(name, version);
+                const origOnSuccess = req.onsuccess;
+                req.addEventListener?.("success", () => {
+                    currentDb = req.result as unknown as typeof currentDb;
+                });
+                const wrapped = new Proxy(req, {
+                    set(target, prop, value) {
+                        if (prop === "onsuccess" && typeof value === "function") {
+                            target.onsuccess = (ev) => {
+                                currentDb = target.result as unknown as typeof currentDb;
+                                (value as (e: Event) => void)(ev);
+                            };
+                            return true;
+                        }
+                        return Reflect.set(target, prop, value);
+                    },
+                });
+                void origOnSuccess;
+                return wrapped;
+            },
+        } as unknown as IDBFactory;
+
+        const resilient = new LibraryStore(factory);
+        await resilient.put(makeEntry({ id: "a" }));
+        expect(opens).toBe(1);
+
+        currentDb?.onclose?.();
+        await resilient.put(makeEntry({ id: "b", sourceUrl: "https://example.com/2" }));
+        expect(opens).toBe(2);
+
+        currentDb?.onversionchange?.();
+        await resilient.list();
+        expect(opens).toBe(3);
+    });
 });
 
 describe("mergeLibraryEntry", () => {

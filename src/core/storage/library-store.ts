@@ -155,13 +155,23 @@ export class LibraryStore {
     /** The open database, opening it if necessary. */
     async #database(): Promise<IDBDatabase> {
         if (!this.#opening) {
-            this.#opening = openLibraryDatabase(this.factory, this.onBlocked).catch(
-                (error: unknown) => {
+            const opening = openLibraryDatabase(this.factory, this.onBlocked)
+                .then((db) => {
+                    db.onclose = () => {
+                        if (this.#opening === opening) this.#opening = undefined;
+                    };
+                    db.onversionchange = () => {
+                        db.close();
+                        if (this.#opening === opening) this.#opening = undefined;
+                    };
+                    return db;
+                })
+                .catch((error: unknown) => {
                     // A failed open is not remembered: the next call tries again.
-                    this.#opening = undefined;
+                    if (this.#opening === opening) this.#opening = undefined;
                     throw error;
-                },
-            );
+                });
+            this.#opening = opening;
         }
         return this.#opening;
     }

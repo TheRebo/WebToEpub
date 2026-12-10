@@ -207,6 +207,7 @@ export class Gratuit4049025WebadorParser extends Parser {
         Array.from(candidates)
             .filter((e) => /.*?(?:T|t)ranslator\s*:/.test(e.textContent))
             .forEach((unwanted) => unwanted.remove());
+        super.removeUnwantedElementsFromContentElement(content);
     }
 
     /**

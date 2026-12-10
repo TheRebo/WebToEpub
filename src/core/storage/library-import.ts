@@ -35,6 +35,7 @@
  * See ADR-0034.
  */
 import { DEFAULT_IMPORT_LIMITS, ImportLimitError, type ImportLimits } from "./import-limits";
+import { UserFacingErrorError } from "../util/errors";
 
 export { DEFAULT_IMPORT_LIMITS, ImportLimitError };
 export type { ImportLimits };
@@ -259,8 +260,9 @@ export async function parseLibraryExport(
 
     const version = await readText(byName.get("LibraryVersion.txt"), limits, budget);
     if (version !== undefined && version.trim() !== SUPPORTED_VERSION) {
-        throw new Error(
+        throw new UserFacingErrorError(
             `This library export is version ${version.trim()}, and this version of Kintsugi reads version ${SUPPORTED_VERSION}.`,
+            "UNSUPPORTED",
         );
     }
 

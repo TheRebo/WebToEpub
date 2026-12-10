@@ -152,4 +152,19 @@ describe("a chapter that carries no prose", () => {
         expect(progress.phase, progress.error?.message).toBe("complete");
         expect(progress.finished?.failed ?? []).toEqual([]);
     });
+
+    it("treats a chapter with only stripped script/style text as empty", async () => {
+        const { manager } = harness(
+            "<html><body><script>var x = 'hidden';</script><style>.a{color:red}</style></body></html>",
+            true,
+        );
+
+        const jobId = manager.start("https://example.com/story", "The Story", [
+            { sourceUrl: "https://example.com/1", title: "One" },
+        ]);
+        const progress = await settle(manager, jobId);
+
+        expect(progress.phase, progress.error?.message).toBe("complete");
+        expect(progress.finished?.failed).toEqual([0]);
+    });
 });

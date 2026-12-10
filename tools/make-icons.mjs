@@ -57,7 +57,7 @@ function drawMark(size) {
     };
 
     // --- The rounded background ---
-    const radius = size >= 48 ? 28 : 20;
+    const radius = Math.round(28 * scale);
     for (let y = 0; y < size; y += 1) {
         for (let x = 0; x < size; x += 1) {
             if (!insideRoundedRect(x, y, size, size, radius)) continue;

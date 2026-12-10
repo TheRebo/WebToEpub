@@ -313,4 +313,22 @@ describe("a packed chapter", () => {
         expect(body).not.toContain("https://example.com/other.png");
         expect(body).not.toContain("<img");
     });
+
+    it("drops unbound attribute prefixes, sanitizes unbound element colons, and preserves nested XHTML/xlink", () => {
+        const document = new DOMParser().parseFromString(
+            `<p v-bind:class="x">ok</p><foo:bar>text</foo:bar>` +
+                `<svg><use xlink:href="#shape"></use><foreignObject></foreignObject></svg>`,
+            "text/html",
+        );
+        const inside = document.createElementNS("http://www.w3.org/1999/xhtml", "p");
+        inside.textContent = "inside";
+        document.querySelector("foreignObject")?.appendChild(inside);
+        const xml = serializeAsXml(document.body);
+
+        expect(xml).not.toContain("v-bind:class");
+        expect(xml).toContain("<foo-bar>text</foo-bar>");
+        expect(xml).toContain('xmlns:xlink="http://www.w3.org/1999/xlink"');
+        expect(xml).toContain('<p xmlns="http://www.w3.org/1999/xhtml">inside</p>');
+        parseXml(`<root xmlns="http://www.w3.org/1999/xhtml">${xml}</root>`);
+    });
 });

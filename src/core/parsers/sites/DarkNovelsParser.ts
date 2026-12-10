@@ -2,7 +2,7 @@ import { Parser } from "../parser";
 import { util } from "../util";
 import { HttpClient, type WrappedResponse } from "../http-client";
 import { parserFactory } from "../registry";
-import * as zip from "@zip.js/zip.js";
+import type { FileEntry } from "@zip.js/zip.js";
 
 parserFactory.register("dark-novels.ru", () => new DarkNovelsParser());
 
@@ -70,17 +70,21 @@ export class DarkNovelsParser extends Parser {
         if (!arrayBuffer) {
             return null;
         }
-        // server is down so i am unable to test the code here is my guess
+        const zip = await import("@zip.js/zip.js");
         let theFile: string | null = null;
         const zipreader = new zip.Uint8ArrayReader(new Uint8Array(arrayBuffer));
         const Zip = new zip.ZipReader(zipreader, { useWebWorkers: false });
-        const ZipContent = (await Zip.getEntries()).filter(
-            (a): a is zip.FileEntry => a.directory === false,
-        );
-        for (const element of ZipContent) {
-            theFile = await element.getData(new zip.TextWriter());
+        try {
+            const ZipContent = (await Zip.getEntries()).filter(
+                (a): a is FileEntry => a.directory === false,
+            );
+            for (const element of ZipContent) {
+                theFile = await element.getData(new zip.TextWriter());
+            }
+            return theFile;
+        } finally {
+            await Zip.close();
         }
-        return theFile;
         /* old implementation
         let zip = await new JSZip().loadAsync(arrayBuffer);
         let theFile = null;

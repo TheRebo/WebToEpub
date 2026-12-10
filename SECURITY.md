@@ -65,7 +65,7 @@ unrelated to what the user thinks it is.
 
 ```json
 "content_security_policy": {
-  "extension_pages": "script-src 'self'; object-src 'none'; base-uri 'none'"
+  "extension_pages": "script-src 'self'; object-src 'none'; base-uri 'none'; frame-src 'none'"
 }
 ```
 
@@ -73,6 +73,7 @@ unrelated to what the user thinks it is.
   The extension ships every line of code it runs.
 - `object-src 'none'` — no plugins.
 - `base-uri 'none'` — a `<base>` tag cannot re-point relative URLs.
+- `frame-src 'none'` — extension pages cannot embed frames.
 
 ### 3.3 DOM sanitisation
 
@@ -138,29 +139,31 @@ behaviour into the extension's own logic.
 
 User-supplied **regular expressions** (in the chapter filter) are:
 
-- compiled in a `try`, with the error shown inline rather than thrown,
-- length-capped,
-- executed with a timeout, so a catastrophic-backtracking pattern cannot
-  freeze the UI.
+- compiled inside a `try/catch`, with any invalid-pattern error shown inline
+  rather than thrown.
 
 ### 3.8 Declarative Net Request
 
-DNR rules are used for two things: stripping the extension's `Origin` header
-from its own requests, and spoofing `Referer`/`Sec-Fetch-*` for protected
-sites.
+DNR rules are used for stripping the extension's `Origin` header from its own
+requests, spoofing `Referer`/`Sec-Fetch-*` for protected sites, and blocking
+redirects into private/loopback addresses ([ADR-0045](./docs/decisions/ADR-0045-the-browser-follows-redirects.md)).
 
-- The static rule's condition is `initiatorDomains: [EXTENSION_ID]`, so it
-  can only ever affect requests this extension originates.
-- The session rule is removed when a download finishes or is cancelled.
+- The dynamic origin-strip rule uses `initiatorDomains: [initiatorDomain()]`
+  (the extension's runtime `moz-extension://<uuid>` host), so it can only ever
+  affect requests this extension originates.
+- The session rules for per-site headers and private-network redirect
+  protection are scoped to the extension and kept in sync with active jobs /
+  explicitly granted hosts.
 - The extension never installs a rule that inspects or modifies other
   extensions' traffic.
 
 ### 3.9 Least privilege
 
-The extension requests **five** permissions and **no** static host
-permissions. Host access is granted per site, on request, and is revocable.
-The full rationale is in [`docs/permissions.md`](./docs/permissions.md) and
-[ADR-0007](./docs/decisions/ADR-0007-permissions.md).
+The extension requests **six** permissions (`activeTab`, `downloads`,
+`scripting`, `storage`, `declarativeNetRequest`, `cookies`) and **no** static
+host permissions. Host access is granted per site, on request, and is
+revocable. The full rationale is in [`docs/permissions.md`](./docs/permissions.md)
+and [ADR-0007](./docs/decisions/ADR-0007-permissions.md).
 
 ### 3.10 No remote code, no telemetry
 

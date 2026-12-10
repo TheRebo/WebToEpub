@@ -41,5 +41,6 @@ export class LoreNovelsParser extends Parser {
 
     override removeUnwantedElementsFromContentElement(element: Element) {
         util.removeElements(element.querySelectorAll("div.wp-block-buttons"));
+        super.removeUnwantedElementsFromContentElement(element);
     }
 }

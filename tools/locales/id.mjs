@@ -250,11 +250,11 @@ export default {
         "Tombol untuk mengimpor pustaka yang diekspor oleh WebToEpub 1.x.",
     ],
     optionsLibraryImported: [
-        "$1 buku diimpor.",
+        "$COUNT$ buku diimpor.",
         "Konfirmasi setelah mengimpor pustaka yang berisi beberapa buku.",
     ],
     optionsLibraryImportedOne: [
-        "$1 buku diimpor.",
+        "$COUNT$ buku diimpor.",
         "Konfirmasi setelah mengimpor pustaka yang berisi satu buku.",
     ],
     optionsLibraryTooLarge: [

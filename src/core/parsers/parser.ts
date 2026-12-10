@@ -354,8 +354,8 @@ export class Parser {
             if (content) return content.substring(0, 2);
         }
         const html = dom.querySelector("html");
-        const lang = html?.getAttribute("lang") ?? "en";
-        return lang.split("-")[0] ?? "en";
+        const lang = html?.getAttribute("lang")?.trim() || "en";
+        return lang.split("-")[0] || "en";
     }
 
     /** The story's subject. */
@@ -460,6 +460,7 @@ export class Parser {
 
     /** Whether an empty page should be treated as a 403. */
     isNoContentToError403AndContentNull(response: WrappedResponse | Document): boolean {
+        if (!this.userPreferences.noContentToError403.value) return false;
         const dom = documentFromResponse(response);
         return dom === null ? false : this.findContent(dom) === null;
     }
@@ -540,6 +541,14 @@ export class Parser {
         this.imageCollector.onUserPreferencesUpdate(userPreferences);
     }
 
+    /** Refresh preferences from the parser's injected services. */
+    refreshUserPreferences(): void {
+        const preferences = this.services.preferences;
+        if (isParserPreferences(preferences)) {
+            this.onUserPreferencesUpdate(preferences);
+        }
+    }
+
     /* ------------------------------------------------------------------
      * Fetching & content processing
      * ------------------------------------------------------------------ */
@@ -551,11 +560,7 @@ export class Parser {
             return result.dom;
         }
         const fetchOptions = this.signal ? { signal: this.signal } : undefined;
-        if (this.userPreferences.noContentToError403.value) {
-            return (await HttpClient.wrapFetch(url, { parser: this, fetchOptions })).responseXML;
-        }
-        return (await HttpClient.wrapFetch(url, fetchOptions ? { fetchOptions } : undefined))
-            .responseXML;
+        return (await HttpClient.wrapFetch(url, { parser: this, fetchOptions })).responseXML;
     }
 
     /** Turn a chapter's DOM into the content element that will be packed. */
@@ -604,7 +609,10 @@ export class Parser {
         if (!rawDom) return;
         const found = this.findChapterTitle(rawDom, webPage);
         if (found !== null && found !== undefined) {
-            const title = found instanceof HTMLElement ? (found.textContent ?? "") : String(found);
+            const title =
+                typeof found === "object" && "textContent" in found
+                    ? (found.textContent ?? "")
+                    : String(found);
             if (webPage.title === "[placeholder]") {
                 webPage.title = title.trim();
             }
@@ -696,7 +704,8 @@ export class Parser {
                 url = nextTocPageUrl(result.dom, chapters, partial);
             } else {
                 await this.rateLimitDelay();
-                const nextDom = (await HttpClient.wrapFetch(url)).responseXML;
+                const nextDom = (await HttpClient.wrapFetch(url, this.#wrapOptionsWithSignal()))
+                    .responseXML;
                 const partialList = chaptersFromDom(nextDom);
                 chapterUrlsUI?.showTocProgress(partialList as ChapterLink[]);
                 chapters = chapters.concat(partialList);
@@ -725,8 +734,12 @@ export class Parser {
                 chapterUrlsUI?.showTocProgress(chapters as ChapterLink[]);
             } else {
                 await this.rateLimitDelay();
-                const newDom = (await HttpClient.wrapFetch(url, wrapOptions as WrapOptions))
-                    .responseXML;
+                const newDom = (
+                    await HttpClient.wrapFetch(
+                        url,
+                        this.#wrapOptionsWithSignal(wrapOptions as WrapOptions | undefined),
+                    )
+                ).responseXML;
                 const partialList = extractPartialChapterList(newDom);
                 chapterUrlsUI?.showTocProgress(partialList as ChapterLink[]);
                 chapters = chapters.concat(partialList);
@@ -775,13 +788,14 @@ export class Parser {
             return dom;
         }
 
-        const dom = (await HttpClient.wrapFetch(url)).responseXML;
+        const dom = (await HttpClient.wrapFetch(url, this.#wrapOptionsWithSignal())).responseXML;
         let count = 2;
         let nextUrl = moreChapterTextUrl(dom, url, count);
         const oldContent = this.findContent(dom);
         while (nextUrl !== null && count < 1000) {
             await this.rateLimitDelay();
-            const nextDom = (await HttpClient.wrapFetch(nextUrl)).responseXML;
+            const nextDom = (await HttpClient.wrapFetch(nextUrl, this.#wrapOptionsWithSignal()))
+                .responseXML;
             const newContent = this.findContent(nextDom);
             nextUrl = moreChapterTextUrl(nextDom, url, ++count);
             if (oldContent && newContent) {
@@ -790,6 +804,17 @@ export class Parser {
             }
         }
         return dom;
+    }
+
+    #wrapOptionsWithSignal(wrapOptions?: WrapOptions): WrapOptions | undefined {
+        if (!this.signal) return wrapOptions;
+        return {
+            ...wrapOptions,
+            fetchOptions: {
+                ...wrapOptions?.fetchOptions,
+                signal: wrapOptions?.fetchOptions?.signal ?? this.signal,
+            },
+        };
     }
 
     /* ------------------------------------------------------------------
@@ -811,7 +836,26 @@ export class Parser {
 
     /** Wait for the rate limit to expire. */
     async rateLimitDelay(): Promise<void> {
-        await util.sleep(this.getRateLimit());
+        const ms = this.getRateLimit();
+        if (!this.signal) {
+            await util.sleep(ms);
+            return;
+        }
+        const signal = this.signal;
+        if (signal.aborted) {
+            throw new DOMException("The operation was aborted.", "AbortError");
+        }
+        await new Promise<void>((resolve, reject) => {
+            const timer = setTimeout(() => {
+                signal.removeEventListener("abort", onAbort);
+                resolve();
+            }, ms);
+            const onAbort = (): void => {
+                clearTimeout(timer);
+                reject(new DOMException("The operation was aborted.", "AbortError"));
+            };
+            signal.addEventListener("abort", onAbort, { once: true });
+        });
     }
 
     /* ------------------------------------------------------------------

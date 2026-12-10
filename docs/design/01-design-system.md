@@ -591,7 +591,6 @@ Each group is a panel with a heading.
 | **EPUB**       | EPUB version (2 / 3), Add an information page, Remove next/previous chapter links, Include the source URL in each chapter         |
 | **Images**     | Skip images, Remove duplicates, Prefer highest resolution, Use SVG, Compress images, Max resolution                               |
 | **Behaviour**  | Skip chapters that fail to fetch, Retry on empty page, Minimum delay per request, Max chapters per EPUB, Custom delay per chapter |
-| **Privacy**    | NovelUpdates metadata lookup (off by default), Send the story URL to the metadata service (off by default)                        |
 | **Advanced**   | Developer diagnostics, Export settings, Import settings, Reset all settings                                                       |
 
 Two new switches live here:

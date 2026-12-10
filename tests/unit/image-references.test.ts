@@ -143,6 +143,23 @@ describe("rewriteImageElements", () => {
         expect(body(document)).not.toContain("<img");
     });
 
+    it("promotes a packaged picture source onto an img with empty src", () => {
+        const document = parse(
+            '<picture><source srcset="https://example.com/a.webp"><img src=""></picture>',
+        );
+        const changed = rewriteImageElements(
+            document,
+            new Map([["https://example.com/a.webp", packaged("https://example.com/a.webp")]]),
+            "https://example.com/c/1",
+            hrefFor,
+        );
+
+        expect(changed).toBe(true);
+        expect(body(document)).toContain("<picture");
+        const imgSrc = document.querySelector("img")?.getAttribute("src") ?? "";
+        expect(imgSrc).toContain("../images/");
+    });
+
     it("says nothing changed when there is nothing to change", () => {
         const document = parse("<p>Just words.</p>");
         const changed = rewriteImageElements(

@@ -1,8 +1,8 @@
 /**
  * The site fixes taken from upstream, checked against the rewrite's runtime.
  *
- * Four parsers were changed on the `legacy` branch to match what the sites
- * now do, and the codemod carried them into `src/core/parsers/legacy/sites/`.
+ * Four parsers were updated to match what the sites now do under
+ * `src/core/parsers/sites/`.
  * The migration is mechanical, so the risk is not that the code was copied
  * wrongly — it is that the copy depends on something the rewrite does not
  * have, or that it silently does nothing.

@@ -307,4 +307,37 @@ describe("the workbench's file name", () => {
         expect(controller.state.story.author).toBe("Jane");
         expect(controller.state.story.fileName).toContain("Jane");
     });
+
+    it("resets filter and sort when switching stories and keeps sourceUrl on unsupported analysis", async () => {
+        const worker = fakeWorker();
+        worker.on("page:analyze", (payload) => {
+            if (String(payload["url"]).includes("unsupported")) {
+                return { supported: false };
+            }
+            return analysis(String(payload["url"]));
+        });
+        worker.on("chapters:list", (payload) => chapterList(String(payload["url"])));
+
+        controller = new WorkbenchController(document.body);
+        await controller.start();
+
+        controller.elements.urlField.value = "https://example.com/first";
+        pressLoad(controller);
+        await settle();
+
+        controller.elements.filterSearch.value = "something";
+        controller.elements.filterApply.dispatchEvent(
+            new CustomEvent("k-click", { bubbles: true, composed: true }),
+        );
+        controller.elements.sortSelect.value = "title";
+        controller.elements.sortSelect.dispatchEvent(new Event("change", { bubbles: true }));
+
+        controller.elements.urlField.value = "https://unsupported.example.org/story";
+        pressLoad(controller);
+        await settle();
+
+        expect(controller.state.filter.query).toBe("");
+        expect(controller.state.sort).toBe("listed");
+        expect(controller.state.story.sourceUrl).toBe("https://unsupported.example.org/story");
+    });
 });

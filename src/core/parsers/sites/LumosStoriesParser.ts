@@ -159,6 +159,10 @@ export class LumosStoriesParser extends Parser {
         return this.description;
     }
 
+    override extractSubject(): string | null | undefined {
+        return this.subject;
+    }
+
     /**
      * @param {HTMLDocument} dom
      */
@@ -171,7 +175,9 @@ export class LumosStoriesParser extends Parser {
      */
     override findCoverImageUrl(dom: Document): string | null {
         const title = dom.querySelector("h1")?.textContent ?? "";
-        const img = dom.querySelector<HTMLImageElement>(`img[alt="${title}"]`);
+        const img = [...dom.querySelectorAll<HTMLImageElement>("img[alt]")].find(
+            (el) => el.getAttribute("alt") === title,
+        );
 
         return img?.src ?? null;
     }
@@ -186,7 +192,7 @@ export class LumosStoriesParser extends Parser {
             "",
         );
         /** @type {HTMLDocument} */
-        const html = (await HttpClient.wrapFetch(chapterUrl)).responseXML;
+        const html = (await HttpClient.wrapFetch(chapterUrl, { parser: this })).responseXML;
 
         const title = search.get("title");
 
@@ -215,16 +221,17 @@ export class LumosStoriesParser extends Parser {
         wrapOptions: WrapOptions,
         checkedresponse: WrappedResponse,
     ) {
-        if (!checkedresponse?.response?.ok) {
-            const newresp: CustomErrorResult = {};
-            newresp.url = url;
-            newresp.wrapOptions = wrapOptions;
-            newresp.response = {};
-            newresp.response.url = checkedresponse.response.url;
-            newresp.response.status = checkedresponse?.response?.status;
-            return newresp;
-        }
-        return undefined;
+        const errorEl = checkedresponse?.responseXML?.querySelector("error");
+        if (!errorEl) return undefined;
+        const newresp: CustomErrorResult = {};
+        newresp.url = url;
+        newresp.wrapOptions = wrapOptions;
+        newresp.response = {};
+        newresp.response.url = checkedresponse.response.url;
+        newresp.response.status = 403;
+        const message = errorEl.textContent?.trim();
+        if (message) newresp.errorMessage = message;
+        return newresp;
     }
 }
 

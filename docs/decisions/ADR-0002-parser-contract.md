@@ -1,8 +1,10 @@
 # ADR-0002 — Preserve the parser contract, add a compat shim
 
-- **Status:** Accepted
+- **Status:** Accepted — compat shim superseded by [ADR-0052](ADR-0052-native-typescript-parsers.md)
 - **Date:** 2025-11-23
-- **Relates to:** [ADR-0001](ADR-0001-rewrite-from-scratch.md)
+- **Relates to:** [ADR-0001](ADR-0001-rewrite-from-scratch.md), [ADR-0052](ADR-0052-native-typescript-parsers.md)
+
+> **Note:** The parser contract defined below remains in force. The transitional compat shim, codemod, and `legacy/` directory were retired once all 434 parsers migrated to native TypeScript under `src/core/parsers/sites/`; see [ADR-0052](ADR-0052-native-typescript-parsers.md).
 
 ---
 

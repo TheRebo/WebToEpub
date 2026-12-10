@@ -182,4 +182,16 @@ describe("the technical detail of a failure", () => {
         expect(error.detail).not.toContain("secret");
         expect(error.detail).toContain("example.com/c");
     });
+
+    it("classifies PARSE_FAILED FetchError as PARSE_FAILED rather than NETWORK", () => {
+        const failure = Object.assign(new Error("Invalid JSON from https://example.com/api"), {
+            name: "FetchError",
+            code: "PARSE_FAILED",
+            url: "https://example.com/api?token=secret",
+        });
+        const error = toUserFacingError(failure);
+        expect(error.code).toBe("PARSE_FAILED");
+        expect(error.url).toBe("https://example.com/api");
+        expect(error.message).toContain("example.com");
+    });
 });

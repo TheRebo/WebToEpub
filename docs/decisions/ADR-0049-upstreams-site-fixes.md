@@ -3,7 +3,9 @@
 - **Status:** Accepted
 - **Date:** 2026-12-02
 - **Deciders:** The Kintsugi revamp
-- **Relates to:** [ADR-0002](./ADR-0002-parser-contract.md), [ADR-0008](./ADR-0008-epub-pipeline.md)
+- **Relates to:** [ADR-0002](./ADR-0002-parser-contract.md), [ADR-0008](./ADR-0008-epub-pipeline.md), [ADR-0052](./ADR-0052-native-typescript-parsers.md)
+
+> **Note ([ADR-0052](./ADR-0052-native-typescript-parsers.md)):** After all 434 parsers migrated to native TypeScript, upstream fixes are ported directly to `src/core/parsers/sites/*.ts` rather than through the `legacy` branch and codemod.
 
 ## Context
 

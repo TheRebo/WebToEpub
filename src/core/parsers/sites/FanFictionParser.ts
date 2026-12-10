@@ -1,4 +1,4 @@
-import { Parser, type Chapter } from "../parser";
+import { Parser } from "../parser";
 import { util } from "../util";
 import { parserFactory } from "../registry";
 
@@ -59,45 +59,41 @@ export class FanFictionParser extends Parser {
         return this.extractTextFromProfile(dom, "a");
     }
 
-    override async fetchChapter(url: string) {
-        const dom = await super.fetchChapter(url);
-        if (dom) {
-            this.addTitleToChapter(url, dom);
-        }
-        return dom;
-    }
-
-    override async fetchWebPageContent(webPage: Chapter): Promise<void> {
+    override async fetchChapter(url: string): Promise<Document | null | undefined> {
+        let dom: Document | null | undefined;
+        let fetchedUrl = url;
         try {
-            return await super.fetchWebPageContent(webPage);
+            dom = await super.fetchChapter(url);
         } catch (ex) {
             //Determine if path contains extra parameters. Immediately fail if already shortened.
             //Shortened URI is not always ideal solution; apparently related to caching on server.
             const regex = /(https?:\/\/(?:www\.)?\w+\.\w+\/s\/\d+\/\d+\/)[a-z\-0-9]+/i;
-            const shortUri = regex.exec(webPage.sourceUrl);
+            const shortUri = regex.exec(url);
             if (shortUri?.[1]) {
                 //Primary failure condition - catch where fanfiction controller fails to forward view
                 console.warn(
-                    `Failed to load URI [${webPage.sourceUrl}] - Attempting alternative. [${shortUri[1]}]`,
+                    `Failed to load URI [${url}] - Attempting alternative. [${shortUri[1]}]`,
                 );
                 //Await throttle timer again for second page fetch.
                 await this.rateLimitDelay();
-                webPage.sourceUrl = shortUri[1];
-                return await this.fetchWebPageContent(webPage);
-            } else if (webPage.sourceUrl.endsWith("/")) {
+                fetchedUrl = shortUri[1];
+                dom = await super.fetchChapter(fetchedUrl);
+            } else if (url.endsWith("/")) {
                 //Secondary failure condition - catch where fanfiction controller failed to load from cache
-                const newUrl = webPage.sourceUrl.slice(0, -1);
-                console.warn(
-                    `Failed to load URI [${webPage.sourceUrl}] - Attempting alternative. [${newUrl}]`,
-                );
+                const newUrl = url.slice(0, -1);
+                console.warn(`Failed to load URI [${url}] - Attempting alternative. [${newUrl}]`);
                 //Await throttle timer again for second page fetch.
                 await this.rateLimitDelay();
-                webPage.sourceUrl = newUrl;
-                return await this.fetchWebPageContent(webPage);
+                fetchedUrl = newUrl;
+                dom = await super.fetchChapter(fetchedUrl);
             } else {
                 throw ex;
             }
         }
+        if (dom) {
+            this.addTitleToChapter(fetchedUrl, dom);
+        }
+        return dom;
     }
 
     addTitleToChapter(url: string, dom: Document) {

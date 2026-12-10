@@ -63,7 +63,7 @@
     "placeholders": {
       "file": {
         "content": "$1",
-        "example": "1"
+        "example": "book.epub"
       },
       "size": {
         "content": "$2",
@@ -584,12 +584,24 @@
     "description": "Tombol untuk mengimpor pustaka yang diekspor oleh WebToEpub 1.x."
   },
   "optionsLibraryImported": {
-    "message": "$1 buku diimpor.",
-    "description": "Konfirmasi setelah mengimpor pustaka yang berisi beberapa buku."
+    "message": "$COUNT$ buku diimpor.",
+    "description": "Konfirmasi setelah mengimpor pustaka yang berisi beberapa buku.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "42"
+      }
+    }
   },
   "optionsLibraryImportedOne": {
-    "message": "$1 buku diimpor.",
-    "description": "Konfirmasi setelah mengimpor pustaka yang berisi satu buku."
+    "message": "$COUNT$ buku diimpor.",
+    "description": "Konfirmasi setelah mengimpor pustaka yang berisi satu buku.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "42"
+      }
+    }
   },
   "optionsLibraryTooLarge": {
     "message": "Berkas itu terlalu besar untuk diimpor. Pustaka terbesar yang dapat dibaca Kintsugi adalah $SIZE$.",

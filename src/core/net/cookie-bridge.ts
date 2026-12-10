@@ -100,6 +100,7 @@ export class CookieBridge {
      * out from under the second.
      */
     #copied = new Map<string, CopyRecord>();
+    #domainLocks = new Map<string, Promise<unknown>>();
 
     constructor(api: CookieApi) {
         this.#api = api;
@@ -117,52 +118,53 @@ export class CookieBridge {
      */
     async copyForDomain(domain: string): Promise<CopiedCookie[]> {
         if (!this.#api) return [];
-
-        let partitioned: CookieRecord[];
-        try {
-            partitioned = await this.#api.getAll({ domain });
-        } catch {
-            // A site with no cookies, or a domain the browser will not
-            // disclose, is not an error.
-            return [];
-        }
-
-        const copied: CopiedCookie[] = [];
-        for (const cookie of partitioned) {
-            // Only partitioned cookies need copying; an unpartitioned cookie
-            // is already sent to the extension's context.
-            if (!cookie.partitionKey) continue;
-            if (!isCookieForDomain(cookie.domain, domain)) continue;
-
-            const path = cookie.path || "/";
-            const host = cookie.domain.replace(/^\./, "");
-            // The user's own unpartitioned cookie of the same name is never
-            // overwritten, or the clean-up afterwards would delete it.
-            if (await this.#hasUnpartitioned(host, path, cookie.name)) continue;
+        return this.#withDomainLock(domain, async () => {
+            let partitioned: CookieRecord[];
             try {
-                await this.#api.set({
-                    url: `https://${host}${path}`,
-                    ...(cookie.domain.startsWith(".") ? { domain: cookie.domain } : {}),
-                    name: cookie.name,
-                    value: cookie.value,
-                    path,
-                    secure: cookie.secure,
-                    httpOnly: cookie.httpOnly,
-                    sameSite: cookie.sameSite,
-                    // An explicit null partition key creates the unpartitioned
-                    // counterpart of a partitioned cookie.
-                    partitionKey: null,
-                });
-                const copy: CopiedCookie = { name: cookie.name, path, domain: host };
-                this.#retain(copy);
-                copied.push(copy);
+                partitioned = await this.#api.getAll({ domain });
             } catch {
-                // Some cookies cannot be set from an extension context. Skip
-                // them; the request may still succeed.
+                // A site with no cookies, or a domain the browser will not
+                // disclose, is not an error.
+                return [];
             }
-        }
 
-        return copied;
+            const copied: CopiedCookie[] = [];
+            for (const cookie of partitioned) {
+                // Only partitioned cookies need copying; an unpartitioned cookie
+                // is already sent to the extension's context.
+                if (!cookie.partitionKey) continue;
+                if (!isCookieForDomain(cookie.domain, domain)) continue;
+
+                const path = cookie.path || "/";
+                const host = cookie.domain.replace(/^\./, "");
+                // The user's own unpartitioned cookie of the same name is never
+                // overwritten, or the clean-up afterwards would delete it.
+                if (await this.#hasUnpartitioned(host, path, cookie.name)) continue;
+                try {
+                    await this.#api.set({
+                        url: `https://${host}${path}`,
+                        ...(cookie.domain.startsWith(".") ? { domain: cookie.domain } : {}),
+                        name: cookie.name,
+                        value: cookie.value,
+                        path,
+                        secure: cookie.secure,
+                        httpOnly: cookie.httpOnly,
+                        sameSite: cookie.sameSite,
+                        // An explicit null partition key creates the unpartitioned
+                        // counterpart of a partitioned cookie.
+                        partitionKey: null,
+                    });
+                    const copy: CopiedCookie = { name: cookie.name, path, domain: host };
+                    this.#retain(copy);
+                    copied.push(copy);
+                } catch {
+                    // Some cookies cannot be set from an extension context. Skip
+                    // them; the request may still succeed.
+                }
+            }
+
+            return copied;
+        });
     }
 
     /** Whether an unpartitioned cookie with this name and path already exists. */
@@ -188,28 +190,30 @@ export class CookieBridge {
      * @param copies The copies this request made.
      */
     async removeForDomain(domain: string, copies: CopiedCookie[]): Promise<void> {
-        for (const copy of copies) {
-            const key = copyKey(copy);
-            const record = this.#copied.get(key);
-            if (record) {
-                record.refs -= 1;
-                // Another request is still using this copy: it stays in the
-                // jar until the last one is finished with it.
-                if (record.refs > 0) continue;
-                this.#copied.delete(key);
-            }
+        await this.#withDomainLock(domain, async () => {
+            for (const copy of copies) {
+                const key = copyKey(copy);
+                const record = this.#copied.get(key);
+                if (record) {
+                    record.refs -= 1;
+                    // Another request is still using this copy: it stays in the
+                    // jar until the last one is finished with it.
+                    if (record.refs > 0) continue;
+                    this.#copied.delete(key);
+                }
 
-            try {
-                await this.#api.remove({
-                    url: `https://${copy.domain}${copy.path}`,
-                    name: copy.name,
-                    path: copy.path,
-                });
-            } catch {
-                // Best effort. A cookie that cannot be removed will expire
-                // on its own.
+                try {
+                    await this.#api.remove({
+                        url: `https://${copy.domain}${copy.path}`,
+                        name: copy.name,
+                        path: copy.path,
+                    });
+                } catch {
+                    // Best effort. A cookie that cannot be removed will expire
+                    // on its own.
+                }
             }
-        }
+        });
     }
 
     /**
@@ -243,6 +247,22 @@ export class CookieBridge {
             return;
         }
         this.#copied.set(key, { copy, refs: 1 });
+    }
+
+    /** Serialize cookie operations for the same domain so checks and refcounts stay atomic. */
+    async #withDomainLock<T>(domain: string, run: () => Promise<T>): Promise<T> {
+        const key = (registrableDomain(domain) || domain).toLowerCase();
+        const prev = this.#domainLocks.get(key) ?? Promise.resolve();
+        const current = prev.catch(() => undefined).then(run);
+        const settled = current.catch(() => undefined);
+        this.#domainLocks.set(key, settled);
+        try {
+            return await current;
+        } finally {
+            if (this.#domainLocks.get(key) === settled) {
+                this.#domainLocks.delete(key);
+            }
+        }
     }
 
     /** The cookies currently copied, for diagnostics. */

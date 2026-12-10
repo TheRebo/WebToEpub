@@ -38,6 +38,7 @@ import { buildFileName, DEFAULT_FILENAME_TEMPLATE } from "./util/file-name";
 import { normaliseUrlForCompare } from "./util/dom";
 import { diagnostic } from "./util/diagnostics";
 import type { Parser } from "./parsers/parser";
+import { util as parserUtil } from "./parsers/util";
 import {
     isAbortError,
     toUserFacingError,
@@ -624,7 +625,7 @@ export class DownloadManager {
         // the other. A second start for the same story joins the running job.
         const active = this.activeJob;
         if (active) {
-            if (active.sourceUrl === sourceUrl) return active.id;
+            if (active.sourceUrl === sourceUrl && !active.stopping) return active.id;
             throw new UserFacingErrorError(
                 "Another book is still being made. Wait for it to finish, or cancel it.",
                 "BUSY",
@@ -670,7 +671,7 @@ export class DownloadManager {
                 // worker's console, where a bug report can find it.
                 console.error("[kintsugi] The download failed:", error);
                 job.phase = "failed";
-                job.error = toUserFacingError(error);
+                job.error = toUserFacingError(error, { url: job.sourceUrl });
             })
             .finally(() => {
                 // The job has stopped, whatever stopped it. The cleanup hook
@@ -697,6 +698,7 @@ export class DownloadManager {
         if (!job) return false;
         if (TERMINAL_PHASES.has(job.phase)) return false;
         job.controller.abort();
+        parserUtil.resetSleepController();
         // The job is stopping, not stopped: the work that was in flight still
         // has to unwind. The phase is reported as "cancelled" at once, because
         // that is what the user asked for and what they should see, but the
@@ -750,11 +752,28 @@ export class DownloadManager {
             }
             console.error("[kintsugi] The story's page could not be read:", error);
             job.phase = "failed";
-            job.error = toUserFacingError(error);
+            job.error = toUserFacingError(error, { url: job.sourceUrl });
             this.#report(job);
             return;
         }
         const parser = listed ? listed.parser : parserFor(job.sourceUrl, storyDom);
+        if (listed && parser) {
+            if (typeof parser.refreshUserPreferences === "function") {
+                parser.refreshUserPreferences();
+            }
+        } else if (!listed && parser) {
+            if ("state" in parser && parser.state) {
+                parser.state.chapterListUrl = job.sourceUrl;
+                parser.state.firstPageDom = storyDom;
+            }
+            if (typeof parser.loadEpubMetaInfo === "function") {
+                try {
+                    await parser.loadEpubMetaInfo(storyDom);
+                } catch {
+                    // Metadata failure must not cost the book (matches background.ts).
+                }
+            }
+        }
 
         // The parser owns the politeness budget. Some sites need seconds
         // between requests, and the baseline's parsers said so. The user's
@@ -829,6 +848,7 @@ export class DownloadManager {
                     chapter.sourceUrl,
                     signal,
                     behaviour,
+                    delay,
                 );
                 // The cancel can land while the fetch is waiting. The request
                 // may still come back normally — a page that was already on
@@ -938,6 +958,10 @@ export class DownloadManager {
                         if (imageSettings.skipImages) removeImageReferences(content);
 
                         const html = sanitizeContent(content);
+                        const sanitizedBody = new DOMParser().parseFromString(
+                            html,
+                            "text/html",
+                        ).body;
 
                         // A chapter with no prose in it is a chapter that did
                         // not arrive. The page was served — the request
@@ -952,7 +976,7 @@ export class DownloadManager {
                         // story should be, and the progress would say
                         // everything went well. It is a failure, and it is
                         // reported as one.
-                        if (!hasVisibleText(content)) {
+                        if (!hasVisibleText(sanitizedBody)) {
                             if (!behaviour.skipFailedChapters) {
                                 packed.push(
                                     buildPlaceholderChapter(
@@ -1337,6 +1361,7 @@ export class DownloadManager {
         url: string,
         signal: AbortSignal,
         behaviour: DownloadBehaviour,
+        delay: number,
     ): Promise<Document | null> {
         const first = await this.#fetchChapter(parser, url, signal);
         if (first === null) return null;
@@ -1345,10 +1370,7 @@ export class DownloadManager {
 
         // The same pause the chapters get is honoured before the retry, so
         // the site is not asked twice in the same instant.
-        await this.#dependencies.throttle(
-            Math.max(behaviour.minimumDelay, 0) + behaviour.delayPerChapter,
-            signal,
-        );
+        await this.#dependencies.throttle(delay, signal);
         const second = await this.#fetchChapter(parser, url, signal);
         return second ?? first;
     }
@@ -1532,7 +1554,7 @@ export function collectImageUrls(
     };
 
     for (const image of content.querySelectorAll("img")) {
-        const src = image.getAttribute("src");
+        const src = image.getAttribute("src")?.trim() ?? "";
         const candidates = parseSrcset(image.getAttribute("srcset"));
 
         if (preferHighest && candidates.length > 0) {
@@ -1618,8 +1640,7 @@ export function deduplicateImages(downloaded: Map<string, ImageData>): void {
     const replacements = new Map<string, ImageData>();
 
     for (const [url, image] of downloaded) {
-        // A placeholder stands in for an image that failed, and two
-        // placeholders are not the same picture.
+        // An image with zero bytes cannot be hashed or packaged meaningfully.
         if (image.data.length === 0) continue;
 
         const hash = hashBytes(image.data);
@@ -1675,8 +1696,8 @@ export function rewriteImageReferences(
     baseUrl: string,
 ): string {
     const document = new DOMParser().parseFromString(html, "text/html");
-    const changed = rewriteImageElements(document, images, baseUrl, (image) =>
-        chapterImageHref(image.url, image.mediaType),
+    const changed = rewriteImageElements(document, images, baseUrl, (image, keyUrl) =>
+        chapterImageHref(image.url || keyUrl, image.mediaType),
     );
 
     if (!changed) return html;

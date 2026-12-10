@@ -99,8 +99,9 @@ async function main() {
     proc.stderr.on("data", log);
 
     let exitCode = 1;
+    let marionette;
     try {
-        const marionette = new Marionette(MARIONETTE_PORT);
+        marionette = new Marionette(MARIONETTE_PORT);
         await marionette.ready();
         await marionette.send("WebDriver:NewSession", {
             capabilities: { alwaysMatch: { acceptInsecureCerts: true } },
@@ -160,7 +161,22 @@ async function main() {
         console.error(`\n  FAIL — ${error.message}\n`);
         exitCode = 1;
     } finally {
+        try {
+            marionette?.close();
+        } catch {
+            /* The browser may already be gone. */
+        }
         proc.kill("SIGTERM");
+        await new Promise((resolve) => {
+            const timer = setTimeout(() => {
+                proc.kill("SIGKILL");
+                resolve();
+            }, 500);
+            proc.once("exit", () => {
+                clearTimeout(timer);
+                resolve();
+            });
+        });
         await rm(profile, { recursive: true, force: true });
     }
     process.exit(exitCode);

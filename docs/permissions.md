@@ -98,16 +98,17 @@ small fraction of the 434 supported sites.
 
 ### `storage`
 
-**Why.** Preferences, the per-site parser configurations saved by the selector
-builder, and the reading list's metadata.
+**Why.** Preferences and the per-site parser configurations saved by the
+selector builder.
 
 **Where.** `src/core/storage/settings-store.ts`.
 
 **What we do not do with it.** Settings are stored under a single namespaced
-key (`kintsugi.settings`) and are **validated against a schema on read**. The
-library's EPUB bytes are _not_ stored here — they live in IndexedDB, which is
-why `unlimitedStorage` is not needed. Nothing is synced, and nothing leaves the
-machine.
+key (`kintsugi.settings`) and are **validated against a schema on read**. Book
+records (metadata, optional cover bytes, and chapter URLs — never the EPUB
+bytes themselves) live in IndexedDB ([ADR-0050](./decisions/ADR-0050-the-library-is-a-record-not-a-book.md)),
+which is why `unlimitedStorage` is not needed. Nothing is synced, and nothing
+leaves the machine.
 
 **Without it.** The extension cannot remember a theme or an accent colour.
 
@@ -129,13 +130,16 @@ machine.
 2. **Header spoofing.** Some Cloudflare-protected sites require a plausible
    `Referer` and `Sec-Fetch-*` set. Kintsugi installs a **session-scoped** DNR
    rule for the duration of a download and removes it afterwards.
+3. **Private-network redirect protection.** Session-scoped rules block
+   redirects into private/loopback addresses unless the user explicitly granted
+   access to that host ([ADR-0045](./decisions/ADR-0045-the-browser-follows-redirects.md)).
 
 **Where.** `src/core/net/dnr-rules.ts`.
 
-**What we do not do with it.** Rules are either static and scoped to the
-extension's own ID, or session-scoped and torn down when the download ends.
-We never install a rule that matches other extensions' traffic, and we never
-inspect response bodies.
+**What we do not do with it.** Rules are either dynamic and scoped to the
+extension's own runtime `initiatorDomain()`, or session-scoped and torn down
+when the download ends. We never install a rule that matches other extensions'
+traffic, and we never inspect response bodies.
 
 **Without it.** A meaningful subset of protected sites refuse to be read.
 
@@ -213,17 +217,17 @@ the wrong side of it.
 
 ## 4. Permissions the baseline had, and what happened to them
 
-| Baseline permission     | Fate                          | Reason                                                                                                                                                                                                                  |
-| ----------------------- | ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `webRequest`            | **Removed**                   | Used for exactly one thing — stripping the extension's `Origin` header — which a scoped DNR rule does better. `webRequest` granted blocking read/write access to the headers of _every request in the browser_.         |
-| `unlimitedStorage`      | **Removed**                   | Nothing called it. It existed only because the baseline stored EPUBs as base64 data URLs in `chrome.storage.local`, inflating them by a third and blowing past the per-item quota. IndexedDB stores the bytes directly. |
-| `<all_urls>` (static)   | **Removed**                   | Replaced by optional, per-origin, revocable host access.                                                                                                                                                                |
-| `cookies`               | **Kept**, behaviour tightened | Still required for protected sites, but now scoped to the registrable domain of the URL being fetched and cleaned up in a `finally`.                                                                                    |
-| `downloads`             | **Kept**                      | The product's output.                                                                                                                                                                                                   |
-| `scripting`             | **Kept**                      | Reading the live, JS-rendered DOM.                                                                                                                                                                                      |
-| `storage`               | **Kept**                      | Preferences and per-site parser configs.                                                                                                                                                                                |
-| `declarativeNetRequest` | **Kept**, scope made explicit | Header spoofing and the origin-stripping replacement for `webRequest`.                                                                                                                                                  |
-| `activeTab`             | **Added**                     | The narrowest way to learn the address of the tab the user invoked the extension from. It covers that tab, for that invocation, and nothing else.                                                                       |
+| Baseline permission     | Fate                          | Reason                                                                                                                                                                                                                                                                                                       |
+| ----------------------- | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `webRequest`            | **Removed**                   | Used for exactly one thing — stripping the extension's `Origin` header — which a scoped DNR rule does better. `webRequest` granted blocking read/write access to the headers of _every request in the browser_.                                                                                              |
+| `unlimitedStorage`      | **Removed**                   | Nothing called it. It existed only because the baseline stored EPUBs as base64 data URLs in `chrome.storage.local`. Kintsugi writes the EPUB straight to disk and keeps only book records (plus optional cover bytes) in IndexedDB ([ADR-0050](./decisions/ADR-0050-the-library-is-a-record-not-a-book.md)). |
+| `<all_urls>` (static)   | **Removed**                   | Replaced by optional, per-origin, revocable host access.                                                                                                                                                                                                                                                     |
+| `cookies`               | **Kept**, behaviour tightened | Still required for protected sites, but now scoped to the registrable domain of the URL being fetched and cleaned up in a `finally`.                                                                                                                                                                         |
+| `downloads`             | **Kept**                      | The product's output.                                                                                                                                                                                                                                                                                        |
+| `scripting`             | **Kept**                      | Reading the live, JS-rendered DOM.                                                                                                                                                                                                                                                                           |
+| `storage`               | **Kept**                      | Preferences and per-site parser configs.                                                                                                                                                                                                                                                                     |
+| `declarativeNetRequest` | **Kept**, scope made explicit | Header spoofing and the origin-stripping replacement for `webRequest`.                                                                                                                                                                                                                                       |
+| `activeTab`             | **Added**                     | The narrowest way to learn the address of the tab the user invoked the extension from. It covers that tab, for that invocation, and nothing else.                                                                                                                                                            |
 
 **Net: 3 permissions removed, 1 added (`activeTab`).** The set is smaller
 than the baseline's, and the broadest grant of all — the static `<all_urls>` —
@@ -281,12 +285,11 @@ gave the extension a separate, non-private view of private browsing.
 
 ## 6. Network requests the extension makes
 
-| Request                 | When                            | To whom                                                                       |
-| ----------------------- | ------------------------------- | ----------------------------------------------------------------------------- |
-| Chapter HTML            | During a download               | The site being read — and only that site                                      |
-| Chapter images          | During a download               | The same site, or a CDN it links to (requires host access to that origin)     |
-| Table-of-contents pages | While building the chapter list | The site being read                                                           |
-| Metadata lookup         | **Off by default**, user opt-in | A public metadata service — the story URL is sent only if the user enables it |
+| Request                 | When                            | To whom                                                                   |
+| ----------------------- | ------------------------------- | ------------------------------------------------------------------------- |
+| Chapter HTML            | During a download               | The site being read — and only that site                                  |
+| Chapter images          | During a download               | The same site, or a CDN it links to (requires host access to that origin) |
+| Table-of-contents pages | While building the chapter list | The site being read                                                       |
 
 There is no analytics endpoint, no error-reporting endpoint, no update check,
 and no "phone home" of any kind. The extension works fully offline once

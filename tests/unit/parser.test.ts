@@ -196,3 +196,44 @@ describe("the parser's multi-page chapter helper", () => {
         expect(dom.querySelector("#content")?.textContent).toContain("Loop");
     });
 });
+
+describe("parser edge cases", () => {
+    it("respects noContentToError403 preference in isNoContentToError403AndContentNull", () => {
+        const parser = new PagedParser(servicesFor({}));
+        const tocDoc = new DOMParser().parseFromString("<ul><li>Ch 1</li></ul>", "text/html");
+
+        expect(parser.userPreferences.noContentToError403.value).toBe(false);
+        expect(parser.isNoContentToError403AndContentNull(tocDoc)).toBe(false);
+
+        parser.userPreferences.noContentToError403.value = true;
+        expect(parser.isNoContentToError403AndContentNull(tocDoc)).toBe(true);
+    });
+
+    it("falls back to 'en' when <html lang> is empty", () => {
+        const parser = new PagedParser(servicesFor({}));
+        const dom = new DOMParser().parseFromString(
+            '<html lang=""><body></body></html>',
+            "text/html",
+        );
+        expect(parser.extractLanguage(dom)).toBe("en");
+    });
+
+    it("adds chapter title when findChapterTitle returns an XML element", () => {
+        class XmlTitleParser extends PagedParser {
+            override findChapterTitle(): Element {
+                return { textContent: "Chapter One" } as unknown as Element;
+            }
+        }
+        const parser = new XmlTitleParser(servicesFor({}));
+        const dom = new DOMParser().parseFromString(
+            "<div id='content'><p>Text</p></div>",
+            "text/html",
+        );
+        const content = dom.querySelector("#content")!;
+        parser.addTitleToContent(
+            { sourceUrl: "https://example.com/1", title: "1", rawDom: dom },
+            content,
+        );
+        expect(content.querySelector("h1")?.textContent).toBe("Chapter One");
+    });
+});

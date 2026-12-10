@@ -1,7 +1,7 @@
 /**
  * Tests for the user's preferences reaching the migrated parsers.
  *
- * The 437 migrated parsers were written against the baseline's
+ * The 434 migrated parsers were written against the baseline's
  * `UserPreferences`. The rewrite keeps its settings in a typed store, so the
  * two shapes have to meet somewhere — and if they do not, every legacy parser
  * silently runs with the defaults, whatever the user has configured.

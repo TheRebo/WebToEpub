@@ -209,12 +209,16 @@ class PopupController {
         // been allowed to read the site, that is what actually happened, and
         // the fix is one button.
         const origin = originOf(url);
-        if (error.code === "NETWORK" && origin && !(await hasHostAccess(origin))) {
+        if (
+            (error.code === "NETWORK" || error.code === "PERMISSION_DENIED") &&
+            origin &&
+            !(await hasHostAccess(origin))
+        ) {
             this.#set({ state: "access", accessHost: displayOrigin(origin) });
             return;
         }
 
-        this.#set({ state: "error", error: error.message });
+        this.#set({ state: "error", error: errorMessage(error) });
     }
 
     /**

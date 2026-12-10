@@ -268,11 +268,11 @@ export default {
         "Die Schaltfläche, die eine von WebToEpub 1.x exportierte Bibliothek importiert.",
     ],
     optionsLibraryImported: [
-        "$1 Bücher importiert.",
+        "$COUNT$ Bücher importiert.",
         "Bestätigung nach dem Import einer Bibliothek mit mehreren Büchern.",
     ],
     optionsLibraryImportedOne: [
-        "$1 Buch importiert.",
+        "$COUNT$ Buch importiert.",
         "Bestätigung nach dem Import einer Bibliothek mit einem Buch.",
     ],
     optionsLibraryTooLarge: [

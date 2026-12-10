@@ -209,11 +209,11 @@ export default {
         "WebToEpub 1.x が書き出したライブラリを読み込むボタン。",
     ],
     optionsLibraryImported: [
-        "$1 冊を取り込みました。",
+        "$COUNT$ 冊を取り込みました。",
         "ライブラリを取り込んだ後の確認（複数冊の場合）。",
     ],
     optionsLibraryImportedOne: [
-        "$1 冊を取り込みました。",
+        "$COUNT$ 冊を取り込みました。",
         "ライブラリを取り込んだ後の確認（一冊の場合）。",
     ],
     optionsLibraryTooLarge: [

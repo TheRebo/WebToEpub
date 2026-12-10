@@ -151,6 +151,10 @@
 
 /* --- The groups --- */
 
+.options-main {
+    min-width: 0;
+}
+
 .options-content {
     display: flex;
     flex-direction: column;
@@ -375,12 +379,6 @@
 
 /* --- The site access ---------------------------------------------------- */
 
-.options-site-access {
-    max-width: 1100px;
-    margin: 0 auto;
-    padding: var(--space-7) var(--space-6);
-}
-
 .options-site-access[hidden] {
     display: none;
 }
@@ -431,12 +429,6 @@
 
 /* --- The site selectors ----------------------------------------------- */
 
-.options-site-selectors {
-    max-width: 1100px;
-    margin: 0 auto;
-    padding: var(--space-7) var(--space-6);
-}
-
 .options-site-selectors[hidden] {
     display: none;
 }
@@ -479,12 +471,6 @@
 }
 
 /* --- The library --- */
-
-.options-library {
-    max-width: 1100px;
-    margin: 0 auto;
-    padding: var(--space-7) var(--space-6);
-}
 
 .options-library[hidden] {
     display: none;

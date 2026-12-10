@@ -23,6 +23,7 @@
  */
 
 import { isParsableSelector } from "../util/css";
+import { UserFacingErrorError } from "../util/errors";
 
 /** The selectors saved for one host name. */
 export interface SiteSelectorConfig {
@@ -111,7 +112,7 @@ export function normaliseHostName(hostName: string): string {
  * expression, so it agrees with the parser the rest of the extension uses:
  *
  * ```text
- * validateHostName("https://Example.COM/x") === "example.com"
+ * validateHostName("https://Example.COM/x") === null
  * validateHostName("www.example.com")          === "example.com"
  * validateHostName("example.com:8080")         === "example.com"
  * ```
@@ -256,10 +257,14 @@ export class SiteSelectorStore {
     /** Save the configuration for a host name. */
     async setForHost(hostName: string, config: SiteSelectorConfig): Promise<void> {
         const key = validateHostName(hostName);
-        if (key === null) throw new Error("The host name is not a host name.");
+        if (key === null) {
+            throw new UserFacingErrorError("The host name is not a host name.", "UNKNOWN");
+        }
 
         const validated = validateSiteSelectorConfig(config);
-        if (validated === null) throw new Error("The content selector is not usable.");
+        if (validated === null) {
+            throw new UserFacingErrorError("The content selector is not usable.", "UNKNOWN");
+        }
 
         await this.#enqueue(async () => {
             if (this.#cache === null) await this.#read();

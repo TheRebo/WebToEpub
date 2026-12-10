@@ -23,6 +23,7 @@ export type ErrorCode =
     | "STORAGE_FULL"
     | "PARSE_FAILED"
     | "UNSUPPORTED"
+    | "DISABLED"
     | "UNSUPPORTED_CONTENT"
     | "CANCELLED"
     | "PERMISSION_DENIED"
@@ -140,6 +141,16 @@ function describe(context: ErrorContext): {
         };
     }
 
+    if (context.code === "PARSE_FAILED") {
+        return {
+            message: host
+                ? `Could not read the response from ${host}.`
+                : "Could not read the response.",
+            code: "PARSE_FAILED",
+            actions: [{ id: "retry", label: "Retry" }],
+        };
+    }
+
     if (context.status === 429) {
         return {
             message: host
@@ -240,6 +251,7 @@ function describeMediaType(mediaType: string | undefined): string {
  * *may* carry, not about where it came from.
  */
 function failureFacts(error: unknown): {
+    url?: string;
     status?: number;
     attempts?: number;
     challenge?: boolean;
@@ -248,6 +260,7 @@ function failureFacts(error: unknown): {
 } {
     if (!error || typeof error !== "object") return {};
     const candidate = error as {
+        url?: unknown;
         status?: unknown;
         attempts?: unknown;
         isChallenge?: unknown;
@@ -255,12 +268,15 @@ function failureFacts(error: unknown): {
         mediaType?: unknown;
     };
     const facts: {
+        url?: string;
         status?: number;
         attempts?: number;
         challenge?: boolean;
         code?: ErrorCode;
         mediaType?: string;
     } = {};
+
+    if (typeof candidate.url === "string" && candidate.url) facts.url = candidate.url;
 
     // A status of zero means the request never reached a server, so it is a
     // transport failure rather than an answer from one.
@@ -306,8 +322,10 @@ export function toUserFacingError(error: unknown, context: ErrorContext = {}): U
     // say. The caller always wins: it is the one that knows which URL the
     // user was actually trying to reach.
     const facts = failureFacts(error);
+    const resolvedUrl = context.url ?? facts.url;
     const described = describe({
         ...context,
+        url: resolvedUrl,
         status: context.status ?? facts.status,
         attempts: context.attempts ?? facts.attempts,
         challenge: context.challenge ?? facts.challenge,
@@ -321,7 +339,7 @@ export function toUserFacingError(error: unknown, context: ErrorContext = {}): U
     };
     // The URL is redacted: its query string can carry a session token, and the
     // error travels over the message bus to the extension's own pages.
-    const safeUrl = redactUrl(context.url);
+    const safeUrl = redactUrl(resolvedUrl);
     if (safeUrl) result.url = safeUrl;
     if (described.actions) result.actions = described.actions;
     if (error instanceof Error && error.message) {

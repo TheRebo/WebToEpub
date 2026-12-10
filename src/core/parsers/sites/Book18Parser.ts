@@ -28,5 +28,6 @@ export class Book18Parser extends Parser {
 
     override removeUnwantedElementsFromContentElement(element: Element) {
         util.removeChildElementsMatchingSelector(element, "span.d-none");
+        super.removeUnwantedElementsFromContentElement(element);
     }
 }

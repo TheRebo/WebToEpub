@@ -97,5 +97,6 @@ export class SonakoParser extends BakaTsukiParser {
 
         // fix source for delay loaded image tags
         util.fixDelayLoadedImages(element, "data-src");
+        super.removeUnwantedElementsFromContentElement(element);
     }
 }

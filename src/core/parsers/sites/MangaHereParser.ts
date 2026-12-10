@@ -76,6 +76,9 @@ export class MangaHereParser extends Parser {
     }
 
     static closeChapterTab(tabId: number): Promise<void> {
+        if (tabId < 0) {
+            return Promise.resolve();
+        }
         return new Promise<void>(function (resolve) {
             chrome.tabs.remove(tabId, () => resolve());
         });

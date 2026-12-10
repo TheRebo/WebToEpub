@@ -52,7 +52,8 @@ export class QidianParser extends Parser {
         if (links.length === 0) {
             links = Array.from(dom.querySelectorAll<HTMLAnchorElement>("div.volume-item ol a"));
         }
-        return links.map(QidianParser.linkToChapter);
+        const removeChapterNumbers = this.userPreferences.removeChapterNumbers.value;
+        return links.map((link) => QidianParser.linkToChapter(link, removeChapterNumbers));
     }
 
     static isLinkLocked(link: Element) {
@@ -60,20 +61,12 @@ export class QidianParser extends Parser {
         return img != null && img.getAttribute("xlink:href") === "#i-lock";
     }
 
-    static linkToChapter(link: HTMLAnchorElement) {
+    static linkToChapter(link: HTMLAnchorElement, removeChapterNumbers = false) {
         let title = link.textContent ?? "";
         let element = link.querySelector("strong");
         if (element !== null) {
             title = (element.textContent ?? "").trim();
-            if (
-                !(
-                    (
-                        document.getElementById(
-                            "removeChapterNumberCheckbox",
-                        ) as HTMLInputElement | null
-                    )?.checked ?? false
-                )
-            ) {
+            if (!removeChapterNumbers) {
                 element = link.querySelector("i");
                 if (element !== null) {
                     title = element.textContent + ": " + title;
@@ -93,7 +86,9 @@ export class QidianParser extends Parser {
 
     override preprocessRawDom(webPage: Document) {
         if (this.ChacheChapterTitle.size === 0) {
-            const pagesToFetch = [...this.state.webPages.values()].filter((c) => c.isIncludeable);
+            const pagesToFetch = [...this.state.webPages.values()].filter(
+                (c) => c.isIncludeable !== false,
+            );
             pagesToFetch.map((a) => this.ChacheChapterTitle.set(a.sourceUrl, a.title ?? ""));
         }
         let content = this.findContent(webPage);

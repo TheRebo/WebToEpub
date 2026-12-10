@@ -67,7 +67,10 @@ export interface BrowserCookieApi {
  * @returns A URL for the domain, or `null` when there is not one.
  */
 function urlForDomain(domain: string): string | null {
-    const host = domain.replace(/^\./, "").split(":")[0] ?? "";
+    const trimmed = domain.replace(/^\./, "").trim();
+    const host = trimmed.startsWith("[")
+        ? trimmed.replace(/\]:\d+$/, "]")
+        : (trimmed.split(":")[0] ?? "");
     if (!host) return null;
     // The path and the scheme do not matter to the browser: it matches
     // cookies by host, not by path.

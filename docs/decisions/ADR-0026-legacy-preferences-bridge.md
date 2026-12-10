@@ -3,7 +3,9 @@
 - **Status:** Accepted
 - **Date:** 2026-11-26
 - **Deciders:** The Kintsugi revamp
-- **Relates to:** [ADR-0002](./ADR-0002-parser-contract.md), [ADR-0022](./ADR-0022-settings-enforcement.md), [ADR-0028](./ADR-0028-dead-and-mis-mapped-settings.md)
+- **Relates to:** [ADR-0002](./ADR-0002-parser-contract.md), [ADR-0022](./ADR-0022-settings-enforcement.md), [ADR-0028](./ADR-0028-dead-and-mis-mapped-settings.md), [ADR-0052](./ADR-0052-native-typescript-parsers.md)
+
+> **Note ([ADR-0052](./ADR-0052-native-typescript-parsers.md)):** After the compat layer was removed, the translation function `toLegacyUserPreferences` in `src/core/parsers/compat/legacy-preferences.ts` was renamed to `toParserPreferences` in `src/core/parsers/preferences.ts`. The preference-box interface and one-to-one mapping remain unchanged.
 
 ## Context
 

@@ -16,27 +16,17 @@ export class WxscsParser extends Parser {
         this.indexUrl = null;
     }
 
-    override async onLoadFirstPage(url: string, firstPageDom: Document) {
-        // If we're on a chapter page, fetch and cache the index page
-        if (!firstPageDom.querySelector("div#all-chapter")) {
-            const bookId = this.extractBookId(firstPageDom);
+    override async loadEpubMetaInfo(dom: Document) {
+        if (!dom.querySelector("div#all-chapter")) {
+            const bookId = this.extractBookId(dom);
             if (bookId) {
                 this.indexUrl = `https://www.wxscs.com/book/${bookId}/`;
                 this.indexDom = (await HttpClient.wrapFetch(this.indexUrl)).responseXML;
-                // Update firstPageDom to be the index page
-                firstPageDom = this.indexDom;
-                url = this.indexUrl;
             }
         } else {
-            // We're already on the index page
-            this.indexDom = firstPageDom;
-            this.indexUrl = url;
+            this.indexDom = dom;
+            this.indexUrl = dom.baseURI;
         }
-
-        this.state.firstPageDom = firstPageDom;
-        this.state.chapterListUrl = url;
-
-        super.onLoadFirstPage(url, firstPageDom);
     }
 
     override async getChapterUrls(dom: Document) {

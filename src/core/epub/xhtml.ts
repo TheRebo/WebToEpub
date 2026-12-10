@@ -26,6 +26,12 @@ const XHTML_NAMESPACE = "http://www.w3.org/1999/xhtml";
 /** The namespace SVG elements live in. */
 const SVG_NAMESPACE = "http://www.w3.org/2000/svg";
 
+/** The namespace `xlink:` attributes live in. */
+const XLINK_NAMESPACE = "http://www.w3.org/1999/xlink";
+
+/** XML namespace prefixes that are always bound without an explicit `xmlns:` attribute. */
+const BUILTIN_XML_PREFIXES: ReadonlySet<string> = new Set(["xml", "xmlns"]);
+
 /**
  * The name an element is written under.
  *
@@ -40,9 +46,17 @@ const SVG_NAMESPACE = "http://www.w3.org/2000/svg";
  * @param element The element.
  * @returns The name to write.
  */
-function elementName(element: Element): string {
+function elementName(element: Element, declaredPrefixes: ReadonlySet<string>): string {
     if (element.namespaceURI === SVG_NAMESPACE) return element.tagName;
-    return element.tagName.toLowerCase();
+    const lower = element.tagName.toLowerCase();
+    const colon = lower.indexOf(":");
+    if (colon >= 0) {
+        const prefix = lower.slice(0, colon);
+        if (!declaredPrefixes.has(prefix)) {
+            return lower.replace(/:/g, "-");
+        }
+    }
+    return lower;
 }
 
 /** The elements that never have content. */
@@ -89,7 +103,11 @@ export function serializeAsXml(fragment: DocumentFragment | HTMLElement): string
  * @param node The node to serialise.
  * @returns The node, as XML.
  */
-function serializeNode(node: Node, parentNamespace = XHTML_NAMESPACE): string {
+function serializeNode(
+    node: Node,
+    parentNamespace = XHTML_NAMESPACE,
+    declaredPrefixes: ReadonlySet<string> = BUILTIN_XML_PREFIXES,
+): string {
     // A comment carries no content a reader needs, and its text can hold
     // anything at all.
     if (node.nodeType === 8) return "";
@@ -105,9 +123,25 @@ function serializeNode(node: Node, parentNamespace = XHTML_NAMESPACE): string {
     if (node.nodeType === 4) return `<![CDATA[${splitCdata(node.nodeValue ?? "")}]]>`;
 
     const element = node as Element;
-    const tag = elementName(element);
     const namespace = element.namespaceURI ?? parentNamespace;
 
+    // Collect namespace prefix declarations on this element first so attributes
+    // on the same element and descendants know which prefixes are in scope.
+    const nextPrefixes = new Set(declaredPrefixes);
+    let usesXlink = false;
+    for (const attribute of Array.from(element.attributes)) {
+        if (!isXmlAttributeName(attribute.name)) continue;
+        if (attribute.name.startsWith("xmlns:") && attribute.value !== "") {
+            nextPrefixes.add(attribute.name.slice(6));
+        } else if (attribute.name.startsWith("xlink:")) {
+            usesXlink = true;
+        }
+    }
+    if (usesXlink && namespace === SVG_NAMESPACE && !nextPrefixes.has("xlink")) {
+        nextPrefixes.add("xlink");
+    }
+
+    const tag = elementName(element, nextPrefixes);
     let output = `<${tag}`;
 
     if (
@@ -116,26 +150,40 @@ function serializeNode(node: Node, parentNamespace = XHTML_NAMESPACE): string {
         !element.hasAttribute("xmlns")
     ) {
         output += ` xmlns="${SVG_NAMESPACE}"`;
+    } else if (
+        namespace === XHTML_NAMESPACE &&
+        parentNamespace !== XHTML_NAMESPACE &&
+        !element.hasAttribute("xmlns")
+    ) {
+        output += ` xmlns="${XHTML_NAMESPACE}"`;
+    }
+
+    if (usesXlink && namespace === SVG_NAMESPACE && !element.hasAttribute("xmlns:xlink")) {
+        output += ` xmlns:xlink="${XLINK_NAMESPACE}"`;
     }
 
     for (const attribute of Array.from(element.attributes)) {
         // A namespace declaration is kept, except for the one the chapter's
-        // own root already declares.
-        //
-        // Dropping them all is the obvious thing to do, and it is wrong. An
-        // `<svg>` inside a chapter carries `xmlns="http://www.w3.org/2000/svg"`,
-        // and without it the element is in the XHTML namespace, where it means
-        // nothing — the reader shows a blank space where the picture was. The
-        // same goes for `xmlns:xlink`, which an SVG's `<use>` needs.
-        //
-        // The XHTML declaration is the exception: the root writes it, so
-        // repeating it would say nothing new.
-        if (attribute.name === "xmlns" && attribute.value === XHTML_NAMESPACE) continue;
+        // own root (or an XHTML ancestor) already declares.
+        if (
+            attribute.name === "xmlns" &&
+            attribute.value === XHTML_NAMESPACE &&
+            parentNamespace === XHTML_NAMESPACE
+        ) {
+            continue;
+        }
         // An attribute's name is written as it stands. A name that XML does
         // not allow is dropped: a name carrying a `<` would start a tag, and
         // the chapter would not be well-formed XML — which a reader refuses
         // the whole book over, not just the one chapter.
         if (!isXmlAttributeName(attribute.name)) continue;
+        // Empty `xmlns:prefix=""` is illegal in XML 1.0 + Namespaces.
+        if (attribute.name.startsWith("xmlns:") && attribute.value === "") continue;
+        const colon = attribute.name.indexOf(":");
+        if (colon >= 0) {
+            const prefix = attribute.name.slice(0, colon);
+            if (!nextPrefixes.has(prefix)) continue;
+        }
         output += ` ${attribute.name}="${escapeAttribute(attribute.value)}"`;
     }
 
@@ -146,7 +194,7 @@ function serializeNode(node: Node, parentNamespace = XHTML_NAMESPACE): string {
     output += ">";
 
     for (const child of Array.from(element.childNodes)) {
-        output += serializeNode(child, namespace);
+        output += serializeNode(child, namespace, nextPrefixes);
     }
 
     return `${output}</${tag}>`;

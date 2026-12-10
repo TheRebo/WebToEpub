@@ -20,7 +20,7 @@ import { diagnosticUrl } from "../util/diagnostics";
 import { isAcceptableImageType, isAcceptablePageType, mediaTypeOf } from "./media-types";
 import { imageFormatOf } from "../epub/image-format";
 import type { CopiedCookie } from "./cookie-bridge";
-import type { ErrorCode } from "../util/errors";
+import { UserFacingErrorError, type ErrorCode } from "../util/errors";
 
 /** How a request should be retried. */
 export interface RetryPolicy {
@@ -216,14 +216,29 @@ export interface FetchEnvironment {
     /** The cookie bridge. */
     cookies?: CookieBridge;
     /** A function that resolves after a delay, used between retries. */
-    sleep: (ms: number) => Promise<void>;
+    sleep: (ms: number, signal?: AbortSignal) => Promise<void>;
 }
 
 /** The default environment: the real browser APIs. */
 function defaultEnvironment(): FetchEnvironment {
     return {
         fetch: globalThis.fetch.bind(globalThis),
-        sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+        sleep: (ms, signal) =>
+            new Promise((resolve, reject) => {
+                if (signal?.aborted) {
+                    reject(abortError());
+                    return;
+                }
+                const timer = setTimeout(() => {
+                    signal?.removeEventListener("abort", onAbort);
+                    resolve();
+                }, ms);
+                const onAbort = (): void => {
+                    clearTimeout(timer);
+                    reject(abortError());
+                };
+                signal?.addEventListener("abort", onAbort, { once: true });
+            }),
     };
 }
 
@@ -323,7 +338,10 @@ export class FetchClient {
                         // the request fails rather than returning a page the
                         // parser has already said is broken.
                         if (attempt < policy.maxAttempts) {
-                            await this.#environment.sleep(custom.retryDelay ?? policy.baseDelayMs);
+                            await this.#sleep(
+                                custom.retryDelay ?? policy.baseDelayMs,
+                                options.signal,
+                            );
                             continue;
                         }
                         throw new FetchError(`Custom error for ${url}`, {
@@ -355,7 +373,7 @@ export class FetchClient {
                             attempt < policy.maxAttempts
                         ) {
                             lastError = error;
-                            await this.#environment.sleep(this.#delayFor(policy, attempt));
+                            await this.#sleep(this.#delayFor(policy, attempt), options.signal);
                             continue;
                         }
                         throw error;
@@ -392,14 +410,14 @@ export class FetchClient {
                         url: response.url || url,
                     };
                 } catch (error) {
-                    if (isAbort(error)) throw error;
+                    if (isAbort(error) || error instanceof UserFacingErrorError) throw error;
                     if (error instanceof FetchError) {
                         if (
                             RETRYABLE_STATUSES.has(error.status ?? 0) &&
                             attempt < policy.maxAttempts
                         ) {
                             lastError = error;
-                            await this.#environment.sleep(this.#delayFor(policy, attempt));
+                            await this.#sleep(this.#delayFor(policy, attempt), options.signal);
                             continue;
                         }
                         throw error;
@@ -413,7 +431,10 @@ export class FetchClient {
                         },
                     );
                     if (attempt < policy.maxAttempts) {
-                        await this.#environment.sleep(this.#delayFor(policy, attempt));
+                        await this.#environment.sleep(
+                            this.#delayFor(policy, attempt),
+                            options.signal,
+                        );
                         continue;
                     }
                     throw lastError;
@@ -452,7 +473,10 @@ export class FetchClient {
                         // attempt has to fail, or the broken body would be
                         // handed back as a successful response.
                         if (attempt < policy.maxAttempts) {
-                            await this.#environment.sleep(custom.retryDelay ?? policy.baseDelayMs);
+                            await this.#sleep(
+                                custom.retryDelay ?? policy.baseDelayMs,
+                                options.signal,
+                            );
                             continue;
                         }
                         throw new FetchError(`Custom error for ${url}`, {
@@ -471,16 +495,19 @@ export class FetchClient {
                     }
 
                     if (!response.ok) {
+                        const isChallenge =
+                            CHALLENGE_STATUSES.has(response.status) && looksLikeChallenge(text);
                         const error = new FetchError(`HTTP ${response.status} for ${url}`, {
                             status: response.status,
                             url,
                             attempts: attempt,
+                            isChallenge,
                         });
                         if (
                             RETRYABLE_STATUSES.has(response.status) &&
                             attempt < policy.maxAttempts
                         ) {
-                            await this.#environment.sleep(this.#delayFor(policy, attempt));
+                            await this.#sleep(this.#delayFor(policy, attempt), options.signal);
                             continue;
                         }
                         throw error;
@@ -502,7 +529,7 @@ export class FetchClient {
                     }
                     return { response, json, url: response.url || url };
                 } catch (error) {
-                    if (isAbort(error)) throw error;
+                    if (isAbort(error) || error instanceof UserFacingErrorError) throw error;
                     if (error instanceof FetchError && error.status !== undefined) throw error;
                     // A failure the layer has already classified — a refused
                     // URL, a body that is not JSON — is the server's answer,
@@ -519,7 +546,7 @@ export class FetchClient {
                                   },
                               );
                     }
-                    await this.#environment.sleep(this.#delayFor(policy, attempt));
+                    await this.#sleep(this.#delayFor(policy, attempt), options.signal);
                 }
             }
 
@@ -553,7 +580,7 @@ export class FetchClient {
                             RETRYABLE_STATUSES.has(response.status) &&
                             attempt < policy.maxAttempts
                         ) {
-                            await this.#environment.sleep(this.#delayFor(policy, attempt));
+                            await this.#sleep(this.#delayFor(policy, attempt), options.signal);
                             continue;
                         }
                         throw error;
@@ -601,7 +628,7 @@ export class FetchClient {
                     // 403 or a page that is not a page is the server's answer,
                     // and asking again only wastes the site's time.
                     if (!isRetryable(error) || attempt >= policy.maxAttempts) throw error;
-                    await this.#environment.sleep(this.#delayFor(policy, attempt));
+                    await this.#sleep(this.#delayFor(policy, attempt), options.signal);
                 }
             }
             throw new FetchError(`Could not fetch ${url}`, { url, attempts: policy.maxAttempts });
@@ -735,6 +762,7 @@ export class FetchClient {
             // The next hop is validated at the top of the loop, so a redirect
             // to a private address is refused before the request is made.
             if (hop === MAX_REDIRECTS) {
+                await response.body?.cancel().catch(() => undefined);
                 request.bodyRead();
                 throw new FetchError(`Too many redirects for ${url}`, {
                     status: response.status,
@@ -755,6 +783,7 @@ export class FetchClient {
             }
 
             // The hop that is being left behind has no body to read.
+            await response.body?.cancel().catch(() => undefined);
             request.bodyRead();
             current = next;
         }
@@ -912,11 +941,7 @@ export class FetchClient {
         const declared = Number(response.headers.get("content-length") ?? "");
         if (Number.isFinite(declared) && declared > limit) {
             await response.body?.cancel().catch(() => undefined);
-            throw new FetchError("The response was too large to read.", {
-                status: response.status,
-                url: response.url,
-                attempts: 1,
-            });
+            throw tooLargeError(response.url);
         }
 
         const body = response.body;
@@ -928,11 +953,7 @@ export class FetchClient {
             // that does not declare its size must not be an unlimited one.
             const bytes = new Uint8Array(await response.arrayBuffer());
             if (bytes.byteLength > limit) {
-                throw new FetchError("The response was too large to read.", {
-                    status: response.status,
-                    url: response.url,
-                    attempts: 1,
-                });
+                throw tooLargeError(response.url);
             }
             return bytes;
         }
@@ -952,11 +973,7 @@ export class FetchClient {
                         // Cancelling a stream that has already ended is not an
                         // error worth reporting.
                     });
-                    throw new FetchError("The response was too large to read.", {
-                        status: response.status,
-                        url: response.url,
-                        attempts: 1,
-                    });
+                    throw tooLargeError(response.url);
                 }
                 chunks.push(value);
             }
@@ -1003,6 +1020,11 @@ export class FetchClient {
         }
     }
 
+    /** Sleep between retries, passing the signal only when present. */
+    #sleep(ms: number, signal?: AbortSignal): Promise<void> {
+        return signal ? this.#environment.sleep(ms, signal) : this.#environment.sleep(ms);
+    }
+
     /** The delay before the next attempt. */
     #delayFor(policy: RetryPolicy, attempt: number): number {
         const delay = policy.baseDelayMs * policy.backoffFactor ** (attempt - 1);
@@ -1038,10 +1060,24 @@ function domainOf(url: string): string | null {
  * raised it, so it is never retried here.
  */
 function isRetryable(error: unknown): boolean {
+    if (error instanceof UserFacingErrorError) return false;
     if (!(error instanceof FetchError)) return true;
     if (error.code !== undefined) return false;
     if (error.status === undefined) return true;
     return RETRYABLE_STATUSES.has(error.status);
+}
+
+/** An error for a response whose body exceeded {@link MAX_RESPONSE_BYTES}. */
+function tooLargeError(url: string): UserFacingErrorError {
+    return new UserFacingErrorError(
+        "The response was too large to read.",
+        "UNSUPPORTED_CONTENT",
+        [
+            { id: "skip", label: "Skip this chapter" },
+            { id: "cancel", label: "Cancel" },
+        ],
+        url,
+    );
 }
 
 /** An abort error, so the caller can distinguish a cancel from a failure. */

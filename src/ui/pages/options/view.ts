@@ -171,7 +171,10 @@ export function buildOptions(root: HTMLElement): OptionsElements {
     nav.className = "options-nav";
     nav.setAttribute("aria-label", t("optionsNavLabel"));
 
-    const content = document.createElement("main");
+    const main = document.createElement("main");
+    main.className = "options-main";
+
+    const content = document.createElement("div");
     content.className = "options-content";
     // The page's one top-level heading. It is read, not seen: the header
     // already shows where the user is. Focus can land on it when the button
@@ -208,7 +211,7 @@ export function buildOptions(root: HTMLElement): OptionsElements {
     content.appendChild(privacyNote);
 
     layout.appendChild(nav);
-    layout.appendChild(content);
+    layout.appendChild(main);
 
     // --- The library ---
     //
@@ -306,6 +309,7 @@ export function buildOptions(root: HTMLElement): OptionsElements {
     revokeAll.setAttribute("size", "sm");
     revokeAll.textContent = t("optionsRevokeAll");
     revokeAll.dataset["action"] = "revoke-all-access";
+    revokeAll.hidden = true;
     siteAccessActions.appendChild(revokeAll);
 
     siteAccessBar.append(siteAccessTitle, siteAccessActions);
@@ -342,11 +346,10 @@ export function buildOptions(root: HTMLElement): OptionsElements {
     resetFooter.append(resetCancel, resetConfirm);
     resetDialog.appendChild(resetFooter);
 
+    main.append(content, library, siteSelectors, siteAccess);
+
     root.appendChild(bar);
     root.appendChild(layout);
-    root.appendChild(library);
-    root.appendChild(siteSelectors);
-    root.appendChild(siteAccess);
     root.appendChild(resetDialog);
     root.appendChild(toastHost);
 
@@ -1199,6 +1202,11 @@ export function renderSiteSelectors(
 export function renderSiteAccess(elements: OptionsElements, origins: string[]): void {
     const container = elements.siteAccess.querySelector(".options-site-access-body");
     if (container) container.remove();
+
+    const revokeAll = elements.siteAccess.querySelector<HTMLElement>(
+        '[data-action="revoke-all-access"]',
+    );
+    if (revokeAll) revokeAll.hidden = origins.length === 0;
 
     const body = document.createElement("div");
     body.className = "options-site-access-body";

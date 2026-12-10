@@ -409,4 +409,71 @@ describe("the bridge and the user's own cookies", () => {
         await bridge.copyForDomain("www.example.com");
         expect(set).toHaveBeenCalledWith(expect.objectContaining({ domain: ".example.com" }));
     });
+
+    it("preserves bracketed IPv6 hosts in domain cookie lookups", async () => {
+        const getAll = vi.fn(async () => []);
+        const api = createCookieApi({
+            getAll,
+            set: async () => {},
+            remove: async () => {},
+        });
+
+        await api?.getAll({ domain: "[::1]:8080" });
+        expect(getAll).toHaveBeenCalledWith({ domain: "[::1]", partitionKey: {} });
+    });
+
+    it("retains copied cookies for concurrent callers on the same domain", async () => {
+        const jar = new Map<string, { name: string; value: string; partitionKey?: unknown }>();
+        const remove = vi.fn(async () => {
+            jar.delete("sid");
+        });
+        const bridge = new CookieBridge({
+            getAll: async (details) => {
+                if (details.domain) {
+                    return [
+                        {
+                            name: "sid",
+                            value: "copy",
+                            domain: ".example.com",
+                            path: "/",
+                            secure: true,
+                            httpOnly: true,
+                            partitionKey: "https://example.com",
+                        },
+                    ];
+                }
+                const unpartitioned = jar.get("sid");
+                return unpartitioned
+                    ? [
+                          {
+                              name: unpartitioned.name,
+                              value: unpartitioned.value,
+                              domain: ".example.com",
+                              path: "/",
+                              secure: true,
+                              httpOnly: true,
+                          },
+                      ]
+                    : [];
+            },
+            set: async (details) => {
+                await new Promise((resolve) => setTimeout(resolve, 5));
+                jar.set(details.name, { name: details.name, value: details.value });
+            },
+            remove,
+        });
+
+        const [first, second] = await Promise.all([
+            bridge.copyForDomain("example.com"),
+            bridge.copyForDomain("example.com"),
+        ]);
+        expect(first).toHaveLength(1);
+        expect(second).toHaveLength(1);
+
+        await bridge.removeForDomain("example.com", first);
+        expect(remove).not.toHaveBeenCalled();
+
+        await bridge.removeForDomain("example.com", second);
+        expect(remove).toHaveBeenCalledTimes(1);
+    });
 });
