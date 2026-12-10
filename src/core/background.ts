@@ -529,7 +529,12 @@ class BackgroundWorker {
             }),
             "site-selectors:suggest": async (payload) => this.#suggestSelectors(payload.url),
             "site-selectors:test": async (payload) =>
-                this.#testSelectors(payload.url, payload.contentCss, payload.titleCss),
+                this.#testSelectors(
+                    payload.url,
+                    payload.contentCss,
+                    payload.titleCss,
+                    payload.removeCss,
+                ),
             "site-selectors:save": async (payload) => {
                 await siteSelectors.setForHost(payload.hostname, {
                     contentCss: payload.contentCss,
@@ -541,6 +546,7 @@ class BackgroundWorker {
                     // fetched.
                     testUrl: await validatedTestUrl(payload.testUrl),
                 });
+                this.#evictDefaultParsers();
                 return { saved: true };
             },
             "site-selectors:list": async () => {
@@ -553,6 +559,7 @@ class BackgroundWorker {
             },
             "site-selectors:remove": async (payload) => {
                 await siteSelectors.removeForHost(payload.hostname);
+                this.#evictDefaultParsers();
                 return { removed: true };
             },
         };
@@ -701,6 +708,15 @@ class BackgroundWorker {
         return { jobId };
     }
 
+    /** Drop remembered DefaultParser instances so selector edits take effect on the next download. */
+    #evictDefaultParsers(): void {
+        for (const [storyUrl, cached] of this.#stories) {
+            if (cached.parser instanceof DefaultParser) {
+                this.#stories.delete(storyUrl);
+            }
+        }
+    }
+
     /**
      * Test a set of selectors against a page.
      *
@@ -712,6 +728,7 @@ class BackgroundWorker {
         url: string,
         contentCss: string,
         titleCss: string,
+        removeCss = "",
     ): Promise<RequestMap["site-selectors:test"]["response"]> {
         const validated = await mayFetchUrl(url);
         if (!validated) {
@@ -720,6 +737,15 @@ class BackgroundWorker {
         try {
             const result = await this.#fetch.fetchHtml(url);
             const content = querySafely(result.dom, contentCss);
+            if (content && removeCss.trim() !== "") {
+                try {
+                    for (const node of content.querySelectorAll(removeCss)) {
+                        node.remove();
+                    }
+                } catch {
+                    // Ignore an invalid remove selector, matching DefaultParser.
+                }
+            }
             const title = querySafely(result.dom, titleCss);
             const contentChars = (content?.textContent ?? "").trim().length;
             const titleText = (title?.textContent ?? "").trim();

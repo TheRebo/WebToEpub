@@ -373,7 +373,7 @@ export async function handleRequests(
     api: MessagingListenerApi,
     handlers: RequestHandlers,
 ): Promise<void> {
-    api.onMessage(async (message) => {
+    api.onMessage((message) => {
         const envelope = message as Envelope<unknown> | undefined;
         if (!envelope || typeof envelope !== "object" || !("type" in envelope)) {
             return undefined;
@@ -388,29 +388,31 @@ export async function handleRequests(
         const handler = handlers[type];
         if (!handler) return undefined;
 
-        try {
-            if (!isValidPayload(type, envelope.payload)) {
-                // The message is raised as a user-facing error so that it
-                // survives the translation into a `UserFacingError`; a plain
-                // exception would be shown as "Could not reach the site.",
-                // which would send the user looking in the wrong place.
-                throw new UserFacingErrorError(`The ${type} request was malformed.`, "UNKNOWN");
+        return (async () => {
+            try {
+                if (!isValidPayload(type, envelope.payload)) {
+                    // The message is raised as a user-facing error so that it
+                    // survives the translation into a `UserFacingError`; a plain
+                    // exception would be shown as "Could not reach the site.",
+                    // which would send the user looking in the wrong place.
+                    throw new UserFacingErrorError(`The ${type} request was malformed.`, "UNKNOWN");
+                }
+                const result = await (handler as (payload: unknown) => Promise<unknown>)(
+                    envelope.payload,
+                );
+                const response: ResponseEnvelope<unknown> = { id: envelope.id, result };
+                return response;
+            } catch (error) {
+                // The page shows a sentence; the cause is kept here, in the
+                // worker's console, where a bug report can find it.
+                console.error(`[kintsugi] The ${type} request failed:`, error);
+                const response: ResponseEnvelope<unknown> = {
+                    id: envelope.id,
+                    error: toUserFacingError(error),
+                };
+                return response;
             }
-            const result = await (handler as (payload: unknown) => Promise<unknown>)(
-                envelope.payload,
-            );
-            const response: ResponseEnvelope<unknown> = { id: envelope.id, result };
-            return response;
-        } catch (error) {
-            // The page shows a sentence; the cause is kept here, in the
-            // worker's console, where a bug report can find it.
-            console.error(`[kintsugi] The ${type} request failed:`, error);
-            const response: ResponseEnvelope<unknown> = {
-                id: envelope.id,
-                error: toUserFacingError(error),
-            };
-            return response;
-        }
+        })();
     });
 }
 

@@ -311,4 +311,32 @@ describe("cancelling a download", () => {
 
         expect(phases.filter((phase) => phase === "complete")).toHaveLength(1);
     });
+
+    it("keeps a stopping job active until cleanup completes and rejects repeat cancels", async () => {
+        const { manager, releaseImage } = harness();
+
+        const jobId = manager.start("https://example.com/story", "The Story", [
+            { sourceUrl: "https://example.com/1", title: "One" },
+        ]);
+
+        for (let attempt = 0; attempt < 500; attempt += 1) {
+            if (manager.progress(jobId)?.phase === "downloading-images") break;
+            await new Promise((resolve) => setTimeout(resolve, 1));
+        }
+
+        expect(manager.cancel(jobId)).toBe(true);
+        expect(manager.cancel(jobId)).toBe(false);
+        expect(manager.activeJob?.id).toBe(jobId);
+
+        expect(() =>
+            manager.start("https://example.com/other", "Other", [
+                { sourceUrl: "https://example.com/2", title: "Two" },
+            ]),
+        ).toThrow(/still being made/);
+
+        releaseImage();
+        await settle(manager, jobId);
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        expect(manager.activeJob).toBeUndefined();
+    });
 });

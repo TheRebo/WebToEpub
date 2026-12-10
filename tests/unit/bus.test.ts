@@ -344,6 +344,17 @@ describe("handleRequests", () => {
         expect(response.error?.message).toBe("Could not reach the site.");
         expect(response.error?.detail).toContain("the site refused");
     });
+
+    it("returns undefined synchronously for unhandled messages", async () => {
+        let rawReturn: unknown = "unset";
+        const api: MessagingListenerApi = {
+            onMessage(callback) {
+                rawReturn = callback({ type: "other:message", payload: {} }, {});
+            },
+        };
+        await handleRequests(api, {});
+        expect(rawReturn).toBeUndefined();
+    });
 });
 
 describe("sendRequest", () => {

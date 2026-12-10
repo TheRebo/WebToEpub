@@ -566,7 +566,7 @@ export class DownloadManager {
     /** The running job, if there is one. */
     get activeJob(): Job | undefined {
         for (const job of this.#jobs.values()) {
-            if (job.phase !== "complete" && job.phase !== "failed" && job.phase !== "cancelled") {
+            if (!TERMINAL_PHASES.has(job.phase) || job.stopping) {
                 return job;
             }
         }
@@ -695,7 +695,7 @@ export class DownloadManager {
     cancel(jobId: string): boolean {
         const job = this.#jobs.get(jobId);
         if (!job) return false;
-        if (job.phase === "complete" || job.phase === "failed") return false;
+        if (TERMINAL_PHASES.has(job.phase)) return false;
         job.controller.abort();
         // The job is stopping, not stopped: the work that was in flight still
         // has to unwind. The phase is reported as "cancelled" at once, because
