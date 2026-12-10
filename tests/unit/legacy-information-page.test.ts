@@ -6,11 +6,11 @@
  * `cleanInformationNode`. See ADR-0048.
  */
 import { describe, expect, it } from "vitest";
-import { blockText, LegacyParser } from "../../src/core/parsers/compat/legacy-parser";
+import { blockText, Parser } from "../../src/core/parsers/parser";
 import { packEpub } from "../../src/core/epub/packer";
 
-/** A parser written the way the migrated ones are: plain prototype methods. */
-class StubParser extends LegacyParser {
+/** A parser written with plain prototype methods. */
+class StubParser extends Parser {
     override getChapterUrls(): never[] {
         return [];
     }
@@ -51,7 +51,10 @@ describe("a migrated parser's information page", () => {
         const parser = new StubParser();
         expect(Object.hasOwn(parser, "getInformationEpubItemChildNodes")).toBe(false);
         expect(Object.hasOwn(parser, "findParentNodeOfChapterLinkToRemoveAt")).toBe(false);
-        expect(typeof parser.getInformationEpubItemChildNodes).toBe("function");
+        expect(
+            typeof (parser as { getInformationEpubItemChildNodes?: unknown })
+                .getInformationEpubItemChildNodes,
+        ).toBe("function");
     });
 
     it("gives the description, one line per block, cleaned by the parser", () => {

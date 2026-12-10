@@ -18,12 +18,9 @@
  */
 import { beforeAll, describe, expect, it } from "vitest";
 import { registerAllParsers } from "../../../src/core/parsers/register-all";
-import { legacyRegistry } from "../../../src/core/parsers/compat/legacy-factory";
+import { parserRegistry } from "../../../src/core/parsers/registry";
 import { setParserServices } from "../../../src/core/parsers/services-context";
-import {
-    HttpClient,
-    installFetchClient,
-} from "../../../src/core/parsers/compat/legacy-http-client";
+import { HttpClient, installFetchClient } from "../../../src/core/parsers/http-client";
 import { FetchClient } from "../../../src/core/net/fetch-client";
 import type { ParserServices } from "../../../src/core/parsers/parser";
 
@@ -89,7 +86,7 @@ describe("the site fixes taken from upstream", () => {
     });
 
     it("builds the Wuxiaworld.eu chapter list from the URLs on the page", async () => {
-        const parser = legacyRegistry.fetchByUrl("https://wuxiaworld.eu/novel/my-story");
+        const parser = parserRegistry.fetchByUrl("https://wuxiaworld.eu/novel/my-story");
         expect(parser).not.toBeNull();
 
         const dom = page(
@@ -114,7 +111,7 @@ describe("the site fixes taken from upstream", () => {
     });
 
     it("reads the Wuxiaworld.eu chapter text from where the site now puts it", () => {
-        const parser = legacyRegistry.fetchByUrl("https://wuxiaworld.eu/novel/my-story");
+        const parser = parserRegistry.fetchByUrl("https://wuxiaworld.eu/novel/my-story");
         const dom = page(
             `<html><body><div id="chapter-content"><p>The words.</p></div></body></html>`,
             "https://wuxiaworld.eu/chapter/my-story-1",
@@ -138,7 +135,7 @@ describe("the site fixes taken from upstream", () => {
             },
         ];
 
-        const parser = legacyRegistry.fetchByUrl("https://alicesw.com/book/42");
+        const parser = parserRegistry.fetchByUrl("https://alicesw.com/book/42");
         expect(parser).not.toBeNull();
 
         const dom = page(
@@ -162,7 +159,7 @@ describe("the site fixes taken from upstream", () => {
     });
 
     it("keeps the Alicesw books' language", () => {
-        const parser = legacyRegistry.fetchByUrl("https://alicesw.com/book/42");
+        const parser = parserRegistry.fetchByUrl("https://alicesw.com/book/42");
         expect(parser).not.toBeNull();
         expect((parser as unknown as { extractLanguage(): string }).extractLanguage()).toBe(
             "zh-CN",
@@ -171,7 +168,7 @@ describe("the site fixes taken from upstream", () => {
 
     it("refuses to read Wattpad, which asked not to be scraped", () => {
         for (const host of ["wattpad.com", "wattpad.com.vn"]) {
-            const parser = legacyRegistry.fetchByUrl(`https://${host}/`);
+            const parser = parserRegistry.fetchByUrl(`https://${host}/`);
             expect(parser).not.toBeNull();
 
             const message = (parser as unknown as { disabled(): unknown }).disabled();
@@ -188,7 +185,7 @@ describe("the site fixes taken from upstream", () => {
         // Pawchive is chosen by a rule that reads the page, so it needs the
         // document as well as the address.
         const dom = page("<html><body></body></html>", "https://pawchive.pw/post/7");
-        const parser = legacyRegistry.fetch("https://pawchive.pw/post/7", dom);
+        const parser = parserRegistry.fetch("https://pawchive.pw/post/7", dom);
         expect(parser).not.toBeNull();
 
         const built = (

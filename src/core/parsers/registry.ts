@@ -14,14 +14,17 @@
  *
  * See ADR-0002.
  */
-import type { Parser } from "./parser";
-import type { ParserServices } from "./parser";
+import type { Chapter, Parser, ParserServices } from "./parser";
+import { HttpClient } from "./http-client";
 import { getParserServices } from "./services-context";
 
 export { setParserServices } from "./services-context";
 
 /** A parser constructor. */
 export type ParserConstructor = (services: ParserServices) => Parser;
+
+/** A parser registration thunk (optionally ignoring services or URL). */
+export type RegisteredParserConstructor = (servicesOrUrl?: ParserServices) => Parser;
 
 /** A rule that tests a URL alone. */
 export interface UrlRule {
@@ -231,3 +234,131 @@ export function extractHostName(url: string): string {
         return match?.[1]?.toLowerCase() ?? "";
     }
 }
+
+/** The global parser registry populated by site parsers on module load. */
+export const parserRegistry = new ParserRegistry();
+
+/** Translate a registration thunk into a {@link ParserConstructor}. */
+function toRegistryConstructor(constructor: RegisteredParserConstructor): ParserConstructor {
+    return (services) => constructor(services);
+}
+
+/**
+ * The factory facade site parsers register against.
+ */
+export class ParserFactory {
+    /** The registry that registrations go to. */
+    registry: ParserRegistry;
+
+    constructor(registry: ParserRegistry = parserRegistry) {
+        this.registry = registry;
+    }
+
+    /** Register a parser for a host name. */
+    register(hostName: string, constructor: RegisteredParserConstructor): void {
+        this.registry.register(hostName, toRegistryConstructor(constructor));
+    }
+
+    /** Register a parser for a site that is known to be dead. */
+    registerDeadSite(hostName: string, constructor: RegisteredParserConstructor): void {
+        this.registry.registerDeadSite(hostName, toRegistryConstructor(constructor));
+    }
+
+    /** Replace an existing registration. */
+    reregister(hostName: string, constructor: RegisteredParserConstructor): void {
+        this.registry.reregister(hostName, toRegistryConstructor(constructor));
+    }
+
+    /** Register a URL rule. */
+    registerUrlRule(
+        test: (url: string) => boolean,
+        constructor: RegisteredParserConstructor,
+        name?: string,
+    ): void {
+        this.registry.registerUrlRule(test, toRegistryConstructor(constructor), name);
+    }
+
+    /** Register a confidence rule. */
+    registerRule(
+        test: (url: string, dom: Document) => number,
+        constructor: RegisteredParserConstructor,
+        name?: string,
+    ): void {
+        this.registry.registerRule(test, toRegistryConstructor(constructor), name);
+    }
+
+    /** Register a parser the user can select by hand. */
+    registerManualSelect(name: string, constructor: RegisteredParserConstructor): void {
+        this.registry.registerManualSelect(name, toRegistryConstructor(constructor));
+    }
+
+    /** The parser for a URL, without looking at the DOM. */
+    fetchByUrl(url: string): Parser | null {
+        return this.registry.fetchByUrl(url);
+    }
+
+    /** The parser for a URL and a DOM, falling back to the default parser. */
+    fetch(url: string, dom: Document): Parser | null {
+        return this.registry.fetch(url, dom);
+    }
+
+    /** The parser the user selected by name. */
+    manuallySelectParser(name: string): Parser | null {
+        return this.registry.manuallySelectParser(name);
+    }
+
+    /** The parsers the user can select by hand. */
+    get manualSelection(): readonly ManualParser[] {
+        return this.registry.manualParsers;
+    }
+
+    /**
+     * Give every chapter the parser that will fetch it.
+     *
+     * When chapters live on another host than the table of contents, each host
+     * gets its own parser with the user preferences and state copied over.
+     */
+    async addParsersToPages(initialParser: Parser, webPages: Chapter[]): Promise<void> {
+        const pagesByHost = new Map<string, Chapter[]>();
+        const initialUrl = initialParser.state.chapterListUrl ?? "";
+        const initialHostName = hostNameForParserSelection(initialUrl);
+
+        for (const page of webPages) {
+            const key = hostNameForParserSelection(page.sourceUrl);
+            if (key === initialHostName) {
+                page.parser = initialParser;
+                continue;
+            }
+            const pages = pagesByHost.get(key);
+            if (pages === undefined) {
+                pagesByHost.set(key, [page]);
+            } else {
+                pages.push(page);
+            }
+        }
+
+        for (const pages of pagesByHost.values()) {
+            await this.assignParserToPages(pages, initialParser);
+        }
+    }
+
+    /** Give a group of chapters the parser that will fetch them. */
+    async assignParserToPages(webPages: Chapter[], initialParser: Parser): Promise<void> {
+        const url = webPages[0]?.sourceUrl ?? "";
+        if (url === "") return;
+        let parser = this.fetchByUrl(url);
+        if (parser === null) {
+            const responseXML = (await HttpClient.wrapFetch(url)).responseXML;
+            parser = this.fetch(url, responseXML);
+        }
+
+        const chosen = parser ?? initialParser;
+        chosen.copyState(initialParser);
+        for (const page of webPages) {
+            page.parser = chosen;
+        }
+    }
+}
+
+/** The global parser factory instance. */
+export const parserFactory = new ParserFactory();

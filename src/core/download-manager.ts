@@ -1319,7 +1319,7 @@ export class DownloadManager {
         // The parser carries the abort signal, so that a cancelled run stops
         // the request rather than waiting for it.
         parser.signal = signal;
-        return parser.fetchChapter(url);
+        return (await parser.fetchChapter(url)) ?? null;
     }
 
     /**

@@ -16,10 +16,10 @@ class StubParser extends Parser {
     constructor(services: ParserServices) {
         super(services);
     }
-    getChapterUrls(): never[] {
+    override getChapterUrls(): never[] {
         return [];
     }
-    findContent(): null {
+    override findContent(): null {
         return null;
     }
 }

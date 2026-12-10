@@ -6,11 +6,11 @@ import { Parser, type ParserServices } from "../../src/core/parsers/parser";
  * chapter split across several pages comes back whole.
  */
 class PagedParser extends Parser {
-    getChapterUrls(): never[] {
+    override getChapterUrls(): never[] {
         return [];
     }
 
-    findContent(dom: Document): Element | null {
+    override findContent(dom: Document): Element | null {
         return dom.querySelector("#content");
     }
 }
@@ -78,11 +78,11 @@ describe("the parser's table-of-contents helpers", () => {
 describe("the parser's cover image", () => {
     /** A parser that finds the content in `<div id="content">`. */
     class CoverParser extends Parser {
-        getChapterUrls(): never[] {
+        override getChapterUrls(): never[] {
             return [];
         }
 
-        findContent(dom: Document): Element | null {
+        override findContent(dom: Document): Element | null {
             return dom.querySelector("#content");
         }
     }

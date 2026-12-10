@@ -14,13 +14,10 @@ import { FetchClient } from "./net/fetch-client";
 import { CookieBridge } from "./net/cookie-bridge";
 import { createCookieApi } from "./net/browser-cookie-api";
 import { installOriginStripRule, installPrivateNetworkRules } from "./net/dnr-rules";
-import { legacyRegistry } from "./parsers/compat/legacy-factory";
-import { installFetchClient } from "./parsers/compat/legacy-http-client";
+import { parserRegistry } from "./parsers/registry";
+import { installFetchClient } from "./parsers/http-client";
 import { setParserServices } from "./parsers/services-context";
-import {
-    defaultLegacyUserPreferences,
-    toLegacyUserPreferences,
-} from "./parsers/compat/legacy-preferences";
+import { defaultParserPreferences, toParserPreferences } from "./parsers/preferences";
 import { buildParserUtilities } from "./util/parser-utilities";
 import { handleRequests, type RequestHandlers, type RequestMap } from "./message/bus";
 import { localStorageAdapter, onMessage, onStorageChanged, getNamespace } from "./browser-api";
@@ -41,12 +38,10 @@ import { listHostAccess } from "./host-access";
 import { isPrivateHost } from "./util/sanitize";
 import { DefaultParser } from "./parsers/default-parser";
 import { registerAllParsers } from "./parsers/register-all";
-import type { Parser, ParserServices } from "./parsers/parser";
-import { listChapterUrls } from "./parsers/parser";
+import type { Parser } from "./parsers/parser";
+import { listChapterUrls, type Chapter, type ParserServices } from "./parsers/parser";
 import { removeChapterNumber } from "./util/chapter-title";
 import { readLivePageDom } from "./live-page";
-import { LegacyParser, type LegacyChapter } from "./parsers/compat/legacy-parser";
-import { syncLegacyControls } from "./parsers/compat/legacy-controls";
 
 /** The worker. */
 /** How many listed stories the worker keeps for their downloads. */
@@ -59,7 +54,7 @@ class BackgroundWorker {
      * The migrated parsers register themselves with the legacy factory, which
      * writes into this registry.
      */
-    #registry = legacyRegistry;
+    #registry = parserRegistry;
     #cookies: CookieBridge | undefined;
     #fetch: FetchClient;
     #downloads: DownloadManager;
@@ -90,7 +85,7 @@ class BackgroundWorker {
      * The preferences are a snapshot: a parser is built for one run, and
      * that run uses the settings the user had when they started it.
      */
-    #preferences = defaultLegacyUserPreferences();
+    #preferences = defaultParserPreferences();
     /** The page and parser each recent chapter list came from, by story URL. */
     #stories = new Map<string, { dom: Document; parser: Parser }>();
 
@@ -169,7 +164,7 @@ class BackgroundWorker {
             storyFor: (url) => this.#stories.get(url),
             parserForHost: (url, storyParser) => {
                 const parser = this.#registry.fetchByUrl(url);
-                if (parser instanceof LegacyParser && storyParser instanceof LegacyParser) {
+                if (parser && storyParser) {
                     parser.copyState(storyParser);
                 }
                 return parser;
@@ -304,15 +299,12 @@ class BackgroundWorker {
     async #refreshPreferences(): Promise<void> {
         try {
             const settings = await this.#settings.get();
-            this.#preferences = toLegacyUserPreferences(settings);
-            syncLegacyControls(globalThis.document, {
-                removeChapterNumbers: settings.story.removeChapterNumbers,
-            });
+            this.#preferences = toParserPreferences(settings);
             setDiagnosticsEnabled(settings.advanced.diagnostics);
         } catch {
             // A failure to read the settings must not stop the worker: the
             // defaults are safe, and the download can still run.
-            this.#preferences = defaultLegacyUserPreferences();
+            this.#preferences = defaultParserPreferences();
         }
     }
 
@@ -585,11 +577,7 @@ class BackgroundWorker {
 
             // One parser that throws on a page it did not expect must not
             // turn the whole analysis into "unsupported".
-            const title = safely(() => {
-                if (parser instanceof LegacyParser) return parser.extractTitle(dom);
-                const found = parser.extractTitleImpl(dom);
-                return typeof found === "string" ? found : (found?.textContent ?? "");
-            });
+            const title = safely(() => parser.extractTitle(dom));
 
             return {
                 supported: true,
@@ -624,18 +612,12 @@ class BackgroundWorker {
             }
             const disabled = disabledMessage(parser);
             if (disabled) return { chapters: [], error: disabledSiteError(disabled) };
-            syncLegacyControls(globalThis.document, { storyUrl: url });
             await loadMetadata(parser, dom);
 
-            // The original pipeline told the parser which page the list came
-            // from before asking for it, and nine parsers read that back.
-            const legacy = parser instanceof LegacyParser ? parser : undefined;
-            if (legacy) {
-                legacy.state.chapterListUrl = url;
-                legacy.state.firstPageDom = dom;
-            }
+            parser.state.chapterListUrl = url;
+            parser.state.firstPageDom = dom;
             const chapters = await listChapterUrls(parser, dom);
-            legacy?.setPagesToFetch(chapters as LegacyChapter[]);
+            parser.setPagesToFetch(chapters as Chapter[]);
             this.#rememberStory(url, dom, parser);
             diagnosticUrl("Found chapters with", url, parser.constructor.name, chapters.length);
 
@@ -809,7 +791,6 @@ class BackgroundWorker {
  * `null`. The original refused such a site, and so does the worker.
  */
 function disabledMessage(parser: Parser): string | null {
-    if (!(parser instanceof LegacyParser)) return null;
     const message = safely(() => parser.disabled() as unknown);
     if (typeof message === "function") return String((message as () => unknown)());
     return typeof message === "string" && message ? message : null;
@@ -825,7 +806,6 @@ function disabledSiteError(message: string): UserFacingError {
  * from an API, an author from another page). A failure keeps what the page has.
  */
 async function loadMetadata(parser: Parser, dom: Document): Promise<void> {
-    if (!(parser instanceof LegacyParser)) return;
     try {
         await parser.loadEpubMetaInfo(dom);
     } catch (error) {

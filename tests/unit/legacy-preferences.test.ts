@@ -9,12 +9,8 @@
  * These tests pin the bridge down.
  */
 import { describe, expect, it } from "vitest";
-import {
-    defaultLegacyUserPreferences,
-    toLegacyUserPreferences,
-} from "../../src/core/parsers/compat/legacy-preferences";
-import { LegacyParser } from "../../src/core/parsers/compat/legacy-parser";
-import type { ParserServices } from "../../src/core/parsers/parser";
+import { defaultParserPreferences, toParserPreferences } from "../../src/core/parsers/preferences";
+import { Parser, type ParserServices } from "../../src/core/parsers/parser";
 import { DEFAULT_SETTINGS, type Settings } from "../../src/core/storage/settings-store";
 
 /** The settings, with one group changed. */
@@ -31,7 +27,7 @@ function settingsWith(overrides: Record<string, Record<string, unknown>>): Setti
 
 describe("the legacy preferences", () => {
     it("carry the story settings", () => {
-        const preferences = toLegacyUserPreferences(
+        const preferences = toParserPreferences(
             settingsWith({ story: { removeAuthorNotes: true, removeChapterNumbers: true } }),
         );
         expect(preferences.removeAuthorNotes.value).toBe(true);
@@ -39,7 +35,7 @@ describe("the legacy preferences", () => {
     });
 
     it("carry the behaviour settings", () => {
-        const preferences = toLegacyUserPreferences(
+        const preferences = toParserPreferences(
             settingsWith({ behaviour: { skipFailedChapters: true, delayPerChapter: 1500 } }),
         );
         expect(preferences.skipChaptersThatFailFetch.value).toBe(true);
@@ -47,7 +43,7 @@ describe("the legacy preferences", () => {
     });
 
     it("carry the image settings", () => {
-        const preferences = toLegacyUserPreferences(
+        const preferences = toParserPreferences(
             settingsWith({
                 images: {
                     skipImages: true,
@@ -64,7 +60,7 @@ describe("the legacy preferences", () => {
     });
 
     it("carry the EPUB settings", () => {
-        const preferences = toLegacyUserPreferences(
+        const preferences = toParserPreferences(
             settingsWith({
                 epub: { addInfoPage: true, removeNextPrevLinks: false, includeSourceUrl: true },
             }),
@@ -80,14 +76,14 @@ describe("the legacy preferences", () => {
         // the parser's delay with mine", which is a different thing entirely,
         // and honouring it would let the extension hammer a site that asked
         // to be left alone.
-        const preferences = toLegacyUserPreferences(
+        const preferences = toParserPreferences(
             settingsWith({ behaviour: { minimumDelay: 5000 } }),
         );
         expect(preferences.overrideMinimumDelay.value).toBe(false);
     });
 
     it("fall back to the defaults when the settings cannot be read", () => {
-        const preferences = defaultLegacyUserPreferences();
+        const preferences = defaultParserPreferences();
         // The same defaults the settings store has, so a download behaves
         // the same whether or not the settings could be read.
         expect(preferences.removeAuthorNotes.value).toBe(DEFAULT_SETTINGS.story.removeAuthorNotes);
@@ -101,13 +97,13 @@ describe("the legacy preferences", () => {
     });
 
     it("removes the untranslated text by default, as the original extension did", () => {
-        expect(defaultLegacyUserPreferences().removeOriginal.value).toBe(true);
-        expect(toLegacyUserPreferences(DEFAULT_SETTINGS).removeOriginal.value).toBe(true);
+        expect(defaultParserPreferences().removeOriginal.value).toBe(true);
+        expect(toParserPreferences(DEFAULT_SETTINGS).removeOriginal.value).toBe(true);
     });
 });
 
-/** A parser that does nothing, but is a legacy one. */
-class StubLegacyParser extends LegacyParser {
+/** A parser that does nothing, for preference tests. */
+class StubLegacyParser extends Parser {
     override getChapterUrls(): never[] {
         return [];
     }
@@ -118,7 +114,7 @@ class StubLegacyParser extends LegacyParser {
 
 describe("a migrated parser", () => {
     it("is given the preferences from the services", () => {
-        const preferences = toLegacyUserPreferences(
+        const preferences = toParserPreferences(
             settingsWith({ story: { removeAuthorNotes: true } }),
         );
         const services = {

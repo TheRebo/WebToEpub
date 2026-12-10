@@ -3,7 +3,7 @@
  */
 import { describe, expect, it, vi } from "vitest";
 import { FetchClient } from "../../src/core/net/fetch-client";
-import { HttpClient, installFetchClient } from "../../src/core/parsers/compat/legacy-http-client";
+import { HttpClient, installFetchClient } from "../../src/core/parsers/http-client";
 
 /** "中文" in GBK. */
 const GBK = new Uint8Array([0xd6, 0xd0, 0xce, 0xc4]);

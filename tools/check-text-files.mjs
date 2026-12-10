@@ -45,11 +45,7 @@ const TEXT_EXTENSIONS = new Set([
  * @returns {boolean} True when the path is a text file to check.
  */
 function isCheckable(path) {
-    if (!TEXT_EXTENSIONS.has(extname(path))) return false;
-    // The legacy parsers are a copy of the original project and are not
-    // touched by this rewrite.
-    if (path.includes("src/core/parsers/legacy/")) return false;
-    return true;
+    return TEXT_EXTENSIONS.has(extname(path));
 }
 
 /**

@@ -114,13 +114,12 @@ jobs:
 
             const parserSiteNames = []; // { name, filename }
             try {
-              // The parsers live under `src/core/parsers/legacy/sites/` in the
-              // rewrite; the original tree kept them in `plugin/js/parsers/`.
-              const parserDir = path.join(process.env.GITHUB_WORKSPACE, 'src', 'core', 'parsers', 'legacy', 'sites');
+              // The parsers live under `src/core/parsers/sites/`.
+              const parserDir = path.join(process.env.GITHUB_WORKSPACE, 'src', 'core', 'parsers', 'sites');
               const files = fs.readdirSync(parserDir);
               for (const f of files) {
-                if (!f.endsWith('Parser.js')) continue;
-                const siteName = f.replace(/Parser\.js$/i, '').toLowerCase();
+                if (!f.endsWith('Parser.ts')) continue;
+                const siteName = f.replace(/Parser\.ts$/i, '').toLowerCase();
                 if (siteName.length < 4) continue;
                 if (IGNORE_PARSERS.has(siteName)) continue;
                 parserSiteNames.push({ name: siteName, filename: f });
@@ -199,11 +198,11 @@ jobs:
              * e.g. "flamebreezetsl.com" → "flamebreezetsl" → matches "FlamebreezetslParser.js"
              */
             function domainMatchesParserFile(domain, filename) {
-              if (!filename.endsWith('Parser.js')) return false;
+              if (!filename.endsWith('Parser.ts')) return false;
               // Ignore core files
-              if (filename === 'Parser.js' || filename === 'DefaultParser.js' || filename === 'WordpressBaseParser.js') return false;
+              if (filename === 'Parser.ts' || filename === 'DefaultParser.ts' || filename === 'WordpressBaseParser.ts') return false;
 
-              const parserName = filename.replace(/Parser\.js$/i, '').toLowerCase();
+              const parserName = filename.replace(/Parser\.ts$/i, '').toLowerCase();
               if (parserName.length < 3) return false;
 
               // Strip TLD and non-alphanumeric from domain to get comparable name

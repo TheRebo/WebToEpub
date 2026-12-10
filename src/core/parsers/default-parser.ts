@@ -77,7 +77,7 @@ export class DefaultParser extends Parser {
      * Tries the known selectors first, then falls back to the largest list
      * of links on the page.
      */
-    async getChapterUrls(dom: Document): Promise<ChapterLink[]> {
+    override async getChapterUrls(dom: Document): Promise<ChapterLink[]> {
         for (const selector of TOC_SELECTORS) {
             const container = dom.querySelector(selector);
             if (!container) continue;
@@ -106,7 +106,7 @@ export class DefaultParser extends Parser {
     }
 
     /** Find the chapter's body. */
-    findContent(dom: Document): Element | null {
+    override findContent(dom: Document): Element | null {
         const saved = this.#savedSelectors(dom);
         if (saved) {
             const element = querySafely(dom, saved.contentCss);
@@ -155,6 +155,42 @@ export class DefaultParser extends Parser {
         if (content) return content;
 
         return dom.title?.trim() ?? null;
+    }
+
+    /** The story's author, inferred from standard page markup. */
+    override extractAuthor(dom: Document): string | null {
+        const element = dom.querySelector('[rel="author"], .author, [itemprop="author"]');
+        return element?.textContent?.trim() ?? null;
+    }
+
+    /** The language, as an ISO 639 code from `<html lang>`. */
+    override extractLanguage(dom: Document): string | null {
+        const element = dom.querySelector("html[lang]");
+        return element?.getAttribute("lang") ?? null;
+    }
+
+    /** The subject or genre. */
+    override extractSubject(dom: Document): string | null {
+        const element = dom.querySelector('[property="genre"], .genre, .tags a');
+        return element?.textContent?.trim() ?? null;
+    }
+
+    /** The description. */
+    override extractDescription(dom: Document): string | null {
+        const element = dom.querySelector('[property="description"], meta[name="description"]');
+        return element?.getAttribute("content") ?? element?.textContent?.trim() ?? null;
+    }
+
+    /** The publisher. */
+    override extractPublisher(dom: Document): string | null {
+        const element = dom.querySelector('[property="publisher"], .publisher');
+        return element?.textContent?.trim() ?? null;
+    }
+
+    /** The publication date. */
+    override extractDatePublished(dom: Document): string | null {
+        const element = dom.querySelector('[property="published"], time[datetime]');
+        return element?.getAttribute("datetime") ?? element?.textContent?.trim() ?? null;
     }
 
     /** Remove the elements the user does not want. */

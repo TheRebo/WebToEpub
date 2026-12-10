@@ -1,0 +1,115 @@
+import { Parser, NULL_TOC_PROGRESS, type TocProgress } from "../parser";
+import { util } from "../util";
+import { HttpClient } from "../http-client";
+import { parserFactory } from "../registry";
+
+parserFactory.register("m.88xiaoshuo.net", () => new _88xiaoshuoParser());
+parserFactory.register("88xiaoshuo.net", () => new _88xiaoshuoParser());
+parserFactory.register("m.ilwxs.com", () => new _88xiaoshuoParser());
+parserFactory.register("ilwxs.com", () => new _88xiaoshuoParser());
+parserFactory.register("m.ttshu8.com", () => new _88xiaoshuoParser());
+parserFactory.register("ttshu8.com", () => new _88xiaoshuoParser());
+parserFactory.register("m.xpaoshuba.com", () => new _88xiaoshuoParser());
+parserFactory.register("xpaoshuba.com", () => new _88xiaoshuoParser());
+parserFactory.register("m.shuhaige.net", () => new _88xiaoshuoParser());
+parserFactory.register("shuhaige.net", () => new _88xiaoshuoParser());
+parserFactory.register("m.qbxsw.com", () => new _88xiaoshuoParser());
+parserFactory.register("qbxsw.com", () => new _88xiaoshuoParser());
+parserFactory.register("m.38xs.com", () => new _88xiaoshuoParser());
+
+export class _88xiaoshuoParser extends Parser {
+    constructor() {
+        super();
+    }
+
+    override async getChapterUrls(dom: Document, chapterUrlsUI: TocProgress = NULL_TOC_PROGRESS) {
+        let changedomurl = dom.baseURI;
+        if (changedomurl.includes("https://www.")) {
+            changedomurl = changedomurl.replace("https://www.", "https://m.");
+        }
+        if (changedomurl !== dom.baseURI) {
+            dom = (await HttpClient.fetchHtml(changedomurl)).responseXML;
+        }
+        return this.getChapterUrlsFromMultipleTocPages(
+            dom,
+            this.extractPartialChapterList,
+            this.getUrlsOfTocPages,
+            chapterUrlsUI,
+        );
+    }
+
+    getUrlsOfTocPages(dom: Document) {
+        const lastPagespan = [...dom.querySelectorAll<HTMLAnchorElement>(".caption > span > a")];
+        let lastPage: HTMLAnchorElement | null = null;
+        for (const node of lastPagespan) {
+            if (node.innerText === "尾页" || node.innerText === "Last page") {
+                lastPage = node;
+            }
+        }
+        const urls = [];
+        if (lastPage) {
+            const lastPageNumber = parseInt(
+                lastPage.href
+                    .substring(lastPage.href.search(/_[0-9]+\/?$/))
+                    .replace("_", "")
+                    .replace("/", ""),
+            );
+            const baseUrl = lastPage.baseURI.replace(/_[0-9]+\/$/, "").replace(/\/$/, "");
+            for (let i = 2; i <= lastPageNumber; i++) {
+                urls.push(`${baseUrl}_${i}`);
+            }
+        }
+        return urls;
+    }
+
+    extractPartialChapterList(dom: Document) {
+        const chapterList = dom.querySelector(".read");
+        if (chapterList === null) return [];
+        return [...chapterList.querySelectorAll("a")].map((a) => util.hyperLinkToChapter(a));
+    }
+
+    override findContent(dom: Document) {
+        return dom.querySelector("div.content");
+    }
+
+    override extractTitleImpl(dom: Document) {
+        return dom.querySelector(".name");
+    }
+
+    override extractAuthor(dom: Document) {
+        const element = dom.querySelector('#maininfo a[href*="author"], .author a');
+        return element === null ? "" : element.textContent;
+    }
+
+    override findChapterTitle(dom: Document) {
+        const element = dom.querySelector(".headline");
+        return element === null ? null : element.textContent;
+    }
+
+    override async fetchChapter(url: string) {
+        return this.walkPagesOfChapter(url, this.moreChapterTextUrl);
+    }
+
+    moreChapterTextUrl(dom: Document) {
+        const isNextPageOfChapter = (link: HTMLAnchorElement) =>
+            link.href.includes("_") && link.textContent === "下一页";
+        const nextUrl = [...dom.querySelectorAll<HTMLAnchorElement>(".pager a")]
+            .filter(isNextPageOfChapter)
+            .map((a) => a.href)
+            .pop();
+        return nextUrl ?? null;
+    }
+
+    override findCoverImageUrl(dom: Document) {
+        return dom.querySelector<HTMLImageElement>(".box_con img, .detail > img")?.src ?? null;
+    }
+
+    getInformationEpubItemChildNodes(dom: Document) {
+        return [...dom.querySelectorAll("#maininfo, .detail")];
+    }
+
+    override extractDescription(dom: Document) {
+        const element = dom.querySelector("#intro");
+        return element === null ? null : element.textContent;
+    }
+}

@@ -22,9 +22,9 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { registerAllParsers } from "../../../src/core/parsers/register-all";
-import { legacyRegistry } from "../../../src/core/parsers/compat/legacy-factory";
+import { parserRegistry } from "../../../src/core/parsers/registry";
 import { setParserServices } from "../../../src/core/parsers/services-context";
-import { LegacyParser } from "../../../src/core/parsers/compat/legacy-parser";
+import { Parser } from "../../../src/core/parsers/parser";
 import {
     listChapterUrls,
     type ParserServices,
@@ -64,38 +64,27 @@ function isTocProgressFailure(error: unknown): boolean {
     return /showTocProgress|chapterUrlsUI/i.test(message);
 }
 
-describe("the migrated parsers", () => {
+describe("the site parsers", () => {
     beforeAll(async () => {
         setParserServices(services);
         await registerAllParsers();
     });
 
-    it("loads every parser file there is", () => {
-        // A file on disk that the generated module does not import is a
+    it("loads every site parser module", () => {
+        // A file on disk that site-parsers.ts does not import is a
         // site that silently stopped working.
-        const sites = join(__dirname, "../../../src/core/parsers/legacy/sites");
-        const files = readdirSync(sites).filter((name) => name.endsWith(".js"));
-        const imports = readFileSync(
-            join(__dirname, "../../../src/core/parsers/legacy-parsers.ts"),
-            "utf8",
-        );
-        const missing = files.filter((name) => !imports.includes(`/sites/${name}"`));
-        expect(missing).toEqual([]);
-    });
-
-    it("loads every new site parser written since the migration", () => {
         const sites = join(__dirname, "../../../src/core/parsers/sites");
-        const files = readdirSync(sites).filter((name) => name.endsWith(".js"));
+        const files = readdirSync(sites).filter((name) => name.endsWith(".ts"));
         const imports = readFileSync(
             join(__dirname, "../../../src/core/parsers/site-parsers.ts"),
             "utf8",
         );
-        const missing = files.filter((name) => !imports.includes(`./sites/${name}"`));
+        const missing = files.filter((name) => !imports.includes(`./sites/${name.slice(0, -3)}"`));
         expect(missing).toEqual([]);
     });
 
     it("registers every host in lower case, as lookups expect", () => {
-        const upper = legacyRegistry.registeredHosts.filter((host) => host !== host.toLowerCase());
+        const upper = parserRegistry.registeredHosts.filter((host) => host !== host.toLowerCase());
         expect(upper).toEqual([]);
     });
 
@@ -105,17 +94,17 @@ describe("the migrated parsers", () => {
         // against a migration that silently drops registrations: several
         // parsers cover more than one host name, so the number of hosts is
         // larger than the number of parser files.
-        expect(legacyRegistry.size).toBeGreaterThan(400);
-        expect(new Set(legacyRegistry.registeredHosts).size).toBe(legacyRegistry.size);
+        expect(parserRegistry.size).toBeGreaterThan(400);
+        expect(new Set(parserRegistry.registeredHosts).size).toBe(parserRegistry.size);
     });
 
     it("gives every registered host a parser that implements the contract", () => {
-        const hosts = legacyRegistry.registeredHosts;
+        const hosts = parserRegistry.registeredHosts;
         expect(hosts.length).toBeGreaterThan(400);
 
         const failures: string[] = [];
         for (const host of hosts) {
-            const parser = legacyRegistry.fetchByUrl(`https://${host}/`);
+            const parser = parserRegistry.fetchByUrl(`https://${host}/`);
             if (parser === null) {
                 failures.push(`${host}: no parser`);
                 continue;
@@ -140,8 +129,8 @@ describe("the migrated parsers", () => {
         // loses the reporter, and a parser that crashes on that path is
         // broken in the same way.
         const failures: string[] = [];
-        for (const host of legacyRegistry.registeredHosts) {
-            const parser = legacyRegistry.fetchByUrl(`https://${host}/`);
+        for (const host of parserRegistry.registeredHosts) {
+            const parser = parserRegistry.fetchByUrl(`https://${host}/`);
             if (parser === null) continue;
 
             const calls: Array<[string, () => Promise<unknown> | unknown]> = [
@@ -175,8 +164,8 @@ describe("the migrated parsers", () => {
         // `listChapterUrls` is the runtime's entry point, so a parser reached
         // through it must never see `undefined`.
         const failures: string[] = [];
-        for (const host of legacyRegistry.registeredHosts) {
-            const parser = legacyRegistry.fetchByUrl(`https://${host}/`);
+        for (const host of parserRegistry.registeredHosts) {
+            const parser = parserRegistry.fetchByUrl(`https://${host}/`);
             if (parser === null) continue;
 
             let sawReporter = false;
@@ -202,8 +191,8 @@ describe("the migrated parsers", () => {
 
     it("keeps every parser's rate limit at a sane value", () => {
         const failures: string[] = [];
-        for (const host of legacyRegistry.registeredHosts) {
-            const parser = legacyRegistry.fetchByUrl(`https://${host}/`);
+        for (const host of parserRegistry.registeredHosts) {
+            const parser = parserRegistry.fetchByUrl(`https://${host}/`);
             if (!parser) continue;
             const limit = parser.getRateLimit();
             if (!Number.isFinite(limit) || limit < 0) {
@@ -217,16 +206,16 @@ describe("the migrated parsers", () => {
         // The baseline's `maxSimultanousFetchSize` was a constant that
         // everybody ignored. Concurrent fetching gets users rate-limited, so
         // the contract says one.
-        for (const host of legacyRegistry.registeredHosts) {
-            const parser = legacyRegistry.fetchByUrl(`https://${host}/`);
+        for (const host of parserRegistry.registeredHosts) {
+            const parser = parserRegistry.fetchByUrl(`https://${host}/`);
             expect(parser?.maxSimultanousFetchSize).toBe(1);
         }
     });
 
-    it("exposes the statics the baseline's parsers call", () => {
-        expect(typeof LegacyParser.makeEmptyDocForContent).toBe("function");
-        expect(typeof LegacyParser.findConstructedContent).toBe("function");
-        expect(typeof LegacyParser.addTextToChapterContent).toBe("function");
-        expect(LegacyParser.WEB_TO_EPUB_CLASS_NAME).toBe("webToEpubContent");
+    it("exposes the statics the parsers call", () => {
+        expect(typeof Parser.makeEmptyDocForContent).toBe("function");
+        expect(typeof Parser.findConstructedContent).toBe("function");
+        expect(typeof Parser.addTextToChapterContent).toBe("function");
+        expect(Parser.WEB_TO_EPUB_CLASS_NAME).toBe("webToEpubContent");
     });
 });

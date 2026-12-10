@@ -10,8 +10,8 @@
  * These tests pin the agreement down.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { DefaultParserSiteSettings } from "../../src/core/parsers/compat/legacy-default-parser";
-import { util } from "../../src/core/parsers/compat/legacy-util";
+import { DefaultParserSiteSettings } from "../../src/core/parsers/default-parser-settings";
+import { util } from "../../src/core/parsers/util";
 import { setNamespace } from "../../src/core/browser-api";
 import { normaliseHostName } from "../../src/core/storage/site-selectors-store";
 

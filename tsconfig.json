@@ -23,14 +23,9 @@
     "noEmit": true,
 
     /*
-     * The migrated site parsers are plain JavaScript.
-     *
-     * They are the baseline's code, unchanged; the compat layer describes the
-     * contract they implement. `allowJs` lets TypeScript resolve them so the
-     * rest of the project can import them, and `checkJs` stays off so their
-     * untyped internals are not reported.
+     * Every parser and core module in `src/` is native strict TypeScript.
      */
-    "allowJs": true,
+    "allowJs": false,
     "checkJs": false,
 
     "baseUrl": ".",
@@ -49,5 +44,5 @@
     "*.config.ts",
     "*.config.mjs"
   ],
-  "exclude": ["node_modules", "dist", "legacy"]
+  "exclude": ["node_modules", "dist"]
 }

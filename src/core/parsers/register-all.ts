@@ -11,17 +11,14 @@
  *
  * See ADR-0002.
  */
-import "./legacy-parsers.js";
-// Loaded after the migrated parsers, so a new parser for a host they cover
-// fails loudly as a duplicate rather than silently taking it over.
 import "./site-parsers";
 import type { ParserRegistry } from "./registry";
-import { legacyRegistry } from "./compat/legacy-factory";
+import { parserRegistry } from "./registry";
 
 /**
  * Make sure every parser has registered itself.
  *
- * The parsers register with the legacy factory's registry as their modules
+ * The parsers register with the factory's registry as their modules
  * are evaluated, which the import above does. The function stays
  * asynchronous so a caller can wait for registration the same way whether
  * the parsers are bundled or, one day, loaded lazily.
@@ -29,5 +26,5 @@ import { legacyRegistry } from "./compat/legacy-factory";
  * @returns The registry the parsers registered with.
  */
 export async function registerAllParsers(): Promise<ParserRegistry> {
-    return legacyRegistry;
+    return parserRegistry;
 }

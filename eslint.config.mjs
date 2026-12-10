@@ -23,7 +23,6 @@ export default defineConfig([
             "coverage/**",
             "test-results/**",
             "playwright-report/**",
-            "src/core/parsers/legacy/**",
         ],
     },
     js.configs.recommended,

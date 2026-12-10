@@ -13,16 +13,16 @@ novels and episodic stories and packs them into EPUB files. The original
 WebToEpub tree is preserved on the `legacy` branch. The rewrite lives in `src/`
 and is written in TypeScript. Chromium is not a supported target.
 
-| Where                          | What                                                                                   |
-| ------------------------------ | -------------------------------------------------------------------------------------- |
-| `src/core/background.ts`       | The background event page: message handlers, the parser registry, downloads            |
-| `src/core/download-manager.ts` | A download job: fetch chapters and images, build the book, save it                     |
-| `src/core/net/`                | The fetch layer (`fetch-client.ts`), URL policy, cookie bridge, network rules          |
-| `src/core/epub/`               | The EPUB writer and packer                                                             |
-| `src/core/parsers/`            | The parser contract, the registry, and the parsers themselves                          |
-| `src/core/parsers/compat/`     | The shims that let the original parsers run unchanged (`Parser`, `util`, `HttpClient`) |
-| `src/ui/`                      | The popup, workbench, settings and onboarding pages, and their components              |
-| `docs/decisions/`              | Architecture decision records. Read the relevant one before changing behaviour         |
+| Where                          | What                                                                                                                                 |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `src/core/background.ts`       | The background event page: message handlers, the parser registry, downloads                                                          |
+| `src/core/download-manager.ts` | A download job: fetch chapters and images, build the book, save it                                                                   |
+| `src/core/net/`                | The fetch layer (`fetch-client.ts`), URL policy, cookie bridge, network rules                                                        |
+| `src/core/epub/`               | The EPUB writer and packer                                                                                                           |
+| `src/core/parsers/`            | The parser contract (`parser.ts`), registry (`registry.ts`), utilities (`util.ts`), HTTP client (`http-client.ts`), and site parsers |
+| `src/core/parsers/sites/`      | Site parsers written in strict TypeScript (`<SiteName>Parser.ts`)                                                                    |
+| `src/ui/`                      | The popup, workbench, settings and onboarding pages, and their components                                                            |
+| `docs/decisions/`              | Architecture decision records. Read the relevant one before changing behaviour                                                       |
 
 `npm run build` writes the extension to `dist/`. `npm run verify` runs every
 check CI runs: lint, typecheck, unit tests, build, extension lint, package,
@@ -39,29 +39,18 @@ and the Firefox end-to-end tests.
 
 ## 2. Where parsers live
 
-There are two homes, and the difference matters:
+All site parsers live under **`src/core/parsers/sites/`** as TypeScript modules
+(`<SiteName>Parser.ts`). Each one is imported from
+`src/core/parsers/site-parsers.ts`. Registration order matters for URL and
+confidence rules, so keep existing entries in order and append or place new
+site parser imports appropriately. A contract test in
+`tests/unit/tooling/parser-contract.test.ts` fails if any `.ts` file in `sites/`
+is not imported by `site-parsers.ts`.
 
-- **`src/core/parsers/legacy/sites/`**: the 434 parsers migrated from the
-  original extension. `tools/migrate-parsers.mjs` **generates** this folder
-  and `legacy-parsers.ts` from the `legacy` branch. It deletes and rewrites
-  both, so a file added here by hand is lost on the next migration. Fix a
-  migrated parser here only when the fix is also made on `legacy`. Otherwise,
-  `node tools/migrate-parsers.mjs --check` reports the difference.
-
-    The `legacy` branch is where the original extension's parsers live, and it
-    is also where this repository's changes to them are made. The upstream
-    project is `dteviot/WebToEpub`, fetched as the `upstream` remote; its site
-    fixes are taken across onto `legacy` and then migrated here. See
-    [ADR-0049](docs/decisions/ADR-0049-upstreams-site-fixes.md) for the
-    judgement each change needed, because upstream's parsers run on a runtime
-    this rewrite replaced.
-
-- **`src/core/parsers/sites/`**: new parsers. Each one is imported from
-  `src/core/parsers/site-parsers.ts`, in alphabetical order. A contract test
-  fails if a file in `sites/` is not imported.
-
-Both kinds are plain JavaScript modules written against the compat layer, so
-the original API below works in either place.
+Historical context: the original WebToEpub tree is preserved on the `legacy`
+branch, and upstream fixes from `dteviot/WebToEpub` (`upstream` remote) may
+still be consulted using the criteria in
+[ADR-0049](docs/decisions/ADR-0049-upstreams-site-fixes.md).
 
 ---
 
@@ -69,9 +58,9 @@ the original API below works in either place.
 
 Study these before implementing or changing a parser.
 
-### 1. `src/core/parsers/compat/legacy-parser.ts`: the `Parser` base class
+### 1. `src/core/parsers/parser.ts`: the `Parser` base class
 
-Import it as `import { LegacyParser as Parser } from "../compat/legacy-parser.js";`.
+Import it as `import { Parser, type Chapter } from "../parser";`.
 It provides download orchestration, DOM cleanup, rate limiting and metadata.
 
 - **Rate limiting & throttle**:
@@ -126,11 +115,11 @@ It provides download orchestration, DOM cleanup, rate limiting and metadata.
 
 What does **not** work: `populateUIImpl()` per-site options, `onLoadFirstPage`
 overrides, and opening tabs or running scripts in other pages. Nothing in the
-rewrite calls these. A handful of the original parsers read form controls
-from the old popup (`document.getElementById("removeChapterNumberCheckbox")`).
-Inert stand-ins are provided for them, but a new parser must not rely on that.
+rewrite calls these. New parsers must read user settings via `this.userPreferences`
+(e.g. `this.userPreferences.removeChapterNumbers.value`) rather than querying
+legacy popup DOM controls.
 
-### 2. `src/core/parsers/compat/legacy-http-client.ts`: `HttpClient`
+### 2. `src/core/parsers/http-client.ts`: `HttpClient`
 
 It wraps the extension's fetch layer, which handles cookies, retries, URL
 policy and redirects.
@@ -153,9 +142,9 @@ The fetch layer refuses `file:`, `data:` and `blob:` URLs, and it refuses any
 private-network host the user has not allowed by name, including when a
 redirect leads there. See ADR-0032 and ADR-0045.
 
-### 3. `src/core/parsers/compat/legacy-util.ts`: `util`
+### 3. `src/core/parsers/util.ts`: `util`
 
-Import it as `import { util } from "../compat/legacy-util.js";`. Check it
+Import it as `import { util } from "../util";`. Check it
 before writing your own regex or DOM loops.
 
 - **Chapter links**: `util.hyperlinksToChapterList(element)`,
@@ -177,13 +166,11 @@ before writing your own regex or DOM loops.
 
 ## 4. Parser template
 
-```javascript
+```typescript
 // Ai generated + <Ai model>
-"use strict";
-
-import { LegacyParser as Parser } from "../compat/legacy-parser.js";
-import { util } from "../compat/legacy-util.js";
-import { parserFactory } from "../compat/legacy-factory.js";
+import { Parser, type Chapter } from "../parser";
+import { util } from "../util";
+import { parserFactory } from "../registry";
 
 // 1. Register the host (lower case, without "www.").
 parserFactory.register("example.com", () => new ExampleParser());
@@ -197,40 +184,39 @@ export class ExampleParser extends Parser {
 
     // 2. The chapters: [{ sourceUrl, title, isIncludeable? }].
     //    isIncludeable: false starts a locked or paid chapter unticked.
-    async getChapterUrls(dom, chapterUrlsUI) {
-        // eslint-disable-line no-unused-vars
-        let menu = dom.querySelector("div.chapter-list");
+    override async getChapterUrls(dom: Document): Promise<Chapter[]> {
+        const menu = dom.querySelector("div.chapter-list");
         return util.hyperlinksToChapterList(menu);
     }
 
     // 3. Each chapter's content.
-    findContent(dom) {
+    override findContent(dom: Document): Element | null {
         return dom.querySelector("article.entry-content");
     }
 
     // 4. The story's title.
-    extractTitleImpl(dom) {
+    override extractTitleImpl(dom: Document): Element | string | null {
         return dom.querySelector("h1.novel-title");
     }
 
     // 5. The author, as a string.
-    extractAuthor(dom) {
-        let authorLabel = dom.querySelector("span.author a");
+    override extractAuthor(dom: Document): string | null | undefined {
+        const authorLabel = dom.querySelector("span.author a");
         return authorLabel?.textContent ?? super.extractAuthor(dom);
     }
 
     // 6. Optional: the cover.
-    findCoverImageUrl(dom) {
+    override findCoverImageUrl(dom: Document): string | null {
         return util.getFirstImgSrc(dom, "div.cover-art");
     }
 
     // 7. Optional: the chapter title, when it is outside the content.
-    findChapterTitle(dom) {
+    override findChapterTitle(dom: Document): Element | string | null {
         return dom.querySelector("h2.chapter-heading");
     }
 
     // 8. Optional: remove the site's own clutter.
-    removeUnwantedElementsFromContentElement(element) {
+    override removeUnwantedElementsFromContentElement(element: Element): void {
         util.removeChildElementsMatchingSelector(
             element,
             ".advertisement, .watermark",
@@ -244,21 +230,21 @@ export class ExampleParser extends Parser {
 
 ## 5. Architectural patterns, with examples
 
-The paths below are under `src/core/parsers/legacy/sites/`.
+The paths below are under `src/core/parsers/sites/`.
 
-- **A: Server-rendered HTML, multi-page TOC.** `MznovelsParser.js` works out
+- **A: Server-rendered HTML, multi-page TOC.** `MznovelsParser.ts` works out
   the TOC page URLs from `.pagination` and collects them with
   `getChaptersFromAllTocPages`. It uses `preprocessRawDom` with
   `util.convertPreTagToPTags` for author notes.
-- **B: Sequential TOC crawling and header rules.** `ScribblehubParser.js`
+- **B: Sequential TOC crawling and header rules.** `ScribblehubParser.ts`
   sets `referer` and `sec-fetch-*` with `setDeclarativeNetRequestRules`,
   walks TOC pages until there are none left, reports progress, and uses
   `minimumThrottle = 7500`.
-- **C: A REST API and constructed content.** `BotitranslationParser.js`
+- **C: A REST API and constructed content.** `BotitranslationParser.ts`
   lists chapters from a JSON endpoint and builds each chapter with
   `Parser.makeEmptyDocForContent`. `findContent` returns
   `Parser.findConstructedContent(dom)`.
-- **D: A single-page app with challenges.** `WtrlabParser.js` reads
+- **D: A single-page app with challenges.** `WtrlabParser.ts` reads
   `__NEXT_DATA__`, POSTs for chapter content, and detects Turnstile or locked
   chapters in `isCustomError`. Its `setCustomErrorResponse` returns `403` (a
   captcha) or `999` (a retry).
@@ -270,19 +256,18 @@ The paths below are under `src/core/parsers/legacy/sites/`.
 1. **Analyse the site.** Is the content in the HTML or loaded from an API? Is
    the TOC one page, several pages, or an API? Is it behind Cloudflare, or
    rate-limited?
-2. **Write the parser** in `src/core/parsers/sites/<SiteName>Parser.js`:
+2. **Write the parser** in `src/core/parsers/sites/<SiteName>Parser.ts`:
     - The first line is the header comment `// Ai generated + <Ai model>`.
-    - The second line is `"use strict";`.
-    - Import from `../compat/…` as in the template.
+    - Import from `../parser`, `../util`, `../http-client`, `../registry` as in the template.
+    - Define local TypeScript interfaces for JSON API responses (avoid `any`).
     - Register each host with `parserFactory.register("<domain>", () => new <SiteName>Parser())`.
     - Implement `getChapterUrls`, `findContent`, `extractTitleImpl` and
-      `extractAuthor`.
-3. **Load it.** Add `import "./sites/<SiteName>Parser.js";` to
-   `src/core/parsers/site-parsers.ts`, keeping the imports in alphabetical
-   order. Without this the parser is never loaded, and the contract test fails.
-4. **Check it.** Run `npm run lint`, `npm run typecheck` and `npm test`. Add
-   `// eslint-disable-line no-unused-vars` for parameters the API requires
-   but the parser does not use.
+      `extractAuthor` with `override`.
+3. **Load it.** Add `import "./sites/<SiteName>Parser";` to
+   `src/core/parsers/site-parsers.ts`. Without this the parser is never loaded,
+   and the contract test fails.
+4. **Check it.** Run `npm run lint`, `npm run typecheck` and `npm test`. Prefix
+   unused required parameters with `_` instead of disabling lint rules.
 5. **Do not create unit tests or fixtures for a parser.** No
    `tests/unit/*Parser*` files and no saved pages.
 
@@ -293,10 +278,11 @@ The paths below are under `src/core/parsers/legacy/sites/`.
 - **AI header comment.** A new parser written by an AI starts with
   `// Ai generated + <Ai model>`. Migrated parsers carry no such line unless
   the original had one.
-- **No parser unit tests from AI agents**, as above. Tests of the compat layer
-  and the core are welcome; they live in `tests/unit/`.
-- **Strict mode.** Every JavaScript parser starts with `"use strict";`.
-  TypeScript modules are strict by configuration.
+- **No parser unit tests from AI agents**, as above. Tests of the parser core
+  and infrastructure are welcome; they live in `tests/unit/`.
+- **Strict mode.** TypeScript modules are strict by configuration (`noImplicitAny`,
+  `noImplicitOverride`, `strictNullChecks`, `noUncheckedIndexedAccess`, zero
+  `@ts-ignore` or `any`).
 - **No new runtime dependencies** in parser code: plain modern JavaScript only.
 - **User preferences.** Never force a behaviour change on users without a
   setting. A new setting is added to `src/core/storage/settings-store.ts`
