@@ -119,7 +119,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible {
 input:disabled, select:disabled, textarea:disabled {
     background: var(--surface-sunken);
     color: var(--text-muted);
-    border: var(--border);
+    border-color: var(--border);
     cursor: not-allowed;
 }
 
@@ -138,7 +138,7 @@ input:disabled, select:disabled, textarea:disabled {
 
 .error svg { flex-shrink: 0; margin-top: 1px; }
 
-.invalid input, .invalid select, .invalid textarea {
+input[aria-invalid="true"], select[aria-invalid="true"], textarea[aria-invalid="true"] {
     border-color: var(--danger);
 }
 
@@ -211,6 +211,8 @@ export class KField extends KComponent {
     readonly labelId = `${this.inputId}-label`;
 
     private input: FieldControl | undefined;
+    private labelNode: HTMLLabelElement | undefined;
+    private detectedNode: HTMLSpanElement | undefined;
     private controlWrap: HTMLDivElement | undefined;
     private hintNode: HTMLDivElement | undefined;
     private errorNode: HTMLDivElement | undefined;
@@ -259,6 +261,11 @@ export class KField extends KComponent {
         const input = this.input;
         if (!input) return;
         input.id = this.inputId;
+
+        if (this.labelNode) {
+            this.setText(this.labelNode, this.getAttribute("label") ?? "");
+        }
+        this.#syncDetected();
 
         // A `<select>`'s options are supplied as light DOM children.
         //
@@ -453,12 +460,14 @@ export class KField extends KComponent {
         const label = document.createElement("label");
         label.className = "label";
         label.htmlFor = this.inputId;
+        this.labelNode = label;
         this.setText(label, this.getAttribute("label") ?? "");
         field.appendChild(label);
 
         const control = document.createElement("div");
         control.className = "control";
         this.controlWrap = control;
+        this.detectedNode = undefined;
         this.hintNode = undefined;
         this.errorNode = undefined;
         this.groupField = undefined;
@@ -466,20 +475,8 @@ export class KField extends KComponent {
         // built again if the `group` attribute comes back.
         this.groupBuilt = false;
 
-        const detected = this.getAttribute("detected");
-        if (detected) {
-            const marker = document.createElement("span");
-            marker.className = "detected";
-            const dot = document.createElement("span");
-            dot.className = "dot";
-            marker.appendChild(dot);
-            const text = document.createElement("span");
-            this.setText(text, detected);
-            marker.appendChild(text);
-            control.appendChild(marker);
-        }
-
         control.appendChild(this.input as Element);
+        this.#syncDetected();
         field.appendChild(control);
         this.root.appendChild(field);
 
@@ -491,6 +488,31 @@ export class KField extends KComponent {
         // which has no useful `input` event of its own.
         const eventName = input instanceof HTMLSelectElement ? "change" : "input";
         input.addEventListener(eventName, this.#onControlChanged);
+    }
+
+    /** Keep the "detected" marker in step with the `detected` attribute. */
+    #syncDetected(): void {
+        const control = this.controlWrap;
+        if (!control) return;
+        const detected = this.getAttribute("detected");
+        if (detected) {
+            if (!this.detectedNode) {
+                const marker = document.createElement("span");
+                marker.className = "detected";
+                const dot = document.createElement("span");
+                dot.className = "dot";
+                marker.appendChild(dot);
+                const text = document.createElement("span");
+                marker.appendChild(text);
+                this.detectedNode = marker;
+                control.insertBefore(marker, this.input ?? null);
+            }
+            const text = this.detectedNode.lastElementChild;
+            if (text) this.setText(text, detected);
+        } else if (this.detectedNode) {
+            this.detectedNode.remove();
+            this.detectedNode = undefined;
+        }
     }
 
     /**

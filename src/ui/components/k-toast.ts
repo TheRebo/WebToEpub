@@ -295,14 +295,14 @@ export class KToast extends KComponent {
      *
      * @param duration The toast's full lifetime, in milliseconds.
      */
-    #pauseTimer(duration: number): void {
+    #pauseTimer(_duration: number): void {
         if (this.#timer === undefined) return;
         const elapsed = now() - this.#startedAt;
         clearTimeout(this.#timer);
         this.#timer = undefined;
-        // The timer's own schedule knows how much of the toast's life it
-        // was going to use, so what is left is what it was not.
-        this.#remaining = Math.max(0, Math.min(duration, duration - elapsed));
+        // Subtract elapsed time from the remaining lifetime so repeated
+        // hover/blur cycles do not discard time already waited.
+        this.#remaining = Math.max(0, this.#remaining - elapsed);
     }
 
     /**
@@ -320,6 +320,7 @@ export class KToast extends KComponent {
             this.dismiss();
             return;
         }
+        this.#startedAt = now();
         this.#timer = setTimeout(() => this.dismiss(), remaining);
     }
 

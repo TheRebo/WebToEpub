@@ -471,9 +471,10 @@ export function buildWorkbench(root: HTMLElement): WorkbenchElements {
 
     const loadingState = el("div", "workbench-state");
     loadingState.hidden = true;
-    const loadingSkeleton = document.createElement("k-skeleton");
-    loadingSkeleton.setAttribute("rows", "8");
-    loadingState.appendChild(loadingSkeleton);
+    for (let index = 0; index < 8; index += 1) {
+        const loadingSkeleton = document.createElement("k-skeleton");
+        loadingState.appendChild(loadingSkeleton);
+    }
 
     const emptyState = el("div", "workbench-state");
     const emptyIcon = el("div", "workbench-state__icon");
@@ -861,6 +862,7 @@ export function renderWorkbench(
     setInputValue(elements.titleField, state.story.title);
     setInputValue(elements.authorField, state.story.author);
     setInputValue(elements.filenameField, state.story.fileName);
+    setInputValue(elements.coverUrlField, state.story.coverUrl);
 
     const languageOptions = Array.from(elements.languageField.options);
     const hasLanguage = languageOptions.some((option) => option.value === state.story.language);
@@ -991,11 +993,13 @@ function renderCover(elements: WorkbenchElements, coverUrl: string): void {
     image.src = coverUrl;
     image.alt = "";
     image.loading = "lazy";
-    image.addEventListener("error", () => {
-        // A broken cover shows the placeholder, never a broken-image glyph.
-        elements.coverPreview.replaceChildren(createIcon("image", 24));
-    });
-    if (!existing) elements.coverPreview.replaceChildren(image);
+    if (!existing) {
+        image.addEventListener("error", () => {
+            // A broken cover shows the placeholder, never a broken-image glyph.
+            elements.coverPreview.replaceChildren(createIcon("image", 24));
+        });
+        elements.coverPreview.replaceChildren(image);
+    }
 }
 
 /** Render the status bar. */
@@ -1004,6 +1008,7 @@ function renderStatus(elements: WorkbenchElements, state: WorkbenchState): void 
 
     if (!progress) {
         elements.statusBar.hidden = true;
+        delete elements.statusActions.dataset["mode"];
         elements.statusActions.replaceChildren();
         return;
     }
@@ -1045,20 +1050,24 @@ function renderStatus(elements: WorkbenchElements, state: WorkbenchState): void 
     elements.statusIcon.replaceChildren(createIcon(icon, 16));
     if (running) elements.statusIcon.querySelector("svg")?.setAttribute("data-spin", "true");
 
-    elements.statusActions.replaceChildren();
-    const action = (name: string, label: string, variant: string): void => {
-        const button = document.createElement("k-button") as KButton;
-        button.setAttribute("variant", variant);
-        button.setAttribute("size", "sm");
-        button.dataset.action = name;
-        button.textContent = label;
-        elements.statusActions.appendChild(button);
-    };
-    if (running) {
-        action("cancel", t("workbenchCancel"), "ghost");
-    } else {
-        if (outcome !== "success") action("retry", t("workbenchRetry"), "secondary");
-        action("dismiss", t("workbenchDismiss"), "ghost");
+    const actionMode = running ? "running" : outcome === "success" ? "success" : "ended";
+    if (elements.statusActions.dataset["mode"] !== actionMode) {
+        elements.statusActions.dataset["mode"] = actionMode;
+        elements.statusActions.replaceChildren();
+        const action = (name: string, label: string, variant: string): void => {
+            const button = document.createElement("k-button") as KButton;
+            button.setAttribute("variant", variant);
+            button.setAttribute("size", "sm");
+            button.dataset.action = name;
+            button.textContent = label;
+            elements.statusActions.appendChild(button);
+        };
+        if (running) {
+            action("cancel", t("workbenchCancel"), "ghost");
+        } else {
+            if (outcome !== "success") action("retry", t("workbenchRetry"), "secondary");
+            action("dismiss", t("workbenchDismiss"), "ghost");
+        }
     }
 }
 

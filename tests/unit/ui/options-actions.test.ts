@@ -208,4 +208,87 @@ describe("the options actions", () => {
 
         expect(themeControl.value).toBe(DEFAULT_SETTINGS.appearance.theme);
     });
+
+    it("renders switch hints and matches action labels when searching from another tab", async () => {
+        const { controller } = await startPage();
+        expect(
+            controller.elements.root.querySelectorAll(".options-switch-hint").length,
+        ).toBeGreaterThan(0);
+
+        // Searching for an Advanced action while on Appearance switches to Advanced.
+        controller.elements.search.value = "optionsExport";
+        controller.elements.search.dispatchEvent(new Event("input", { bubbles: true }));
+        expect(controller.elements.sections.get("advanced")?.hidden).toBe(false);
+        expect(controller.elements.noResults.hidden).toBe(true);
+    });
+
+    it("handles library remove, site selector forget, and direct site-access tab load/revoke", async () => {
+        const removeFromLibrary = vi.fn(async () => {});
+        const forgetSiteSelectors = vi.fn(async () => {});
+        const revoke = vi.fn(async () => true);
+
+        const root = document.createElement("div");
+        document.body.appendChild(root);
+        const { store } = makeStore();
+        const controller = new OptionsController({
+            root,
+            store,
+            theme,
+            target: "site-access",
+            background: {
+                library: async () => [
+                    {
+                        id: "book-1",
+                        title: "Book One",
+                        author: "Writer",
+                        chapterCount: 5,
+                        size: 1024,
+                    },
+                ],
+                removeFromLibrary,
+                siteSelectors: async () => [
+                    { hostname: "example.com", contentCss: ".body", titleCss: "", removeCss: "" },
+                ],
+                forgetSiteSelectors,
+            },
+            hostAccess: {
+                list: async () => ["https://example.com/*"],
+                revoke,
+                revokeAll: async () => true,
+            },
+        });
+        await controller.start();
+
+        // Direct open on #site-access loads the access panel immediately, and revoke works.
+        const revokeButton =
+            controller.elements.siteAccess.querySelector<HTMLElement>("[data-origin]");
+        expect(revokeButton).not.toBeNull();
+        revokeButton?.dispatchEvent(new CustomEvent("k-click", { bubbles: true, composed: true }));
+        await Promise.resolve();
+        expect(revoke).toHaveBeenCalledWith("https://example.com/*");
+
+        // Site selectors forget button works.
+        controller.elements.navButtons.get("site-selectors")?.click();
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        const forgetButton =
+            controller.elements.siteSelectors.querySelector<HTMLElement>("[data-hostname]");
+        expect(forgetButton).not.toBeNull();
+        forgetButton?.dispatchEvent(new CustomEvent("k-click", { bubbles: true, composed: true }));
+        await Promise.resolve();
+        expect(forgetSiteSelectors).toHaveBeenCalledWith("example.com");
+
+        // Library remove button opens confirm and invokes removeFromLibrary on confirm.
+        controller.elements.navButtons.get("library")?.click();
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        const removeButton =
+            controller.elements.library.querySelector<HTMLElement>("[data-library-id]");
+        expect(removeButton).not.toBeNull();
+        removeButton?.dispatchEvent(new CustomEvent("k-click", { bubbles: true, composed: true }));
+        expect(controller.elements.resetDialog.hasAttribute("open")).toBe(true);
+        controller.elements.resetConfirm.dispatchEvent(
+            new CustomEvent("k-click", { bubbles: true, composed: true }),
+        );
+        await Promise.resolve();
+        expect(removeFromLibrary).toHaveBeenCalledWith("book-1");
+    });
 });

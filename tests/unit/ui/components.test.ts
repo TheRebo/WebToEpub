@@ -11,11 +11,12 @@
  *  - H4: `<k-radio-group>` gave every option its own random `name`, so the
  *    options were not a group at all.
  */
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import "../../../src/ui/components/k-field";
 import "../../../src/ui/components/k-list";
 import "../../../src/ui/components/k-radio-group";
 import "../../../src/ui/components/k-switch";
+import "../../../src/ui/components/k-toast";
 
 /** The shadow root of an element. */
 function shadow(element: Element): ShadowRoot {
@@ -156,6 +157,20 @@ describe("k-field", () => {
             // The attribute change triggers a render, and the element is not
             // in the document yet.
             expect(shadow(field).querySelector(".field")).not.toBeNull();
+        });
+
+        it("updates label and detected attributes after initial build", () => {
+            const field = document.createElement("k-field");
+            field.setAttribute("name", "title");
+            document.body.appendChild(field);
+
+            field.setAttribute("label", "Story title");
+            field.setAttribute("detected", "Auto");
+            expect(shadow(field).querySelector("label")?.textContent).toBe("Story title");
+            expect(shadow(field).querySelector(".detected")?.textContent).toContain("Auto");
+
+            field.removeAttribute("detected");
+            expect(shadow(field).querySelector(".detected")).toBeNull();
         });
     });
 });
@@ -532,5 +547,46 @@ describe("k-switch", () => {
             expect(label?.textContent).toContain("Include author notes");
             expect(input?.closest("label")).toBe(label);
         });
+    });
+});
+
+describe("k-toast", () => {
+    beforeEach(() => {
+        document.body.replaceChildren();
+    });
+
+    it("preserves remaining duration across multiple pause/resume cycles", async () => {
+        vi.useFakeTimers();
+        try {
+            const toast = document.createElement("k-toast");
+            toast.setAttribute("message", "Saved");
+            toast.setAttribute("duration", "1000");
+            document.body.appendChild(toast);
+
+            const inner = shadow(toast).querySelector(".toast");
+            expect(inner).not.toBeNull();
+
+            const onDismiss = { count: 0 };
+            toast.addEventListener("k-dismiss", () => {
+                onDismiss.count += 1;
+            });
+
+            await vi.advanceTimersByTimeAsync(200);
+            inner?.dispatchEvent(new Event("mouseenter"));
+            await vi.advanceTimersByTimeAsync(1500);
+            inner?.dispatchEvent(new Event("mouseleave"));
+            await vi.advanceTimersByTimeAsync(100);
+            inner?.dispatchEvent(new Event("mouseenter"));
+            inner?.dispatchEvent(new Event("mouseleave"));
+
+            // 700ms should still remain after 200ms + 100ms active time.
+            expect(onDismiss.count).toBe(0);
+            await vi.advanceTimersByTimeAsync(650);
+            expect(onDismiss.count).toBe(0);
+            await vi.advanceTimersByTimeAsync(100);
+            expect(onDismiss.count).toBe(1);
+        } finally {
+            vi.useRealTimers();
+        }
     });
 });

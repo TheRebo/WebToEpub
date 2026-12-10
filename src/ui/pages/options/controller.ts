@@ -299,6 +299,8 @@ export interface OptionsControllerOptions {
 export class OptionsController {
     /** What the confirmation dialog will do when the user confirms. */
     #pendingConfirm: (() => Promise<void>) | undefined;
+    /** Whether the confirmation dialog is currently open. */
+    #confirmOpen = false;
     /** The element that opened the confirmation dialog. */
     #confirmOpener: HTMLElement | null = null;
     #elements: OptionsElements;
@@ -365,6 +367,7 @@ export class OptionsController {
 
         if (this.#active === "library") await this.#loadLibrary();
         if (this.#active === "site-selectors") await this.#loadSiteSelectors();
+        if (this.#active === "site-access") await this.#loadSiteAccess();
 
         // The address bar. The tab the user is on is part of the URL, so the
         // back button walks back through the tabs, and a link to a tab opens
@@ -458,7 +461,7 @@ export class OptionsController {
         // native event does not cross the shadow boundary.
         this.#elements.root.addEventListener("k-click", (event) => {
             const target = (event.target as HTMLElement | null)?.closest<HTMLElement>(
-                "[data-action]",
+                "[data-action], [data-origin], [data-hostname], [data-library-id]",
             );
             const action = target?.dataset["action"];
             if (action === "retry") {
@@ -594,6 +597,7 @@ export class OptionsController {
         if (body) body.textContent = text.body;
         this.#elements.resetConfirm.setAttribute("label", text.action);
         this.#pendingConfirm = action;
+        this.#confirmOpen = true;
         this.#confirmOpener =
             document.activeElement instanceof HTMLElement ? document.activeElement : null;
         dialog.setAttribute("open", "");
@@ -601,6 +605,8 @@ export class OptionsController {
 
     /** Close the confirmation dialog and put focus back where it was. */
     #closeConfirm(): void {
+        if (!this.#confirmOpen) return;
+        this.#confirmOpen = false;
         this.#elements.resetDialog.removeAttribute("open");
         this.#pendingConfirm = undefined;
         const opener = this.#confirmOpener;

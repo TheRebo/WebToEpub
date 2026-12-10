@@ -294,7 +294,7 @@ const LIST_STYLES = `
 
 export class KList extends KComponent {
     static override styles = LIST_STYLES;
-    static override observedAttributes = ["row-height", "overscan"];
+    static override observedAttributes = ["row-height", "overscan", "aria-label"];
 
     /** The items. */
     #items: ListItemData[] = [];
@@ -476,7 +476,11 @@ export class KList extends KComponent {
         }
         this.rows.replaceChildren(fragment);
 
-        if (focused !== undefined) this.#focusRow(focused);
+        if (focused !== undefined) {
+            const row = this.#rowAt(focused);
+            if (row) row.focus({ preventScroll: true });
+            else this.viewport.focus({ preventScroll: true });
+        }
     }
 
     /**
@@ -649,7 +653,7 @@ export class KList extends KComponent {
             this.#renderRows();
             row = this.#rowAt(index);
         }
-        row?.focus();
+        row?.focus({ preventScroll: true });
     }
 
     /** The rendered row for an index, if it is in the DOM. */

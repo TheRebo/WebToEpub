@@ -466,8 +466,11 @@ export class WorkbenchController {
             });
         });
         elements.resetFilename.addEventListener("click", () => {
+            const { title, author } = this.#store.state.story;
+            const template =
+                this.#settingsValue?.story.filenameTemplate ?? DEFAULT_FILENAME_TEMPLATE;
             this.#store.setStory({
-                ...this.#derivedFileName(this.#store.state.story.title),
+                fileName: deriveFilename(title, author, template),
                 fileNameEdited: false,
             });
         });

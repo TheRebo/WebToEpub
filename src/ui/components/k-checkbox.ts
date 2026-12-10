@@ -71,7 +71,7 @@ input:checked + .box {
     border-color: var(--accent);
 }
 
-input:checked + .box .check {
+input:checked:not(:indeterminate) + .box .check svg {
     opacity: 1;
     transform: scale(1);
 }
@@ -81,8 +81,9 @@ input:indeterminate + .box {
     border-color: var(--accent);
 }
 
-input:indeterminate + .box .dash {
+input:indeterminate + .box .dash svg {
     opacity: 1;
+    transform: scale(1);
 }
 
 input:focus-visible + .box {

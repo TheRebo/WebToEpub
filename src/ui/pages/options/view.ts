@@ -543,6 +543,12 @@ export function renderGroups(
 
             const built = buildControl(control, values[control.path]);
             row.appendChild(built.element);
+            if (control.kind === "switch" && control.hint) {
+                const hint = document.createElement("p");
+                hint.className = "options-switch-hint";
+                hint.textContent = tDynamic(control.hint);
+                row.appendChild(hint);
+            }
 
             body.appendChild(row);
             elements.rows.set(control.path, row);
@@ -855,6 +861,9 @@ export function firstMatchingGroup(groups: GroupSpec[], query: string): GroupId 
         for (const control of group.controls) {
             if (matches(control, needle)) return group.id;
         }
+        for (const action of group.actions ?? []) {
+            if (tDynamic(action.label).toLowerCase().includes(needle)) return group.id;
+        }
     }
 
     return undefined;
@@ -1019,6 +1028,7 @@ export function renderLibrary(
             remove.setAttribute("variant", "ghost");
             remove.setAttribute("size", "sm");
             remove.textContent = t("libraryRemove");
+            remove.dataset["action"] = "remove-library";
             remove.dataset["libraryId"] = entry.id;
 
             card.append(cover, title, author, meta, remove);
@@ -1163,6 +1173,7 @@ export function renderSiteSelectors(
             forget.setAttribute("variant", "ghost");
             forget.setAttribute("size", "sm");
             forget.textContent = t("siteSelectorForget");
+            forget.dataset["action"] = "forget-selector";
             forget.dataset["hostname"] = entry.hostname;
 
             item.append(name, detail, forget);
@@ -1227,6 +1238,7 @@ export function renderSiteAccess(elements: OptionsElements, origins: string[]): 
             revoke.setAttribute("variant", "ghost");
             revoke.setAttribute("size", "sm");
             revoke.textContent = t("optionsRevoke");
+            revoke.dataset["action"] = "revoke-access";
             revoke.dataset["origin"] = origin;
 
             item.append(name, detail, revoke);

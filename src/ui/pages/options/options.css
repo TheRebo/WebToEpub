@@ -222,6 +222,18 @@
     width: 100%;
 }
 
+.options-row:has(.options-switch-hint) {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-1);
+}
+
+.options-switch-hint {
+    margin: 0;
+    font-size: var(--text-xs);
+    color: var(--text-muted);
+}
+
 .options-row k-switch::part(label) {
     flex: 1;
 }
