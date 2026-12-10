@@ -102,7 +102,7 @@ export class DefaultParserSiteSettings {
         removeCss: string,
         testUrl: string,
     ): boolean {
-        const config = this.configs.get(hostname);
+        const config = this.configs.get(this.#key(hostname));
         return (
             config === undefined ||
             contentCss !== config.contentCss ||

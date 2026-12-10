@@ -825,7 +825,8 @@ export class LegacyParser extends Parser {
     isWebPagePackable(webPage: LegacyChapter): boolean {
         return (
             webPage.isIncludeable !== false &&
-            ((webPage.rawDom !== null && webPage.rawDom !== undefined) || webPage.error !== null)
+            ((webPage.rawDom !== null && webPage.rawDom !== undefined) ||
+                (webPage.error !== null && webPage.error !== undefined))
         );
     }
 

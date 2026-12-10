@@ -50,4 +50,34 @@ describe("the legacy HttpClient", () => {
             } as never),
         ).rejects.toThrow(/application\/pdf/);
     });
+
+    it("passes fetchOptions, preserves custom error messages, and skips retries on empty retryDelay", async () => {
+        const fetchMock = install(new TextEncoder().encode('{"err":"locked"}'), "application/json");
+        let sawBody: unknown;
+        const parser = {
+            isCustomError: () => true,
+            setCustomErrorResponse: (
+                url: string,
+                wrapOptions: { fetchOptions?: { body?: unknown } },
+            ) => {
+                sawBody = wrapOptions.fetchOptions?.body;
+                return {
+                    url,
+                    wrapOptions,
+                    response: { url, status: 999, retryDelay: [] },
+                    errorMessage: "Chapter is locked",
+                };
+            },
+        };
+
+        await expect(
+            HttpClient.fetchJson("https://example.com/api", {
+                method: "POST",
+                body: '{"id":1}',
+                parser,
+            }),
+        ).rejects.toThrow("Chapter is locked");
+        expect(sawBody).toBe('{"id":1}');
+        expect(fetchMock).toHaveBeenCalledTimes(1);
+    });
 });

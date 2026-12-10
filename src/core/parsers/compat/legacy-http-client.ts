@@ -460,7 +460,7 @@ function translateCustomError(result: unknown, fallbackStatus: number): Translat
         response?: { status?: number; retryDelay?: number[] };
     };
 
-    // The rewrite's own shape.
+    // The rewrite's shape (retryDelay is already in milliseconds).
     if (typeof legacy.status === "number") {
         return {
             status: legacy.status,
@@ -469,12 +469,14 @@ function translateCustomError(result: unknown, fallbackStatus: number): Translat
         };
     }
 
-    // The legacy shape.
+    // The legacy shape (retryDelay is a list of seconds).
     if (legacy.response && typeof legacy.response.status === "number") {
         return {
             status: legacy.response.status,
             message: legacy.errorMessage,
-            delays: Array.isArray(legacy.response.retryDelay) ? legacy.response.retryDelay : [],
+            delays: Array.isArray(legacy.response.retryDelay)
+                ? legacy.response.retryDelay.map((seconds) => seconds * 1000)
+                : [],
         };
     }
 
@@ -569,18 +571,21 @@ class LegacyParserBridge implements CustomErrorHandler {
             return { status: translated.status };
         }
 
-        // The pseudo-status 999 means "retry me". The legacy delays are in
-        // seconds and the legacy client used the shortest one first, so the
-        // list is reversed here.
+        // The pseudo-status 999 means "retry me". The delays are stored in
+        // milliseconds and the legacy client used the shortest one first, so
+        // the list is reversed here.
         if (!this.#delaysLoaded) {
             this.#delaysLoaded = true;
-            this.#pendingDelays = (translated.delays ?? [])
-                .slice()
-                .reverse()
-                .map((seconds) => seconds * 1000);
+            this.#pendingDelays = (translated.delays ?? []).slice().reverse();
         }
 
-        return { status: 999, retryDelay: this.takeDelay() ?? 0 };
+        const nextDelay = this.takeDelay();
+        if (nextDelay === undefined) {
+            // An empty retryDelay list means "fail immediately with
+            // errorMessage", so hand a non-999 status to FetchClient.
+            return { status: 400 };
+        }
+        return { status: 999, retryDelay: nextDelay };
     }
 
     /**
@@ -835,28 +840,64 @@ async function fetchJson(
 
     const parser = options.parser;
     const fetchOptions = toFetchOptions(options);
-    const bridge = new LegacyParserBridge(parser, { parser });
+    const bridge = new LegacyParserBridge(parser, { fetchOptions: options, parser });
 
     return withClientLock(async () => {
-        const result = await client.fetchJson(url, {
-            ...fetchOptions,
-            customErrorHandler: bridge,
-        });
-        const custom = bridge.customError;
-        if (custom) {
-            throw new FetchError(custom.message ?? `Custom error for ${url}`, {
-                status: custom.status,
-                url,
-                attempts: 1,
-                isChallenge: custom.status === 403,
-            });
+        let retried403 = false;
+
+        for (;;) {
+            try {
+                const result = await client.fetchJson(url, {
+                    ...fetchOptions,
+                    customErrorHandler: bridge,
+                });
+                const custom = bridge.customError;
+                if (custom) {
+                    if (custom.status === 999 && bridge.hasPendingDelay()) {
+                        await util.sleep(bridge.takeDelay() ?? 0);
+                        continue;
+                    }
+                    throw new FetchError(custom.message ?? `Custom error for ${url}`, {
+                        status: custom.status,
+                        url,
+                        attempts: 1,
+                        isChallenge: custom.status === 403,
+                    });
+                }
+                return {
+                    json: result.json,
+                    response: result.response,
+                    url: result.url,
+                    contentType: result.response.headers.get("content-type") ?? "",
+                };
+            } catch (error) {
+                if (error instanceof FetchError) {
+                    const custom = bridge.customError;
+                    const status = custom?.status ?? error.status;
+
+                    if (status === 999 && bridge.hasPendingDelay()) {
+                        await util.sleep(bridge.takeDelay() ?? 0);
+                        continue;
+                    }
+
+                    if (status === 403 && !retried403) {
+                        retried403 = true;
+                        await util.sleep(1000);
+                        continue;
+                    }
+
+                    if (custom?.message) {
+                        throw new FetchError(custom.message, {
+                            status: custom.status,
+                            url,
+                            attempts: 1,
+                            isChallenge: custom.status === 403,
+                        });
+                    }
+                }
+                throw error;
+            }
         }
-        return {
-            json: result.json,
-            response: result.response,
-            url: result.url,
-            contentType: result.response.headers.get("content-type") ?? "",
-        };
     });
 }
 

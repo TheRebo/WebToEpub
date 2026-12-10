@@ -187,7 +187,10 @@ export class DefaultParser extends Parser {
         for (const host of hosts) {
             if (host === "") continue;
             const cached = this.#saved.get(host);
-            if (cached !== undefined) return cached;
+            if (cached !== undefined) {
+                if (cached !== null) return cached;
+                continue;
+            }
             const found = siteSelectors.peek(host);
             this.#saved.set(host, found);
             if (found) return found;

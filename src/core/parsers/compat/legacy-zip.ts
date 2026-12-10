@@ -111,6 +111,9 @@ export const zip = new Proxy(
         get(_target, property) {
             if (typeof property !== "string") return undefined;
             if (property === "then") return undefined;
+            if (loaded) {
+                return (loaded as unknown as Record<string, unknown>)[property];
+            }
             return function (...args: unknown[]): object {
                 return lazyInstance(property, args);
             };

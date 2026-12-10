@@ -408,21 +408,22 @@ function cssPropertyName(property: string): string {
  * stalled download is woken up.
  */
 function sleep(ms: number): Promise<void> {
+    const { signal } = sleepController;
     return new Promise((resolve) => {
         // The timer is held in an object, because the abort handler can run
         // before the timer is created.
         const handle: { timer?: ReturnType<typeof setTimeout> } = {};
         function finished(): void {
             if (handle.timer !== undefined) clearTimeout(handle.timer);
-            sleepController.signal.removeEventListener("abort", finished);
+            signal.removeEventListener("abort", finished);
             resolve();
         }
         // Catch delayed requests that are aborted before the timer fires.
-        if (sleepController.signal.aborted) {
+        if (signal.aborted) {
             return finished();
         }
         handle.timer = setTimeout(finished, ms);
-        sleepController.signal.addEventListener("abort", finished);
+        signal.addEventListener("abort", finished);
     });
 }
 
@@ -430,6 +431,7 @@ function sleep(ms: number): Promise<void> {
  * Replace the sleep controller, cancelling every pending sleep.
  */
 function resetSleepController(): void {
+    sleepController.abort();
     sleepController = new AbortController();
 }
 
@@ -705,10 +707,7 @@ function decodeEmail(encodedString: string): string {
  * here; in a browser the behaviour is unchanged.
  */
 function removeHTMLUnknownElement(nodes: Node): void {
-    const children = nodes.childNodes;
-    for (let i = 0; i < children.length; i++) {
-        const child = children[i];
-        if (!child) continue;
+    for (const child of Array.from(nodes.childNodes)) {
         if (typeof HTMLUnknownElement !== "undefined" && child instanceof HTMLUnknownElement) {
             child.remove();
         } else {

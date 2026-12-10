@@ -123,6 +123,14 @@ describe("the default parser's saved selectors", () => {
             "<html><body><h1 class='chapter-title'>Two</h1></body></html>",
         );
         expect(parser.findChapterTitle(mirror)?.className).toBe("chapter-title");
+
+        // Second lookup on the same mirror host must still fall back to the
+        // story's host even after caching `null` for the mirror host.
+        const mirrorChapter2 = documentServedFrom(
+            "https://mirror.example.net/story/2",
+            "<html><body><div class='chapter-body'><p>More.</p></div></body></html>",
+        );
+        expect(parser.findContent(mirrorChapter2)?.className).toBe("chapter-body");
     });
 
     it("falls back to guessing when no selectors are saved for the host", () => {

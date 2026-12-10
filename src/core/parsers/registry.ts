@@ -80,7 +80,7 @@ export class ParserRegistry {
 
     /** Replace an existing registration. */
     reregister(hostName: string, constructor: ParserConstructor): void {
-        this.#parsers.set(stripLeadingWww(hostName), constructor);
+        this.#parsers.set(stripLeadingWww(hostName.toLowerCase()), constructor);
     }
 
     /** Register a URL rule. */

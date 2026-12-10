@@ -122,9 +122,9 @@ export class ImageCollector {
         dataOrigFileUrl: string | null = null,
         fetchFirst = false,
     ): ImageInfo {
-        let index = this.urlIndex.get(sourceUrl);
-        if (index === undefined) index = this.urlIndex.get(wrappingUrl);
-        if (index === undefined) index = this.urlIndex.get(dataOrigFileUrl ?? "");
+        let index = sourceUrl ? this.urlIndex.get(sourceUrl) : undefined;
+        if (index === undefined && wrappingUrl) index = this.urlIndex.get(wrappingUrl);
+        if (index === undefined && dataOrigFileUrl) index = this.urlIndex.get(dataOrigFileUrl);
 
         let info: ImageInfo;
         if (index !== undefined) {
@@ -140,9 +140,9 @@ export class ImageCollector {
             }
         }
 
-        this.urlIndex.set(wrappingUrl, index);
-        this.urlIndex.set(sourceUrl, index);
-        if (dataOrigFileUrl !== null) this.urlIndex.set(dataOrigFileUrl, index);
+        if (wrappingUrl) this.urlIndex.set(wrappingUrl, index);
+        if (sourceUrl) this.urlIndex.set(sourceUrl, index);
+        if (dataOrigFileUrl) this.urlIndex.set(dataOrigFileUrl, index);
         return info;
     }
 

@@ -178,11 +178,14 @@ export class LegacyParserFactory {
             parser = this.fetch(url, responseXML);
         }
 
-        // When no parser can be found for the group, the parser that listed
-        // the chapters is the one that fetches them. Leaving the chapters
-        // without a parser would mean they were fetched by whatever parser
-        // happened to be running, which is rarely the right one.
-        const legacyParser = (parser as LegacyParser | null) ?? initialParser;
+        // When no legacy parser can be found for the group (including when the
+        // registry falls back to the rewrite's DefaultParser), the parser that
+        // listed the chapters fetches them.
+        const candidate = parser as LegacyParser | null;
+        const legacyParser =
+            candidate && typeof candidate.webPageToEpubItems === "function"
+                ? candidate
+                : initialParser;
 
         if (typeof legacyParser.copyState === "function") {
             legacyParser.copyState(initialParser);

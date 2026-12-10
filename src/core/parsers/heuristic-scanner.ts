@@ -101,10 +101,14 @@ export function isTableOfContents(dom: Document): boolean {
     let node = walker.nextNode();
 
     while (node) {
+        const parent = node.parentElement;
+        if (parent && parent.closest("script, style, noscript")) {
+            node = walker.nextNode();
+            continue;
+        }
         const text = (node.textContent ?? "").trim();
         if (text.length > 0) {
             totalTextLength += text.length;
-            const parent = node.parentElement;
             if (parent && parent.closest("a")) linkTextLength += text.length;
         }
         node = walker.nextNode();
