@@ -64,4 +64,10 @@ describe("removeChapterNumber", () => {
     it("keeps the surrounding spaces out of the result", () => {
         expect(removeChapterNumber("  Chapter 3: The Quiet Sea  ")).toBe("The Quiet Sea");
     });
+
+    it("removes decimal chapter numbers and Simplified Chinese 话", () => {
+        expect(removeChapterNumber("Chapter 12.5: Side Story")).toBe("Side Story");
+        expect(removeChapterNumber("#12.5 Side Story")).toBe("Side Story");
+        expect(removeChapterNumber("第12话 标题")).toBe("标题");
+    });
 });

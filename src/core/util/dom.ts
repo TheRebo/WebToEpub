@@ -85,17 +85,23 @@ export function removeEmptyDivElements(element: Element): void {
 
 /** Remove leading whitespace text nodes from an element. */
 export function removeLeadingWhiteSpace(element: Element): void {
-    const first = element.firstChild;
-    if (first && first.nodeType === Node.TEXT_NODE && first.textContent?.trim() === "") {
-        first.remove();
+    while (
+        element.firstChild &&
+        element.firstChild.nodeType === Node.TEXT_NODE &&
+        element.firstChild.textContent?.trim() === ""
+    ) {
+        element.firstChild.remove();
     }
 }
 
 /** Remove trailing whitespace text nodes from an element. */
 export function removeTrailingWhiteSpace(element: Element): void {
-    const last = element.lastChild;
-    if (last && last.nodeType === Node.TEXT_NODE && last.textContent?.trim() === "") {
-        last.remove();
+    while (
+        element.lastChild &&
+        element.lastChild.nodeType === Node.TEXT_NODE &&
+        element.lastChild.textContent?.trim() === ""
+    ) {
+        element.lastChild.remove();
     }
 }
 
@@ -168,7 +174,7 @@ export function removeShareLinkElements(element: Element): void {
 export function getFirstImgSrc(dom: Document, containerSelector: string): string | null {
     const container = dom.querySelector(containerSelector);
     const img = container?.querySelector("img");
-    const src = img?.getAttribute("src") ?? img?.getAttribute("data-src");
+    const src = img?.getAttribute("src")?.trim() || img?.getAttribute("data-src")?.trim();
     return src || null;
 }
 

@@ -73,6 +73,12 @@ describe("redactUrl", () => {
         expect(redactUrl("not a url ?token=secret")).toBeUndefined();
     });
 
+    it("strips embedded credentials", () => {
+        expect(redactUrl("https://user:secretpass@example.com/ch?token=1")).toBe(
+            "https://example.com/ch",
+        );
+    });
+
     it("returns nothing when there is no URL", () => {
         expect(redactUrl(undefined)).toBeUndefined();
     });

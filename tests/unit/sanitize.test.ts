@@ -62,6 +62,18 @@ describe("sanitizeHtml", () => {
         );
     });
 
+    it("strips srcset XSS with leading or double commas", () => {
+        const svgBypass = sanitizeHtml(
+            '<img srcset="https://example.com/a.png 1x,,data:image/svg+xml;base64,PHN2Zz4= 2x">',
+        );
+        expect(svgBypass).not.toContain("srcset");
+        expect(svgBypass).not.toContain("image/svg+xml");
+
+        const jsBypass = sanitizeHtml('<img srcset=",javascript:alert(1) 1x">');
+        expect(jsBypass).not.toContain("srcset");
+        expect(jsBypass).not.toContain("javascript:");
+    });
+
     it("keeps the text of a removed tag", () => {
         expect(sanitizeHtml("<marquee>still here</marquee>")).toContain("still here");
     });
@@ -321,6 +333,13 @@ describe("isPrivateHost", () => {
             const hostname = new URL(url).hostname;
             expect(isPrivateHost(hostname), `${url} was wrongly named`).toBe(false);
         }
+    });
+
+    it("names expanded loopback, unspecified, and IPv4-compatible zero-prefix IPv6 hosts", () => {
+        expect(isPrivateHost("0:0:0:0:0:0:0:1")).toBe(true);
+        expect(isPrivateHost("[0::1]")).toBe(true);
+        expect(isPrivateHost("0:0:0:0:0:0:0:0")).toBe(true);
+        expect(isPrivateHost("[::0.0.0.2]")).toBe(true);
     });
 
     it("names the local network suffix", () => {

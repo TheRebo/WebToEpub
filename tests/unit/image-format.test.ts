@@ -100,6 +100,37 @@ describe("sniff", () => {
     it("does not recognise nothing at all", () => {
         expect(sniff(new Uint8Array(0))).toBeUndefined();
     });
+
+    it("recognises an AVIF whose major brand is mif1 with avif in compatible_brands", () => {
+        // ftyp box: size=24, type="ftyp", major="mif1", minor=0, compat=["miaf", "avif"]
+        const mif1Avif = new Uint8Array([
+            0,
+            0,
+            0,
+            24,
+            0x66,
+            0x74,
+            0x79,
+            0x70, // ftyp
+            0x6d,
+            0x69,
+            0x66,
+            0x31, // mif1
+            0,
+            0,
+            0,
+            0, // minor_version
+            0x6d,
+            0x69,
+            0x61,
+            0x66, // miaf
+            0x61,
+            0x76,
+            0x69,
+            0x66, // avif
+        ]);
+        expect(sniff(mif1Avif)).toEqual({ mediaType: "image/avif", extension: "avif" });
+    });
 });
 
 describe("imageFormatOf", () => {
@@ -153,5 +184,12 @@ describe("imageFormatOf", () => {
             expect(format, type).toBeDefined();
             expect(format?.extension, type).not.toBe("bin");
         }
+    });
+
+    it("strips MIME parameters from the declared Content-Type", () => {
+        expect(imageFormatOf(new Uint8Array(0), "image/svg+xml; charset=utf-8")).toEqual({
+            mediaType: "image/svg+xml",
+            extension: "svg",
+        });
     });
 });

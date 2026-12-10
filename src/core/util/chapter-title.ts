@@ -40,16 +40,19 @@ const CHAPTER_WORDS = [
  * of the title, so that the title is left tidy.
  */
 const PATTERNS: RegExp[] = [
-    // "Chapter 12: The Quiet Sea", "Chapter 12 - The Quiet Sea".
-    new RegExp(`^\\s*(?:${CHAPTER_WORDS})\\s*\\.?\\s*\\d+\\s*(?:[-–—:：.、)\\]|])\\s*`, "i"),
-    // "#12 The Quiet Sea", "# 12: The Quiet Sea".
-    /^#\s*\d+\s*(?:[-–—:：.、)\]|])?\s*/,
-    // "12. The Quiet Sea", "12) The Quiet Sea", "12 - The Quiet Sea".
-    /^\s*\d+\s*(?:[-–—:：.、)\]|])\s+/,
+    // "Chapter 12: The Quiet Sea", "Chapter 12.5 - The Quiet Sea".
+    new RegExp(
+        `^\\s*(?:${CHAPTER_WORDS})\\s*\\.?\\s*\\d+(?:\\.\\d+)?\\s*(?:[-–—:：.、)\\]|])\\s*`,
+        "i",
+    ),
+    // "#12 The Quiet Sea", "# 12.5: The Quiet Sea".
+    /^#\s*\d+(?:\.\d+)?\s*(?:[-–—:：.、)\]|])?\s*/,
+    // "12. The Quiet Sea", "12.5) The Quiet Sea", "12 - The Quiet Sea".
+    /^\s*\d+(?:\.\d+)?\s*(?:[-–—:：.、)\]|])\s+/,
     // "Chapter 12 The Quiet Sea", where the author left out the separator.
-    new RegExp(`^\\s*(?:${CHAPTER_WORDS})\\s*\\.?\\s*\\d+\\s+`, "i"),
-    // "第12話" — the number follows the word in Japanese and Chinese.
-    /^\s*第\s*\d+\s*(?:[話話章回卷])?\s*[:：.、-]?\s*/,
+    new RegExp(`^\\s*(?:${CHAPTER_WORDS})\\s*\\.?\\s*\\d+(?:\\.\\d+)?\\s+`, "i"),
+    // "第12話" / "第12话" — the number follows the word in Japanese and Chinese.
+    /^\s*第\s*\d+(?:\.\d+)?\s*(?:[話话章回卷])?\s*[:：.、-]?\s*/,
 ];
 
 /**

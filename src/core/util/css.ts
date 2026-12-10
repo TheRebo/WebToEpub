@@ -30,10 +30,19 @@
 export function isSyntacticallyPlausible(selector: string): boolean {
     if (selector.trim() === "") return false;
 
-    let depth = 0;
+    const stack: string[] = [];
     let quote: string | undefined;
+    let escaped = false;
 
     for (const character of selector) {
+        if (escaped) {
+            escaped = false;
+            continue;
+        }
+        if (character === "\\") {
+            escaped = true;
+            continue;
+        }
         if (quote !== undefined) {
             if (character === quote) quote = undefined;
             continue;
@@ -42,17 +51,20 @@ export function isSyntacticallyPlausible(selector: string): boolean {
             quote = character;
             continue;
         }
-        if (character === "(" || character === "[") {
-            depth += 1;
+        if (character === "(") {
+            stack.push(")");
+            continue;
+        }
+        if (character === "[") {
+            stack.push("]");
             continue;
         }
         if (character === ")" || character === "]") {
-            depth -= 1;
-            if (depth < 0) return false;
+            if (stack.pop() !== character) return false;
         }
     }
 
-    return depth === 0 && quote === undefined;
+    return !escaped && stack.length === 0 && quote === undefined;
 }
 
 /**

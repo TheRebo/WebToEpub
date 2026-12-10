@@ -189,6 +189,25 @@ describe("serializeAsXml", () => {
 
         expect(xml).not.toContain("xmlns=");
     });
+
+    it("drops invalid XML QName attributes and adds xmlns to HTML5 inline SVG", () => {
+        const document = new DOMParser().parseFromString(
+            '<p :click="x" a:b:c="1">ok</p><svg viewBox="0 0 10 10"><rect /></svg>',
+            "text/html",
+        );
+        const xml = serializeAsXml(document.body);
+        expect(xml).not.toContain(":click");
+        expect(xml).not.toContain("a:b:c");
+        expect(xml).toContain('xmlns="http://www.w3.org/2000/svg"');
+        parseXml(`<root>${xml}</root>`);
+    });
+
+    it("preserves non-BMP emojis and CJK Extension B characters", () => {
+        const body = chapterBody("<p>Hello 😀 𠀀 world</p>");
+        expect(body).toContain("😀");
+        expect(body).toContain("𠀀");
+        parseXml(body);
+    });
 });
 
 describe("a packed chapter", () => {

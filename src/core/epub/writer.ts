@@ -186,7 +186,8 @@ export function buildPackageXml(document: EpubDocument): string {
     // It must not be empty. An empty element is not a valid date, and a
     // validator rejects the book — which happens whenever a book is read
     // from somewhere that did not carry the date, and written again.
-    const modifiedValue = metadata.modified ?? new Date().toISOString().replace(/\.\d+Z$/, "Z");
+    const modifiedValue =
+        metadata.modified?.trim() || new Date().toISOString().replace(/\.\d+Z$/, "Z");
     const modified = isEpub3
         ? `    <meta property="dcterms:modified">${escapeXml(modifiedValue)}</meta>\n`
         : "";
@@ -236,11 +237,13 @@ export function buildNcxXml(document: EpubDocument): string {
         )
         .join("\n");
 
+    const depth = Math.max(1, maxTocDepth(document.toc));
+
     return `<?xml version="1.0" encoding="UTF-8"?>
 <ncx xmlns="http://www.daisy.org/z3986/2005/ncx/" version="2005-1">
   <head>
     <meta name="dtb:uid" content="${escapeXmlAttribute(document.package.metadata.identifier)}"/>
-    <meta name="dtb:depth" content="1"/>
+    <meta name="dtb:depth" content="${depth}"/>
     <meta name="dtb:totalPageCount" content="0"/>
     <meta name="dtb:maxPageNumber" content="0"/>
   </head>
@@ -250,6 +253,15 @@ ${points}
   </navMap>
 </ncx>
 `;
+}
+
+function maxTocDepth(points: readonly NavigationPoint[]): number {
+    let max = 0;
+    for (const point of points) {
+        const depth = 1 + maxTocDepth(point.children);
+        if (depth > max) max = depth;
+    }
+    return max;
 }
 
 /**

@@ -22,8 +22,9 @@
  * control characters are the point: the pattern has to name them to remove
  * them.
  */
-// eslint-disable-next-line no-control-regex -- the control characters are what is being removed
-const ILLEGAL_CHARACTERS = /[^\u0009\u000A\u000D\u0020-\uD7FF\uE000-\uFFFD]/g;
+const ILLEGAL_CHARACTERS =
+    // eslint-disable-next-line no-control-regex -- the control characters are what is being removed
+    /[^\u{9}\u{A}\u{D}\u{20}-\u{D7FF}\u{E000}-\u{FFFD}\u{10000}-\u{10FFFF}]/gu;
 
 /**
  * Remove the characters XML does not allow.

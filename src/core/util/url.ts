@@ -64,6 +64,8 @@ export function redactUrl(url: string | undefined): string | undefined {
     if (!url) return undefined;
     try {
         const parsed = new URL(url);
+        parsed.username = "";
+        parsed.password = "";
         parsed.search = "";
         parsed.hash = "";
         return parsed.toString();

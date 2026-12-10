@@ -12,6 +12,8 @@
  * with nothing, so a typo is visible instead of silently changing the name.
  */
 
+import { safeForFileName } from "./primitives";
+
 /** The template used when the user has not set one. */
 export const DEFAULT_FILENAME_TEMPLATE = "{title}";
 
@@ -50,12 +52,16 @@ export function applyFilenameTemplate(template: string, context: FileNameContext
     if (trimmed === "") return context.title.trim();
 
     let filled = trimmed;
+    let hadEmptyPlaceholder = false;
     for (const [placeholder, key] of Object.entries(PLACEHOLDERS)) {
-        const value = key === "title" ? context.title : (context.author ?? "");
-        filled = filled.split(placeholder).join(value.trim());
+        const value = (key === "title" ? context.title : (context.author ?? "")).trim();
+        if (trimmed.includes(placeholder)) {
+            if (value === "") hadEmptyPlaceholder = true;
+            filled = filled.split(placeholder).join(value);
+        }
     }
 
-    return tidy(filled);
+    return hadEmptyPlaceholder ? tidy(filled) : filled.replace(/\s{2,}/g, " ").trim();
 }
 
 /**
@@ -93,20 +99,7 @@ function tidy(text: string): string {
  * @returns The safe name.
  */
 export function sanitizeFileName(title: string, maxLength = 120): string {
-    let safe = title
-        .replace(/[\\/:*?"<>|]/g, "-")
-        .replace(/^[\s.]+|[\s.]+$/g, "")
-        .replace(/\s+/g, " ")
-        .trim();
-    safe = [...safe]
-        .filter((character) => {
-            const code = character.charCodeAt(0);
-            return code > 0x1f && !(code >= 0x7f && code <= 0x9f);
-        })
-        .join("");
-    if (!safe) safe = "untitled";
-    if (safe.length > maxLength) safe = safe.slice(0, maxLength).trim();
-    return safe;
+    return safeForFileName(title, maxLength);
 }
 
 /**

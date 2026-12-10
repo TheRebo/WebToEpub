@@ -43,6 +43,15 @@ describe("applyFilenameTemplate", () => {
     it("uses the title when the template is empty", () => {
         expect(applyFilenameTemplate("   ", { title: "A Story" })).toBe("A Story");
     });
+
+    it("does not strip leading joiners or brackets from titles when no placeholder is empty", () => {
+        expect(applyFilenameTemplate("{title}", { title: "By the Grace of the Gods" })).toBe(
+            "By the Grace of the Gods",
+        );
+        expect(applyFilenameTemplate("{title}", { title: "[System] Awakened" })).toBe(
+            "[System] Awakened",
+        );
+    });
 });
 
 describe("sanitizeFileName", () => {
@@ -65,6 +74,12 @@ describe("sanitizeFileName", () => {
 
     it("shortens a name that is too long", () => {
         expect(sanitizeFileName("a".repeat(200)).length).toBeLessThanOrEqual(120);
+    });
+
+    it("escapes Windows reserved device names and strips control characters before trimming", () => {
+        expect(sanitizeFileName("CON")).toBe("_CON");
+        expect(sanitizeFileName("\u0000   \u0000")).toBe("untitled");
+        expect(sanitizeFileName("foo.\u0007")).toBe("foo");
     });
 });
 

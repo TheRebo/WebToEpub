@@ -40,7 +40,8 @@ export function parseSrcset(srcset: string | null): SrcsetCandidate[] {
     const queue = srcset.split(/[\t\n\f\r ]+/).filter((token) => token.length > 0);
 
     while (queue.length > 0) {
-        const url = queue.shift() as string;
+        const url = (queue.shift() as string).replace(/^,+/, "");
+        if (!url) continue;
 
         // A URL that ends with a comma closes the candidate: it has no
         // descriptor of its own.
@@ -60,16 +61,10 @@ export function parseSrcset(srcset: string | null): SrcsetCandidate[] {
             // The descriptor and the next candidate share a token.
             const comma = next.indexOf(",");
             const descriptor = next.slice(0, comma);
-            const remainder = next.slice(comma + 1);
+            const remainder = next.slice(comma + 1).replace(/^,+/, "");
             queue.shift();
             if (remainder) queue.unshift(remainder);
             candidates.push({ url, descriptor });
-            continue;
-        }
-
-        if (next.endsWith(",")) {
-            queue.shift();
-            candidates.push({ url, descriptor: next.replace(/,+$/, "") });
             continue;
         }
 
@@ -117,9 +112,14 @@ function pickLargest(candidates: readonly SrcsetCandidate[]): SrcsetCandidate {
         return largestOf(candidates, widths as number[]);
     }
 
-    const densities = candidates.map((candidate) => parseDensity(candidate.descriptor));
-    if (densities.every((density) => density !== undefined)) {
-        return largestOf(candidates, densities as number[]);
+    const hasExplicitDensity = candidates.some((candidate) =>
+        /^(\d+(?:\.\d+)?)x$/.test(candidate.descriptor.trim()),
+    );
+    if (hasExplicitDensity) {
+        const densities = candidates.map((candidate) => parseDensity(candidate.descriptor, true));
+        if (densities.every((density) => density !== undefined)) {
+            return largestOf(candidates, densities as number[]);
+        }
     }
 
     const last = candidates[candidates.length - 1];
@@ -148,8 +148,10 @@ function parseWidth(descriptor: string): number | undefined {
 }
 
 /** The density an `x` descriptor describes, if it is one. */
-function parseDensity(descriptor: string): number | undefined {
-    const match = /^(\d+(?:\.\d+)?)x$/.exec(descriptor.trim());
+function parseDensity(descriptor: string, allowOmitted = false): number | undefined {
+    const trimmed = descriptor.trim();
+    if (allowOmitted && trimmed === "") return 1;
+    const match = /^(\d+(?:\.\d+)?)x$/.exec(trimmed);
     if (!match) return undefined;
     return Number(match[1]);
 }
@@ -294,12 +296,15 @@ export function rewriteImageElements(
                 image.setAttribute("src", href);
                 changed = true;
             }
-        } else if (src !== null && !isPackagedReference(src) && isFetchable(src, baseUrl)) {
+        } else if (
+            (src !== null && !isPackagedReference(src) && isFetchable(src, baseUrl)) ||
+            (src === null && srcset !== null && kept.length === 0)
+        ) {
             // Nothing about this image is in the book. The element is removed
-            // rather than left pointing at the site's own servers: a reader
-            // that can reach the site would fetch the picture from the network
-            // every time the chapter is opened, and one that cannot shows a
-            // broken picture.
+            // rather than left pointing at the site's own servers (or left as
+            // an empty <img> without a src): a reader that can reach the site
+            // would fetch the picture from the network every time the chapter is
+            // opened, and one that cannot shows a broken picture.
             removeImageElement(image);
             changed = true;
         }

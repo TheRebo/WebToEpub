@@ -310,11 +310,11 @@ export function packEpub(chapters: ChapterToPack[], metadata: PackMetadata): Pac
         // packaged image rather than at the site's own servers. A caller that
         // already rewrote them is not disturbed, and a chapter with no images
         // at all still has its stray references removed.
-        const contentHtml = rewriteImageHrefs(
-            chapter.contentHtml,
-            chapter.images ?? new Map<string, ImageData>(),
-            chapter.sourceUrl,
-        );
+        const validImages = new Map<string, ImageData>();
+        for (const [url, image] of chapter.images ?? []) {
+            if (image.data.length > 0) validImages.set(url, image);
+        }
+        const contentHtml = rewriteImageHrefs(chapter.contentHtml, validImages, chapter.sourceUrl);
 
         const body = buildChapterBody({ ...chapter, contentHtml });
 
@@ -425,7 +425,7 @@ export function packEpub(chapters: ChapterToPack[], metadata: PackMetadata): Pac
         identifier: `urn:uuid:${crypto.randomUUID()}`,
         // The date the book was generated. EPUB 3 requires it, and a reader's
         // library uses it to tell an update from a re-download.
-        modified: metadata.modified ?? new Date().toISOString().replace(/\.\d+Z$/, "Z"),
+        modified: metadata.modified?.trim() || new Date().toISOString().replace(/\.\d+Z$/, "Z"),
         coverId: coverPath
             ? manifest.find((item) => item.properties?.includes("cover-image"))?.id
             : undefined,

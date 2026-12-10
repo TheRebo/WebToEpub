@@ -89,7 +89,7 @@ export function serializeAsXml(fragment: DocumentFragment | HTMLElement): string
  * @param node The node to serialise.
  * @returns The node, as XML.
  */
-function serializeNode(node: Node): string {
+function serializeNode(node: Node, parentNamespace = XHTML_NAMESPACE): string {
     // A comment carries no content a reader needs, and its text can hold
     // anything at all.
     if (node.nodeType === 8) return "";
@@ -106,8 +106,17 @@ function serializeNode(node: Node): string {
 
     const element = node as Element;
     const tag = elementName(element);
+    const namespace = element.namespaceURI ?? parentNamespace;
 
     let output = `<${tag}`;
+
+    if (
+        namespace === SVG_NAMESPACE &&
+        parentNamespace !== SVG_NAMESPACE &&
+        !element.hasAttribute("xmlns")
+    ) {
+        output += ` xmlns="${SVG_NAMESPACE}"`;
+    }
 
     for (const attribute of Array.from(element.attributes)) {
         // A namespace declaration is kept, except for the one the chapter's
@@ -137,7 +146,7 @@ function serializeNode(node: Node): string {
     output += ">";
 
     for (const child of Array.from(element.childNodes)) {
-        output += serializeNode(child);
+        output += serializeNode(child, namespace);
     }
 
     return `${output}</${tag}>`;
@@ -156,9 +165,8 @@ function serializeNode(node: Node): string {
  */
 function isXmlAttributeName(name: string): boolean {
     if (!name) return false;
-    // The XML name rule: a letter or an underscore, then letters, digits,
-    // hyphens, dots, underscores or colons.
-    return /^[A-Za-z_:][A-Za-z0-9._:-]*$/.test(name);
+    // XML QName rule: NCName with an optional `prefix:localName`.
+    return /^[A-Za-z_][A-Za-z0-9._-]*(?::[A-Za-z_][A-Za-z0-9._-]*)?$/.test(name);
 }
 
 /**

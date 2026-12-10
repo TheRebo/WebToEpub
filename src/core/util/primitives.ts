@@ -65,7 +65,11 @@ function isControlCharacter(character: string): boolean {
 }
 
 export function safeForFileName(title: string, maxLength = 120): string {
-    let safe = title
+    // Control characters, removed first so whitespace/dot trimming cannot leave
+    // trailing dots or whitespace behind when a control character separated them.
+    let safe = [...title]
+        .filter((character) => !isControlCharacter(character))
+        .join("")
         // Path separators and characters that are illegal on Windows.
         .replace(/[\\/:*?"<>|]/g, "-")
         // Leading and trailing dots and spaces, which Windows silently strips.
@@ -74,16 +78,15 @@ export function safeForFileName(title: string, maxLength = 120): string {
         .replace(/\s+/g, " ")
         .trim();
 
-    // Control characters, removed by code point rather than by pattern.
-    safe = [...safe].filter((character) => !isControlCharacter(character)).join("");
-
     if (safe.length === 0) safe = "untitled";
     if (RESERVED_FILENAMES.test(safe)) safe = `_${safe}`;
 
-    if (safe.length > maxLength) {
-        safe = safe.slice(0, maxLength).trim();
+    const codePoints = [...safe];
+    if (codePoints.length > maxLength) {
+        safe = codePoints.slice(0, maxLength).join("").trim();
         // Truncation can leave a trailing dot or space behind.
         safe = safe.replace(/[\s.]+$/g, "");
+        if (safe.length === 0) safe = "untitled";
     }
 
     return safe;

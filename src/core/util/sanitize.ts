@@ -184,7 +184,13 @@ function sanitiseHook(_domPurify: typeof DOMPurify): void {
  * @returns Whether the URL is dangerous.
  */
 function isUnsafeUrl(value: string): boolean {
-    const trimmed = value.trim().toLowerCase();
+    let start = 0;
+    while (start < value.length) {
+        const code = value.charCodeAt(start);
+        if (code <= 0x20 || code === 0x2c /* ',' */) start += 1;
+        else break;
+    }
+    const trimmed = value.slice(start).trim().toLowerCase();
     if (trimmed.startsWith("javascript:") || trimmed.startsWith("vbscript:")) return true;
     return trimmed.startsWith("data:") && !isAllowedDataUrl(trimmed);
 }
@@ -399,12 +405,16 @@ function isPrivateIpv6(address: string): boolean {
     if (!groups) return false;
 
     // `::ffff:0:0/96` — IPv4-mapped addresses, and `::/96` — IPv4-compatible
-    // addresses. Both carry a whole IPv4 address in their last four bytes, and
-    // the URL parser has already rewritten it into hexadecimal, so it is read
-    // back out of the groups rather than out of the text.
+    // addresses (plus `::` and `::1` in any expanded spelling such as
+    // `0:0:0:0:0:0:0:1`). Both carry a whole IPv4 address in their last four
+    // bytes, and the URL parser has already rewritten it into hexadecimal, so it
+    // is read back out of the groups rather than out of the text.
     const isMapped = groups.slice(0, 5).every((group) => group === 0) && groups[5] === 0xffff;
-    const isCompatible = groups.slice(0, 6).every((group) => group === 0) && groups[6] !== 0;
-    if (isMapped || isCompatible) {
+    const isZeroPrefix = groups.slice(0, 6).every((group) => group === 0);
+    if (isZeroPrefix && groups[6] === 0 && (groups[7] === 0 || groups[7] === 1)) {
+        return true;
+    }
+    if (isMapped || isZeroPrefix) {
         const octets = [
             (groups[6] as number) >> 8,
             (groups[6] as number) & 0xff,

@@ -129,7 +129,7 @@ function isSvg(data: Uint8Array): boolean {
  *   extension can write.
  */
 export function imageFormatOf(data: Uint8Array, declared?: string): ImageFormat | undefined {
-    const declaredType = declared?.trim().toLowerCase() ?? "";
+    const declaredType = declared?.split(";")[0]?.trim().toLowerCase() ?? "";
 
     // The bytes are checked first when they say something definite, so that a
     // server cannot label a PNG as a JPEG and have the book carry a picture
@@ -182,12 +182,30 @@ export function sniff(data: Uint8Array): ImageFormat | undefined {
     if (data.length >= 12) {
         const boxType = new TextDecoder("utf-8", { fatal: false }).decode(data.subarray(4, 8));
         if (boxType === "ftyp") {
-            // The brand is four bytes and is the format's own name: "avif" for
-            // an AVIF, "heic" for a HEIC. The compatible brands follow it.
-            const brand = new TextDecoder("utf-8", { fatal: false }).decode(data.subarray(8, 12));
-            const name = brand.trim().toLowerCase();
-            if (name === "avif" || name === "avis") {
+            const boxSize =
+                (((data[0] ?? 0) << 24) |
+                    ((data[1] ?? 0) << 16) |
+                    ((data[2] ?? 0) << 8) |
+                    (data[3] ?? 0)) >>>
+                0;
+            const limit = boxSize >= 12 ? Math.min(boxSize, data.length) : data.length;
+            const decoder = new TextDecoder("utf-8", { fatal: false });
+            const isAvifBrand = (offset: number): boolean => {
+                if (offset + 4 > limit) return false;
+                const name = decoder
+                    .decode(data.subarray(offset, offset + 4))
+                    .trim()
+                    .toLowerCase();
+                return name === "avif" || name === "avis";
+            };
+            // Check major_brand at offset 8, then compatible_brands from offset 16.
+            if (isAvifBrand(8)) {
                 return { mediaType: "image/avif", extension: "avif" };
+            }
+            for (let offset = 16; offset + 4 <= limit; offset += 4) {
+                if (isAvifBrand(offset)) {
+                    return { mediaType: "image/avif", extension: "avif" };
+                }
             }
             // A HEIC is not a picture the extension writes, and a file that
             // says it is a HEIC and is not an AVIF is not a picture at all.
