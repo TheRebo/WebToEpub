@@ -496,12 +496,15 @@ function firstText(dom: Document, name: string): string | undefined {
  */
 export function decodeDataUrl(text: string): { bytes: Uint8Array; mediaType: string } | undefined {
     const trimmed = text.trim();
-    const match = /^data:([^;,]*)(;base64)?,([\s\S]*)$/.exec(trimmed);
+    const match = /^data:([^,]*),([\s\S]*)$/i.exec(trimmed);
     if (!match) return undefined;
 
-    const mediaType = match[1] || "application/octet-stream";
-    const isBase64 = Boolean(match[2]);
-    const payload = match[3] ?? "";
+    const headerParts = (match[1] ?? "").split(";");
+    const mediaType = headerParts[0]?.trim() || "application/octet-stream";
+    const lastPart =
+        headerParts.length > 1 ? headerParts[headerParts.length - 1]?.trim().toLowerCase() : "";
+    const isBase64 = lastPart === "base64";
+    const payload = match[2] ?? "";
 
     try {
         if (isBase64) {

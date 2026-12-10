@@ -104,6 +104,7 @@ describe("validateHostName", () => {
         expect(validateHostName("")).toBeNull();
         expect(validateHostName("   ")).toBeNull();
         expect(validateHostName("not a host")).toBeNull();
+        expect(validateHostName("www..")).toBeNull();
     });
 });
 
@@ -137,6 +138,16 @@ describe("validateSiteSelectorConfig", () => {
 
     it("defaults the optional fields to empty strings", () => {
         const config = validateSiteSelectorConfig({ contentCss: "div.chapter" });
+        expect(config?.titleCss).toBe("");
+        expect(config?.removeCss).toBe("");
+    });
+
+    it("clears unparsable optional selectors", () => {
+        const config = validateSiteSelectorConfig({
+            contentCss: "div.chapter",
+            titleCss: "h1[",
+            removeCss: ".ad(",
+        });
         expect(config?.titleCss).toBe("");
         expect(config?.removeCss).toBe("");
     });
@@ -314,6 +325,12 @@ describe("the CSS helpers", () => {
 
     it("rejects an empty selector", () => {
         expect(isSyntacticallyPlausible("   ")).toBe(false);
+    });
+
+    it("rejects mismatched bracket types and accepts escaped characters", () => {
+        expect(isSyntacticallyPlausible('div[class="a")')).toBe(false);
+        expect(isSyntacticallyPlausible("div.w-\\[100px\\]")).toBe(true);
+        expect(isSyntacticallyPlausible('a[title="foo\\"bar"]')).toBe(true);
     });
 
     it("accepts the ordinary shapes", () => {

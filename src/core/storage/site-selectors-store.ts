@@ -66,10 +66,21 @@ export function validateSiteSelectorConfig(value: unknown): SiteSelectorConfig |
     if (typeof contentCss !== "string" || contentCss.trim() === "") return null;
     if (!isParsableSelector(contentCss)) return null;
 
+    const titleCss =
+        typeof source.titleCss === "string" &&
+        (source.titleCss.trim() === "" || isParsableSelector(source.titleCss))
+            ? source.titleCss
+            : "";
+    const removeCss =
+        typeof source.removeCss === "string" &&
+        (source.removeCss.trim() === "" || isParsableSelector(source.removeCss))
+            ? source.removeCss
+            : "";
+
     return {
         contentCss,
-        titleCss: typeof source.titleCss === "string" ? source.titleCss : "",
-        removeCss: typeof source.removeCss === "string" ? source.removeCss : "",
+        titleCss,
+        removeCss,
         testUrl: typeof source.testUrl === "string" ? source.testUrl : "",
     };
 }
@@ -138,7 +149,8 @@ export function validateHostName(hostName: string): string | null {
     const withoutDot = hostname.endsWith(".") ? hostname.slice(0, -1) : hostname;
     if (withoutDot === "") return null;
 
-    return normaliseHostName(withoutDot);
+    const normalised = normaliseHostName(withoutDot);
+    return normalised === "" ? null : normalised;
 }
 
 /**
@@ -302,7 +314,7 @@ export class SiteSelectorStore {
 
     /** Write the cache to storage. */
     async #persist(cache: Map<string, SiteSelectorConfig>): Promise<void> {
-        const plain: Record<string, SiteSelectorConfig> = {};
+        const plain = Object.create(null) as Record<string, SiteSelectorConfig>;
         for (const [hostName, config] of cache) plain[hostName] = config;
         await this.#storage.set({ [SITE_SELECTORS_KEY]: plain });
     }

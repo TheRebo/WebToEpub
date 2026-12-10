@@ -256,6 +256,12 @@ describe("parseLibraryExport", () => {
         const books = await parseLibraryExport(bytes);
         expect(books).toHaveLength(0);
     });
+
+    it("decodes data URLs with RFC 2397 media-type parameters", () => {
+        const decoded = decodeDataUrl("data:image/png;charset=utf-8;base64,AQID");
+        expect(decoded?.mediaType).toBe("image/png");
+        expect(Array.from(decoded?.bytes ?? [])).toEqual([1, 2, 3]);
+    });
 });
 
 describe("parseLibraryExport limits", () => {

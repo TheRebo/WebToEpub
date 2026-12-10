@@ -91,7 +91,11 @@ export function parseSettingsFile(text: string): SettingsFileResult {
         return { ok: false, problem: "wrong-file" };
     }
 
-    if (typeof file.settings !== "object" || file.settings === null) {
+    if (
+        typeof file.settings !== "object" ||
+        file.settings === null ||
+        Array.isArray(file.settings)
+    ) {
         return { ok: false, problem: "damaged" };
     }
 

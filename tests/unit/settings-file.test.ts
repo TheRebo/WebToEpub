@@ -102,4 +102,16 @@ describe("the settings file", () => {
         expect(result.settings.images).not.toHaveProperty("compress");
         expect(result.settings.images).not.toHaveProperty("maxResolution");
     });
+
+    it("rejects a JSON array for settings as damaged", () => {
+        const result = parseSettingsFile(
+            JSON.stringify({
+                format: SETTINGS_FILE_FORMAT,
+                version: SETTINGS_FILE_VERSION,
+                settings: [],
+            }),
+        );
+
+        expect(result).toEqual({ ok: false, problem: "damaged" });
+    });
 });
