@@ -25,11 +25,7 @@ export default defineConfig({
             provider: "v8",
             reportsDirectory: "coverage",
             include: ["src/core/**/*.ts", "src/ui/**/*.ts"],
-            exclude: [
-                "src/core/parsers/legacy/**",
-                "src/core/parsers/legacy-parsers.ts",
-                "src/types/**",
-            ],
+            exclude: ["src/types/**"],
         },
     },
 });

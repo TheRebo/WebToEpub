@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import {
     convertPreTagToPTags,
-    elementText,
     getFirstImgSrc,
     hyperLinkToChapter,
     hyperlinksToChapterList,
@@ -246,18 +245,6 @@ describe("resolveUrl", () => {
 
     it("returns null for a URL that cannot be resolved", () => {
         expect(resolveUrl("http://", "not a base")).toBeNull();
-    });
-});
-
-describe("elementText", () => {
-    it("normalises the whitespace", () => {
-        const dom = parse("<p>  a \n  b  </p>");
-        expect(elementText(dom.querySelector("p"))).toBe("a b");
-    });
-
-    it("returns an empty string for a missing element", () => {
-        expect(elementText(null)).toBe("");
-        expect(elementText(undefined)).toBe("");
     });
 });
 

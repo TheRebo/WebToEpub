@@ -8,8 +8,6 @@
  * The appearance settings apply *live*, as they are changed, so the user
  * chooses the theme by looking at it rather than by imagining it.
  */
-import "../../components/base";
-import "../../components/icons";
 import "../../components/k-button";
 import "../../components/k-dialog";
 import "../../components/k-field";

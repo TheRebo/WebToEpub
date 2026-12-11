@@ -27,7 +27,7 @@ export interface AppearanceSettings {
 }
 
 /** The per-story settings. */
-export interface StorySettings {
+interface StorySettings {
     /** The filename template. */
     filenameTemplate: string;
     /** The default language. */
@@ -41,7 +41,7 @@ export interface StorySettings {
 }
 
 /** The EPUB settings. */
-export interface EpubSettings {
+interface EpubSettings {
     /** The EPUB version. */
     version: 2 | 3;
     /** Whether to add an information page. */
@@ -53,7 +53,7 @@ export interface EpubSettings {
 }
 
 /** The image settings. */
-export interface ImageSettings {
+interface ImageSettings {
     /** Whether to skip images entirely. */
     skipImages: boolean;
     /** Whether to remove duplicate images. */
@@ -65,7 +65,7 @@ export interface ImageSettings {
 }
 
 /** The behaviour settings. */
-export interface BehaviourSettings {
+interface BehaviourSettings {
     /** Whether to skip chapters that fail to fetch. */
     skipFailedChapters: boolean;
     /** Whether to retry on an empty page. */
@@ -88,7 +88,7 @@ export interface BehaviourSettings {
 }
 
 /** The advanced settings. */
-export interface AdvancedSettings {
+interface AdvancedSettings {
     /** Whether developer diagnostics are enabled. */
     diagnostics: boolean;
 }
@@ -452,15 +452,5 @@ export class SettingsStore {
     /** Clear the cache, so the next read comes from storage. */
     invalidate(): void {
         this.#cache = undefined;
-    }
-
-    /**
-     * The settings the store already holds, without reading storage.
-     *
-     * @returns The cached settings, or `undefined` when nothing has been read
-     *   yet.
-     */
-    cached(): Settings | undefined {
-        return this.#cache;
     }
 }

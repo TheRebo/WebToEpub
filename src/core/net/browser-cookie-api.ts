@@ -44,7 +44,7 @@ interface BrowserPartitionKey {
 /**
  * The cookie API the browser exposes, narrowed to what the bridge needs.
  */
-export interface BrowserCookieApi {
+interface BrowserCookieApi {
     getAll(details: {
         url?: string;
         domain?: string;

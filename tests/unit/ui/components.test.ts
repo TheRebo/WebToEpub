@@ -401,13 +401,15 @@ describe("k-list", () => {
             const before = shadow(list).activeElement as HTMLElement | null;
             expect(before?.dataset["index"]).toBe("1");
 
-            // The list re-renders — a state change, say. The focused row is
-            // rebuilt, so the focus has to be put back on it, or it falls to
-            // the document and the list loses its tab stop.
-            (list as unknown as { setState(id: string, state: string): void }).setState(
-                "chapter-1",
-                "loaded",
-            );
+            // The list re-renders — e.g. a chapter's state changing via setItems.
+            // The focused row is rebuilt, so the focus has to be put back on it,
+            // or it falls to the document and the list loses its tab stop.
+            const updated = Array.from({ length: 500 }, (_, i) => ({
+                id: `chapter-${i}`,
+                title: `Chapter ${i}`,
+                ...(i === 1 ? { state: "loaded" as const } : {}),
+            }));
+            (list as unknown as { setItems(items: unknown[]): void }).setItems(updated);
 
             const after = shadow(list).activeElement as HTMLElement | null;
             expect(after).not.toBeNull();

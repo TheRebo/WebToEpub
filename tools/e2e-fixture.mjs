@@ -19,7 +19,7 @@
 import { createServer } from "node:http";
 
 /** The number of chapters the fixture serves. */
-export const CHAPTER_COUNT = 12;
+const CHAPTER_COUNT = 12;
 
 /**
  * A small placeholder cover, as an SVG.

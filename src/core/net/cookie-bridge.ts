@@ -289,6 +289,3 @@ function isCookieForDomain(cookieDomain: string, targetDomain: string): boolean 
     if (cookie === target) return true;
     return target.endsWith(`.${cookie}`);
 }
-
-/** The registrable domain of a hostname, re-exported for convenience. */
-export { registrableDomain };

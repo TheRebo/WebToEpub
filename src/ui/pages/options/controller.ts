@@ -53,7 +53,7 @@ import type { HashPort } from "./hash";
  * translatable. The keys are resolved at render time, which means a language
  * change takes effect without rebuilding the page.
  */
-export const GROUPS: GroupSpec[] = [
+const GROUPS: GroupSpec[] = [
     {
         id: "appearance",
         title: "optionsAppearance",
@@ -221,7 +221,7 @@ export const GROUPS: GroupSpec[] = [
 ];
 
 /** The settings store, as the controller uses it. */
-export interface SettingsStorePort {
+interface SettingsStorePort {
     /** Read the settings. */
     get(): Promise<Settings>;
     /** Write part of the settings, and return the whole result. */
@@ -233,7 +233,7 @@ export interface SettingsStorePort {
 }
 
 /** The theme controller, as the controller uses it. */
-export interface ThemePort {
+interface ThemePort {
     /** Start listening for the system theme. */
     start(): void;
     /** Apply the appearance settings. */
@@ -278,7 +278,7 @@ export interface HostAccessPort {
 }
 
 /** The controller's dependencies. */
-export interface OptionsControllerOptions {
+interface OptionsControllerOptions {
     /** Where the page is built. */
     root: HTMLElement;
     /** The settings store. */
@@ -1070,7 +1070,7 @@ function coerce(previous: unknown, value: unknown): unknown {
 }
 
 /** Flatten the settings into a map of dotted paths. */
-export function flatten(settings: Settings): Record<string, unknown> {
+function flatten(settings: Settings): Record<string, unknown> {
     const result: Record<string, unknown> = {};
     for (const [group, values] of Object.entries(settings)) {
         if (group === "onboardingComplete") continue;

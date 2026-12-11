@@ -11,9 +11,6 @@
  */
 import { tDynamic } from "../i18n";
 
-/** The parts of a component's shadow DOM that can be styled from outside. */
-export type PartName = string;
-
 /** A base class for the components. */
 export abstract class KComponent extends HTMLElement {
     /** The shadow root. */
@@ -142,16 +139,6 @@ export abstract class KComponent extends HTMLElement {
         this.dispatchEvent(new CustomEvent(name, { detail, bubbles: true, composed: true }));
     }
 
-    /** The element's accessible name, from `aria-label`. */
-    get label(): string | null {
-        return this.getAttribute("aria-label");
-    }
-
-    set label(value: string | null) {
-        if (value === null) this.removeAttribute("aria-label");
-        else this.setAttribute("aria-label", value);
-    }
-
     /** Whether the component is disabled. */
     get disabled(): boolean {
         return this.hasAttribute("disabled");
@@ -197,7 +184,7 @@ function supportsAdoptedStyleSheets(root: ShadowRoot): boolean {
  *
  * @returns True when motion should be reduced or removed.
  */
-export function prefersReducedMotion(): boolean {
+function prefersReducedMotion(): boolean {
     const root = document.documentElement;
     if (root?.getAttribute("data-reduce-motion") === "true") return true;
     return typeof window.matchMedia === "function"
@@ -219,7 +206,7 @@ export function prefersReducedMotion(): boolean {
  * @param callback Called with the new preference.
  * @returns A function that stops watching.
  */
-export function observeReducedMotion(callback: (reduced: boolean) => void): () => void {
+function observeReducedMotion(callback: (reduced: boolean) => void): () => void {
     const root = document.documentElement;
     if (!root || typeof MutationObserver === "undefined") return () => undefined;
 

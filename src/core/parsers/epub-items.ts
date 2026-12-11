@@ -55,49 +55,6 @@ export class EpubItem {
         );
     }
 
-    /** The item's ID in the manifest. */
-    getId(): string {
-        return `xhtml${util.zeroPad(this.index)}`;
-    }
-
-    /** The item's media type. */
-    getMediaType(): string {
-        return "application/xhtml+xml";
-    }
-
-    /** Whether the item holds an SVG. */
-    hasSvg(): boolean {
-        if (this.nodes === null) return false;
-        return this.nodes.some(
-            (node) =>
-                node.nodeType === Node.ELEMENT_NODE &&
-                (node as Element).querySelector("svg") !== null,
-        );
-    }
-
-    /** Build the item's XHTML document. */
-    makeChapterDoc(emptyDocFactory: () => Document): Document {
-        const doc = emptyDocFactory();
-        const body = doc.getElementsByTagName("body")[0];
-        if (!body) return doc;
-        for (const node of this.nodes ?? []) {
-            const clean = util.sanitizeNode(node);
-            if (clean) body.appendChild(clean);
-        }
-        this.populateTitle(doc, body);
-        this.nodes = null;
-        return doc;
-    }
-
-    /** Give the document a title, if it has none. */
-    populateTitle(doc: Document, body: Element): void {
-        const title = doc.querySelector("title");
-        const h1 = body.querySelector("h1");
-        if (title && util.isNullOrEmpty(title.textContent) && h1 !== null) {
-            title.textContent = h1.textContent;
-        }
-    }
-
     /** The depth of a heading in the table of contents. */
     tagNameToTocDepth(tagName: string): number {
         return Number(tagName[1]) - 1;
@@ -114,20 +71,6 @@ export class EpubItem {
                 };
             }
         }
-    }
-
-    /** The links in the item. */
-    getHyperlinks(): HTMLAnchorElement[] {
-        const links: HTMLAnchorElement[] = [];
-        for (const element of this.nodes ?? []) {
-            if (element.nodeType !== Node.ELEMENT_NODE) continue;
-            const node = element as Element;
-            if (node.tagName.toLowerCase() === "a") {
-                links.push(node as HTMLAnchorElement);
-            }
-            links.push(...(Array.from(node.querySelectorAll("a")) as HTMLAnchorElement[]));
-        }
-        return links;
     }
 }
 
@@ -184,18 +127,6 @@ export class FontInfo extends ImageInfo {
         super("", 0, "");
         this.fontName = fontName;
     }
-
-    /**
-     * Pack the font into the EPUB.
-     *
-     * @param zipWriter The writer to add the font to.
-     */
-    async packInEpub(zipWriter: unknown): Promise<void> {
-        const { BlobReader } = await import("@zip.js/zip.js");
-        const bytes = this.arraybuffer ?? new ArrayBuffer(0);
-        const writer = zipWriter as { add(name: string, reader: unknown): void };
-        writer.add("OEBPS/Fonts/" + this.fontName, new BlobReader(new Blob([bytes])));
-    }
 }
 
 /**
@@ -241,10 +172,5 @@ export class EpubItemSupplier {
         this.parser = parser;
         this.epubItems = epubItems;
         this.imageCollector = imageCollector;
-    }
-
-    /** The items. */
-    get all(): EpubItem[] {
-        return this.epubItems;
     }
 }

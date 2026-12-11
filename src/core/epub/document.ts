@@ -118,37 +118,34 @@ export interface EpubDocument {
 export const XHTML_MEDIA_TYPE = "application/xhtml+xml";
 
 /** The media type of a CSS file. */
-export const CSS_MEDIA_TYPE = "text/css";
+const CSS_MEDIA_TYPE = "text/css";
 
 /** The media type of a PNG image. */
-export const PNG_MEDIA_TYPE = "image/png";
+const PNG_MEDIA_TYPE = "image/png";
 
 /** The media type of a JPEG image. */
-export const JPEG_MEDIA_TYPE = "image/jpeg";
+const JPEG_MEDIA_TYPE = "image/jpeg";
 
 /** The media type of a GIF image. */
-export const GIF_MEDIA_TYPE = "image/gif";
+const GIF_MEDIA_TYPE = "image/gif";
 
 /** The media type of a WebP image. */
-export const WEBP_MEDIA_TYPE = "image/webp";
+const WEBP_MEDIA_TYPE = "image/webp";
 
 /** The media type of an SVG image. */
 export const SVG_MEDIA_TYPE = "image/svg+xml";
 
 /** The media type of an AVIF image. */
-export const AVIF_MEDIA_TYPE = "image/avif";
+const AVIF_MEDIA_TYPE = "image/avif";
 
 /** The media type of a BMP image. */
-export const BMP_MEDIA_TYPE = "image/bmp";
+const BMP_MEDIA_TYPE = "image/bmp";
 
 /** The media type of an ICO image. */
-export const ICO_MEDIA_TYPE = "image/x-icon";
+const ICO_MEDIA_TYPE = "image/x-icon";
 
 /** The media type of the NCX document. */
-export const NCX_MEDIA_TYPE = "application/x-dtbncx+xml";
-
-/** The media type of the navigation document. */
-export const NAV_MEDIA_TYPE = "application/xhtml+xml";
+const NCX_MEDIA_TYPE = "application/x-dtbncx+xml";
 
 /** The container path. */
 export const CONTAINER_PATH = "META-INF/container.xml";

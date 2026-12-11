@@ -19,8 +19,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import "../../../src/ui/components/k-button";
 import "../../../src/ui/components/k-dialog";
 import "../../../src/ui/components/k-field";
-import "../../../src/ui/components/k-panel";
-import "../../../src/ui/components/k-progress";
 import "../../../src/ui/components/k-toast";
 
 /** The shadow root of an element. */
@@ -119,61 +117,6 @@ describe("k-dialog", () => {
         dialog.remove();
 
         expect(closed.length).toBe(1);
-    });
-});
-
-describe("k-panel", () => {
-    beforeEach(() => {
-        document.body.replaceChildren();
-    });
-
-    it("updates its heading when the attribute changes", () => {
-        const panel = document.createElement("k-panel");
-        panel.setAttribute("heading", "First");
-        document.body.appendChild(panel);
-
-        panel.setAttribute("heading", "Second");
-        expect(shadow(panel).querySelector(".title")?.textContent).toBe("Second");
-    });
-
-    it("updates its summary when the attribute changes", () => {
-        const panel = document.createElement("k-panel");
-        panel.setAttribute("summary", "One");
-        document.body.appendChild(panel);
-
-        panel.setAttribute("summary", "Two");
-        expect(shadow(panel).querySelector(".summary-text")?.textContent).toBe("Two");
-    });
-});
-
-describe("k-progress", () => {
-    beforeEach(() => {
-        document.body.replaceChildren();
-    });
-
-    it("describes an indeterminate bar when the maximum is zero", () => {
-        const progress = document.createElement("k-progress");
-        progress.setAttribute("max", "0");
-        progress.setAttribute("value", "0");
-        document.body.appendChild(progress);
-
-        const bar = shadow(progress).querySelector(".bar");
-        // A range whose maximum is zero is not a range: the value attributes
-        // have to go, so that the widget reads as indeterminate.
-        expect(bar?.hasAttribute("aria-valuemax")).toBe(false);
-        expect(bar?.hasAttribute("aria-valuenow")).toBe(false);
-        expect(bar?.getAttribute("role")).toBe("progressbar");
-    });
-
-    it("describes a determinate bar when the maximum is not zero", () => {
-        const progress = document.createElement("k-progress");
-        progress.setAttribute("max", "10");
-        progress.setAttribute("value", "5");
-        document.body.appendChild(progress);
-
-        const bar = shadow(progress).querySelector(".bar");
-        expect(bar?.getAttribute("aria-valuemax")).toBe("10");
-        expect(bar?.getAttribute("aria-valuenow")).toBe("5");
     });
 });
 

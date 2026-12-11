@@ -44,11 +44,6 @@
     text-overflow: ellipsis;
 }
 
-.workbench-title__placeholder {
-    font-size: var(--text-md);
-    color: var(--text-muted);
-}
-
 /* The Pack button never changes size, so the bar never reflows. */
 .workbench-actions {
     display: flex;
@@ -354,13 +349,6 @@ select.story-field__input {
 .option-row__label {
     font-size: var(--text-sm);
     color: var(--text);
-}
-
-.option-row__hint {
-    display: block;
-    font-size: var(--text-xs);
-    color: var(--text-muted);
-    margin-top: 2px;
 }
 
 .workbench-link {

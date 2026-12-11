@@ -45,44 +45,41 @@ describe("the library store", () => {
     });
 
     it("saves an entry and reads it back", async () => {
-        await store.put(makeEntry());
+        await store.save(makeEntry());
 
         const entry = await store.get("entry-1");
         expect(entry?.title).toBe("A Story");
     });
 
     it("lists every entry, most recently updated first", async () => {
-        await store.put(makeEntry({ id: "a", updatedAt: 100 }));
-        await store.put(makeEntry({ id: "b", updatedAt: 300 }));
-        await store.put(makeEntry({ id: "c", updatedAt: 200 }));
+        await store.save(
+            makeEntry({ id: "a", sourceUrl: "https://a.example/story", updatedAt: 100 }),
+        );
+        await store.save(
+            makeEntry({ id: "b", sourceUrl: "https://b.example/story", updatedAt: 300 }),
+        );
+        await store.save(
+            makeEntry({ id: "c", sourceUrl: "https://c.example/story", updatedAt: 200 }),
+        );
 
         const entries = await store.list();
         expect(entries.map((entry) => entry.id)).toEqual(["b", "c", "a"]);
     });
 
     it("finds an entry by its source URL", async () => {
-        await store.put(makeEntry({ id: "a", sourceUrl: "https://one.example/story" }));
-        await store.put(makeEntry({ id: "b", sourceUrl: "https://two.example/story" }));
+        await store.save(makeEntry({ id: "a", sourceUrl: "https://one.example/story" }));
+        await store.save(makeEntry({ id: "b", sourceUrl: "https://two.example/story" }));
 
         const found = await store.findBySourceUrl("https://two.example/story");
         expect(found?.id).toBe("b");
     });
 
     it("removes an entry", async () => {
-        await store.put(makeEntry());
+        await store.save(makeEntry());
 
         await store.delete("entry-1");
 
         expect(await store.get("entry-1")).toBeNull();
-    });
-
-    it("removes every entry", async () => {
-        await store.put(makeEntry({ id: "a" }));
-        await store.put(makeEntry({ id: "b" }));
-
-        await store.clear();
-
-        expect(await store.list()).toEqual([]);
     });
 
     it("keeps one entry for a story that is saved twice", async () => {
@@ -151,11 +148,11 @@ describe("the library store", () => {
         } as unknown as IDBFactory;
 
         const resilient = new LibraryStore(factory);
-        await resilient.put(makeEntry({ id: "a" }));
+        await resilient.save(makeEntry({ id: "a" }));
         expect(opens).toBe(1);
 
         currentDb?.onclose?.();
-        await resilient.put(makeEntry({ id: "b", sourceUrl: "https://example.com/2" }));
+        await resilient.save(makeEntry({ id: "b", sourceUrl: "https://example.com/2" }));
         expect(opens).toBe(2);
 
         currentDb?.onversionchange?.();

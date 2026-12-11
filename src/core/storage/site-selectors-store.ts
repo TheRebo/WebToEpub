@@ -38,18 +38,13 @@ export interface SiteSelectorConfig {
 }
 
 /** The storage key. */
-export const SITE_SELECTORS_KEY = "kintsugi.siteSelectors";
+const SITE_SELECTORS_KEY = "kintsugi.siteSelectors";
 
 /** The storage API the store depends on. */
 export interface SiteSelectorStorage {
     get(keys: string | string[] | null): Promise<Record<string, unknown>>;
     set(items: Record<string, unknown>): Promise<void>;
     remove(keys: string | string[]): Promise<void>;
-}
-
-/** An empty configuration. */
-export function emptySiteSelectorConfig(): SiteSelectorConfig {
-    return { contentCss: "", titleCss: "", removeCss: "", testUrl: "" };
 }
 
 /**
@@ -222,11 +217,6 @@ export class SiteSelectorStore {
         this.#cache = configs;
     }
 
-    /** Whether the cache has been filled. */
-    get hydrated(): boolean {
-        return this.#cache !== null;
-    }
-
     /**
      * The configuration for a host name, from the cache.
      *
@@ -240,12 +230,6 @@ export class SiteSelectorStore {
     /** Every saved configuration, from the cache. */
     peekAll(): Map<string, SiteSelectorConfig> {
         return new Map(this.#cache ?? []);
-    }
-
-    /** The configuration for a host name. */
-    async getForHost(hostName: string): Promise<SiteSelectorConfig | null> {
-        await this.#hydrateIfNeeded();
-        return this.peek(hostName);
     }
 
     /** Every saved configuration, keyed by host name. */

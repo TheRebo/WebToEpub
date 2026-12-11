@@ -51,15 +51,6 @@ export const UIText = {
         /** A generic fetch failure. */
         htmlFetchFailed: (url: string, error: unknown): string =>
             `Could not fetch ${url}: ${String(error)}`,
-        /** An Imgur gallery could not be expanded. */
-        imgurFetchFailed: (url: string, parentUrl: string, error: unknown): string =>
-            `Could not expand the Imgur gallery at ${url} (on ${parentUrl}): ${String(error)}`,
-        /** The chapter could not be converted to XHTML. */
-        convertToXhtmlWarning: (filename: string, url: string, errorMessage: string): string =>
-            `Could not fully convert "${filename}" (${url}) to XHTML: ${errorMessage}`,
-        /** The user pressed "fetch" with no chapters selected. */
-        noChaptersFoundAndFetchClicked: (): string =>
-            "No chapters were selected, so there is nothing to fetch.",
     },
     Warning: {
         /** The site has no dedicated parser. */
@@ -68,31 +59,6 @@ export const UIText = {
         /** The chapter had no visible text. */
         warningNoVisibleContent: (url: string): string =>
             `The chapter at ${url} has no visible text.`,
-        /** The chapter was empty, so it is reported as a 403. */
-        warningNoContentTo403ErrorResponse: (hostname: string): string =>
-            `No content was found at ${hostname}. The site may be blocking the request.`,
-        /** The request can be retried. */
-        httpFetchCanRetry: (): string => "The request can be retried.",
-    },
-    Default: {
-        /**
-         * The placeholder shown for a chapter that could not be fetched.
-         *
-         * The baseline's message showed the chapter's URL and the error that
-         * stopped it being fetched. The URL alone was not enough: a reader
-         * with a chapter list in front of them cannot tell which chapter
-         * failed or why.
-         */
-        chapterPlaceholderMessage: (url: string, error: string): string =>
-            `This is a placeholder. Attempt to fetch chapter from '${url}' failed with error: ${error}`,
-        /** The title of the generated information page. */
-        informationPageTitle: "Information",
-        /** The label of the table-of-contents link on the information page. */
-        tableOfContentsUrl: "Table of contents URL:",
-    },
-    Common: {
-        /** The label of a cancel button. */
-        cancel: "Cancel",
     },
 };
 
@@ -194,26 +160,6 @@ export class FootnoteExtractor {
 /* Logging                                                             */
 /* ------------------------------------------------------------------ */
 
-/** A sink for the log messages the parsers produce. */
-export interface LogSink {
-    /** Record a message. */
-    log(message: string): void;
-}
-
-/** The default sink: the console. */
-const consoleSink: LogSink = {
-    log(message: string): void {
-        console.warn(`[kintsugi] ${message}`);
-    },
-};
-
-let sink: LogSink = consoleSink;
-
-/** Replace the log sink. */
-export function setLogSink(next: LogSink): void {
-    sink = next;
-}
-
 /**
  * The legacy error log.
  *
@@ -225,11 +171,12 @@ export function setLogSink(next: LogSink): void {
 export const ErrorLog = {
     /** Record a message without interrupting the user. */
     log(error: unknown): void {
-        sink.log(error instanceof Error ? error.message : String(error));
+        const message = error instanceof Error ? error.message : String(error);
+        console.warn(`[kintsugi] ${message}`);
     },
     /** Record a message and, in the baseline, show it. Here it only records. */
     showErrorMessage(error: unknown): void {
-        sink.log(error instanceof Error ? error.message : String(error));
+        ErrorLog.log(error);
     },
 };
 
@@ -268,10 +215,6 @@ export const ChapterUrlsUI = {
 export const CoverImageUI = {
     /** The cover URL the user chose. */
     coverImageUrl: null as string | null,
-    /** Whether the cover URL input is shown. */
-    showCoverImageUrlInput(_visible: boolean): void {
-        // The rewrite shows the field from the options page, not the popup.
-    },
     /** Set the cover URL. */
     setCoverImageUrl(url: string | null): void {
         CoverImageUI.coverImageUrl = url;
@@ -295,16 +238,6 @@ export const CoverImageUI = {
 export const ProgressBar = {
     /** The current value. */
     value: 0,
-    /** The maximum value. */
-    max: 100,
-    /** Set the value. */
-    setValue(value: number): void {
-        ProgressBar.value = value;
-    },
-    /** Set the maximum. */
-    setMax(max: number): void {
-        ProgressBar.max = max;
-    },
     /** Advance the value by one step. */
     updateValue(step: number): void {
         ProgressBar.value += step;
@@ -381,14 +314,6 @@ export const Imgur = {
             Imgur.isLinkToGallery(hyperlink)
         );
     },
-    /** The gallery links in a document that should be expanded. */
-    getGalleryLinksToReplace(dom: Document): HTMLAnchorElement[] {
-        return util.getElements(
-            dom,
-            "a",
-            Imgur.isHyperlinkToImgurGallery as (element: Element) => boolean,
-        ) as HTMLAnchorElement[];
-    },
     /** The gallery's inline JSON, if the page has it. */
     findImagesJson(dom: Document): Record<string, unknown> | null {
         for (const text of Imgur.scriptsWithRunSlots(dom)) {
@@ -453,26 +378,6 @@ export class FetchErrorHandler {
     /** Build the message shown when a fetch fails. */
     makeFailMessage(url: string, error: unknown): string {
         return UIText.Error.htmlFetchFailed(url, error);
-    }
-
-    /** Build the message shown when a fetch fails but can be retried. */
-    makeFailCanRetryMessage(url: string, error: unknown): string {
-        return `${this.makeFailMessage(url, error)} ${UIText.Warning.httpFetchCanRetry()}`;
-    }
-
-    /** The label of the cancel button. */
-    getCancelButtonText(): string {
-        return UIText.Common.cancel;
-    }
-
-    /** The label of the cancel button. */
-    static cancelButtonText(): string {
-        return UIText.Common.cancel;
-    }
-
-    /** Handle a network-level failure. */
-    onFetchError(url: string, error: unknown): Promise<never> {
-        return Promise.reject(new Error(this.makeFailMessage(url, error)));
     }
 
     /** Handle an HTTP-level failure. */

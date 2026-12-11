@@ -33,20 +33,6 @@ export function normaliseStoryUrl(raw: string): string | undefined {
 }
 
 /**
- * The host name of a URL, without a leading `www.`.
- *
- * @param url The URL.
- * @returns The host name, or an empty string when the URL cannot be read.
- */
-export function hostNameOf(url: string): string {
-    try {
-        return new URL(url).hostname.replace(/^www\./, "");
-    } catch {
-        return "";
-    }
-}
-
-/**
  * A URL with its query string and fragment removed.
  *
  * A URL's query string often carries a session token, a signature, or an

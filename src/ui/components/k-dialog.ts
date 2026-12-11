@@ -112,8 +112,6 @@ dialog::backdrop {
     background: var(--surface);
 }
 
-.footer .spacer { flex: 1; }
-
 /*
  * The in-app "Reduce motion" setting.
  *
@@ -129,7 +127,7 @@ dialog::backdrop {
 }
 `;
 
-export class KDialog extends KComponent {
+class KDialog extends KComponent {
     static override styles = STYLES;
     static override observedAttributes = ["heading", "open", "size"];
 

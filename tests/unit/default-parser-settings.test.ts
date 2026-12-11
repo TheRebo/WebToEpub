@@ -98,8 +98,8 @@ describe("the migrated default parser's host names", () => {
 
         // The write is deliberately not awaited by the caller — the migrated
         // parser has to keep going — so the test waits for it.
-        await vi.waitFor(async () => {
-            expect(await siteSelectors.getForHost("example.com")).not.toBeNull();
+        await vi.waitFor(() => {
+            expect(siteSelectors.peek("example.com")).not.toBeNull();
         });
     });
 

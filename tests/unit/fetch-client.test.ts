@@ -45,7 +45,7 @@ const neverCustom: CustomErrorHandler = {
  */
 function clientReturning(
     body: string,
-    handler?: CustomErrorHandler,
+    _handler?: CustomErrorHandler,
     contentType = "text/html; charset=utf-8",
 ) {
     const fetchMock = vi.fn(
@@ -53,19 +53,19 @@ function clientReturning(
     );
     const sleepMock = vi.fn(async () => {});
     const client = new FetchClient({ fetch: fetchMock as never, sleep: sleepMock });
-    if (handler) client.setCustomErrorHandler(handler);
     return { client, fetchMock, sleepMock };
 }
 
 describe("the fetch client's custom-error handling", () => {
     it("asks the handler about a response", async () => {
         const handler = alwaysRetry();
-        const { client, fetchMock } = clientReturning("<html></html>", handler);
+        const { client, fetchMock } = clientReturning("<html></html>");
 
         // A single attempt that the handler asks to be retried has nowhere to
         // retry to, so it fails.
         await expect(
             client.fetchHtml("https://example.com/chapter", {
+                customErrorHandler: handler,
                 retry: { maxAttempts: 1 },
             }),
         ).rejects.toThrow();
@@ -75,17 +75,20 @@ describe("the fetch client's custom-error handling", () => {
     });
 
     it("leaves a response alone when the handler does not claim it", async () => {
-        const { client } = clientReturning("<html>ok</html>", neverCustom);
-        const result = await client.fetchHtml("https://example.com/chapter");
+        const { client } = clientReturning("<html>ok</html>");
+        const result = await client.fetchHtml("https://example.com/chapter", {
+            customErrorHandler: neverCustom,
+        });
         expect(result.text).toBe("<html>ok</html>");
     });
 
     it("retries when the handler asks for it", async () => {
         const handler = alwaysRetry(5);
-        const { client, fetchMock, sleepMock } = clientReturning("<html></html>", handler);
+        const { client, fetchMock, sleepMock } = clientReturning("<html></html>");
 
         await expect(
             client.fetchHtml("https://example.com/chapter", {
+                customErrorHandler: handler,
                 retry: { maxAttempts: 3 },
             }),
         ).rejects.toThrow();
@@ -104,12 +107,13 @@ describe("the fetch client's custom-error handling", () => {
                 return calls === 1 ? { status: 999, retryDelay: 1 } : { status: 403 };
             },
         };
-        const { client, fetchMock } = clientReturning("<html>ok</html>", handler);
+        const { client, fetchMock } = clientReturning("<html>ok</html>");
 
         // The handler now claims a 403, so the request fails — but only after
         // the retry the handler asked for has been made.
         await expect(
             client.fetchHtml("https://example.com/chapter", {
+                customErrorHandler: handler,
                 retry: { maxAttempts: 3 },
             }),
         ).rejects.toThrow();
@@ -118,12 +122,13 @@ describe("the fetch client's custom-error handling", () => {
 
     it("gives up with an error once the retries are exhausted", async () => {
         const handler = alwaysRetry(1);
-        const { client, fetchMock } = clientReturning("<html></html>", handler);
+        const { client, fetchMock } = clientReturning("<html></html>");
 
         // The last attempt must not be able to start another retry, so the
         // promise has to settle rather than loop for ever.
         await expect(
             client.fetchHtml("https://example.com/chapter", {
+                customErrorHandler: handler,
                 retry: { maxAttempts: 3, baseDelayMs: 1 },
             }),
         ).rejects.toThrow();
@@ -133,10 +138,11 @@ describe("the fetch client's custom-error handling", () => {
 
     it("honours the delay the handler asked for", async () => {
         const handler = alwaysRetry(1234);
-        const { client, sleepMock } = clientReturning("<html></html>", handler);
+        const { client, sleepMock } = clientReturning("<html></html>");
 
         await expect(
             client.fetchHtml("https://example.com/chapter", {
+                customErrorHandler: handler,
                 retry: { maxAttempts: 2 },
             }),
         ).rejects.toThrow();
@@ -149,10 +155,11 @@ describe("the fetch client's custom-error handling", () => {
             isCustomError: () => true,
             setCustomErrorResponse: () => ({ status: 403 }),
         };
-        const { client } = clientReturning("<html></html>", handler);
+        const { client } = clientReturning("<html></html>");
 
         await expect(
             client.fetchHtml("https://example.com/chapter", {
+                customErrorHandler: handler,
                 retry: { maxAttempts: 1 },
             }),
         ).rejects.toThrow();
@@ -165,9 +172,11 @@ describe("the fetch client's custom-error handling", () => {
             },
             setCustomErrorResponse: () => undefined,
         };
-        const { client } = clientReturning("<html>fine</html>", handler);
+        const { client } = clientReturning("<html>fine</html>");
 
-        const result = await client.fetchHtml("https://example.com/chapter");
+        const result = await client.fetchHtml("https://example.com/chapter", {
+            customErrorHandler: handler,
+        });
         expect(result.text).toBe("<html>fine</html>");
     });
 
@@ -175,10 +184,10 @@ describe("the fetch client's custom-error handling", () => {
         const handler = alwaysRetry(1);
         const fetchMock = vi.fn(async () => new Response("{}", { status: 200 }));
         const client = new FetchClient({ fetch: fetchMock as never, sleep: async () => {} });
-        client.setCustomErrorHandler(handler);
 
         await expect(
             client.fetchJson("https://example.com/api", {
+                customErrorHandler: handler,
                 retry: { maxAttempts: 3, baseDelayMs: 1 },
             }),
         ).rejects.toThrow();
@@ -192,12 +201,13 @@ describe("the fetch client's custom-error handling", () => {
         // network, so there is nothing a retry would fix.
         const { client, fetchMock } = clientReturning(
             "<html>not json</html>",
-            neverCustom,
+            undefined,
             "application/json",
         );
 
         await expect(
             client.fetchJson("https://example.com/api", {
+                customErrorHandler: neverCustom,
                 retry: { maxAttempts: 3, baseDelayMs: 1 },
             }),
         ).rejects.toThrow(/Invalid JSON/);
@@ -208,9 +218,10 @@ describe("the fetch client's custom-error handling", () => {
     it("returns the JSON when the handler does not claim it", async () => {
         const fetchMock = vi.fn(async () => new Response('{"ok":true}', { status: 200 }));
         const client = new FetchClient({ fetch: fetchMock as never, sleep: async () => {} });
-        client.setCustomErrorHandler(neverCustom);
 
-        const result = await client.fetchJson("https://example.com/api");
+        const result = await client.fetchJson("https://example.com/api", {
+            customErrorHandler: neverCustom,
+        });
         expect(result.json).toEqual({ ok: true });
     });
 });

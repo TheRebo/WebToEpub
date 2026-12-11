@@ -19,12 +19,6 @@
 import { KComponent, defineComponent } from "./base";
 import { createIcon, type IconName } from "./icons";
 
-/** The button's variants. */
-export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger" | "subtle";
-
-/** The button's sizes. */
-export type ButtonSize = "sm" | "md" | "lg";
-
 const STYLES = `
 :host {
     display: inline-flex;
@@ -360,16 +354,6 @@ export class KButton extends KComponent {
             if (node.nodeType === Node.ELEMENT_NODE) return true;
         }
         return false;
-    }
-
-    /** The button's text label, when set through the `label` attribute. */
-    get text(): string | null {
-        return this.getAttribute("label");
-    }
-
-    set text(value: string | null) {
-        if (value === null) this.removeAttribute("label");
-        else this.setAttribute("label", value);
     }
 
     /** Focus the inner button. */

@@ -1,10 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
     isPrivateHost,
-    isSameRegistrableDomain,
     registrableDomain,
     sanitizeHtml,
-    sanitizeToFragment,
     validateFetchableUrl,
     validateOrigin,
 } from "../../src/core/util/sanitize";
@@ -149,19 +147,6 @@ describe("sanitizeHtml", () => {
     });
 });
 
-describe("sanitizeToFragment", () => {
-    it("returns live nodes rather than a string", () => {
-        const fragment = sanitizeToFragment("<p>Hello</p>", document);
-        expect(fragment).toBeInstanceOf(DocumentFragment);
-        expect(fragment.querySelector("p")?.textContent).toBe("Hello");
-    });
-
-    it("does not run scripts", () => {
-        const fragment = sanitizeToFragment("<script>alert(1)</script><p>ok</p>", document);
-        expect(fragment.querySelector("script")).toBeNull();
-    });
-});
-
 describe("validateFetchableUrl", () => {
     it("accepts http and https", () => {
         expect(validateFetchableUrl("https://example.com/story")).not.toBeNull();
@@ -239,30 +224,6 @@ describe("registrableDomain", () => {
 
     it("ignores a trailing dot and the case", () => {
         expect(registrableDomain("WWW.Example.COM.")).toBe("example.com");
-    });
-});
-
-describe("isSameRegistrableDomain", () => {
-    it("treats subdomains as the same site", () => {
-        expect(isSameRegistrableDomain("https://www.example.com/a", "https://example.com/b")).toBe(
-            true,
-        );
-    });
-
-    it("treats different sites as different", () => {
-        expect(isSameRegistrableDomain("https://example.org/a", "https://example.com/b")).toBe(
-            false,
-        );
-    });
-
-    it("treats a different scheme as different", () => {
-        expect(isSameRegistrableDomain("http://example.com/a", "https://example.com/b")).toBe(
-            false,
-        );
-    });
-
-    it("refuses to guess when a URL is malformed", () => {
-        expect(isSameRegistrableDomain("nonsense", "https://example.com")).toBe(false);
     });
 });
 

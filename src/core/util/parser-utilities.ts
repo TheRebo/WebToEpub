@@ -55,6 +55,6 @@ export function buildParserUtilities(): ParserUtilities {
 }
 
 /** Whether a value is null, undefined, or empty. */
-export function isNullOrEmpty(value: string | null | undefined): boolean {
+function isNullOrEmpty(value: string | null | undefined): boolean {
     return value === null || value === undefined || value.length === 0;
 }

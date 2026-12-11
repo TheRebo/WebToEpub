@@ -24,18 +24,13 @@ interface BrowserNamespace {
                     sendResponse: (response?: unknown) => void,
                 ) => boolean | void | Promise<unknown>,
             ): void;
-            removeListener(listener: (...args: never[]) => unknown): void;
         };
-        getManifest?(): { version: string };
-        id?: string;
-        lastError?: { message?: string };
     };
     storage: {
         local: {
             get(keys: string | string[] | null): Promise<Record<string, unknown>>;
             set(items: Record<string, unknown>): Promise<void>;
             remove(keys: string | string[]): Promise<void>;
-            clear?(): Promise<void>;
         };
         /**
          * The storage change event.
@@ -52,12 +47,6 @@ interface BrowserNamespace {
                     areaName: string,
                 ) => void,
             ): void;
-            removeListener(listener: (...args: never[]) => unknown): void;
-        };
-        session?: {
-            get(keys: string | string[] | null): Promise<Record<string, unknown>>;
-            set(items: Record<string, unknown>): Promise<void>;
-            remove(keys: string | string[]): Promise<void>;
         };
     };
     tabs: {
@@ -72,19 +61,6 @@ interface BrowserNamespace {
             }>
         >;
         create(options: { url?: string; active?: boolean }): Promise<{ id?: number }>;
-        sendMessage(tabId: number, message: unknown): Promise<unknown>;
-        onUpdated: {
-            addListener(
-                listener: (
-                    tabId: number,
-                    changeInfo: Record<string, unknown>,
-                    tab: unknown,
-                ) => void,
-            ): void;
-        };
-        onActivated: {
-            addListener(listener: (activeInfo: { tabId: number; windowId: number }) => void): void;
-        };
     };
     permissions: {
         contains(permissions: { origins?: string[]; permissions?: string[] }): Promise<boolean>;
@@ -130,13 +106,6 @@ interface BrowserNamespace {
             files?: string[];
         }): Promise<Array<{ result?: unknown }>>;
     };
-    i18n: {
-        getMessage(key: string, substitutions?: string | string[]): string;
-        getUILanguage(): string;
-    };
-    theme?: {
-        onUpdated: { addListener(listener: () => void): void };
-    };
 }
 
 /** The resolved namespace. */
@@ -177,15 +146,6 @@ export function getURL(path: string): string {
     }
 }
 
-/** The extension's version. */
-export function version(): string {
-    try {
-        return getNamespace()?.runtime.getManifest?.()?.version ?? "0.0.0";
-    } catch {
-        return "0.0.0";
-    }
-}
-
 /**
  * Send a message to the background worker.
  */
@@ -222,18 +182,6 @@ export function onMessage(
         }
         return undefined;
     });
-}
-
-/**
- * The active tab in the current window.
- */
-export async function activeTab(): Promise<
-    { id?: number; url?: string; title?: string } | undefined
-> {
-    const api = getNamespace();
-    if (!api) return undefined;
-    const tabs = await api.tabs.query({ active: true, currentWindow: true });
-    return tabs[0];
 }
 
 /**
@@ -337,31 +285,5 @@ export const localStorageAdapter = {
             throw new Error("The extension storage is not available.");
         }
         await api.storage.local.remove(keys);
-    },
-};
-
-/**
- * The session storage adapter, for checkpoints that should not survive a
- * browser restart.
- */
-export const sessionStorageAdapter = {
-    async get(keys: string | string[] | null): Promise<Record<string, unknown>> {
-        const api = getNamespace();
-        if (!api?.storage.session) return {};
-        return api.storage.session.get(keys);
-    },
-    async set(items: Record<string, unknown>): Promise<void> {
-        const api = getNamespace();
-        if (!api?.storage.session) {
-            throw new Error("The extension session storage is not available.");
-        }
-        await api.storage.session.set(items);
-    },
-    async remove(keys: string | string[]): Promise<void> {
-        const api = getNamespace();
-        if (!api?.storage.session) {
-            throw new Error("The extension session storage is not available.");
-        }
-        await api.storage.session.remove(keys);
     },
 };

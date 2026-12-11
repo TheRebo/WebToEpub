@@ -252,25 +252,6 @@ export function sanitizeHtml(html: string): string {
 /**
  * Sanitise HTML and return the resulting DOM nodes.
  *
- * Used where the caller needs a live DOM rather than a string — for
- * example, moving the sanitised chapter content into a new document.
- *
- * The HTML is parsed with `DOMParser` rather than assigned to a template's
- * `innerHTML`. Both are safe here because the string has already been through
- * DOMPurify, but `DOMParser` never runs the assignment through the HTML
- * fragment parser again, and it keeps the extension linter's
- * `innerHTML` check quiet — the linter cannot see that the value is
- * sanitised, and a rule we cannot reason about is a rule we should not keep.
- */
-export function sanitizeToFragment(html: string, ownerDocument: Document): DocumentFragment {
-    const parsed = new DOMParser().parseFromString(sanitizeHtml(html), "text/html");
-    const fragment = ownerDocument.createDocumentFragment();
-    for (const node of Array.from(parsed.body.childNodes)) {
-        fragment.appendChild(ownerDocument.importNode(node, true));
-    }
-    return fragment;
-}
-
 /**
  * The URL schemes the extension will fetch.
  */
@@ -483,7 +464,7 @@ export function isPrivateHost(hostname: string): boolean {
 /**
  * How a URL is judged before it is fetched.
  */
-export interface FetchValidationOptions {
+interface FetchValidationOptions {
     /**
      * Whether a URL that names a private address may be fetched.
      *
@@ -562,27 +543,6 @@ export function validateOrigin(origin: string): string | null {
     if (parsed.hostname === "" || parsed.hostname.includes("*")) return null;
 
     return parsed.origin;
-}
-
-/**
- * Check whether a URL points at the same registrable domain as a base URL.
- *
- * This is not a public-suffix implementation — it compares the last two
- * labels — so it is correct for the common two-label country domains and
- * deliberately conservative otherwise. It is used to decide whether a
- * cross-domain link needs an explicit host permission.
- */
-export function isSameRegistrableDomain(url: string, base: string): boolean {
-    let a: URL;
-    let b: URL;
-    try {
-        a = new URL(url);
-        b = new URL(base);
-    } catch {
-        return false;
-    }
-    if (a.protocol !== b.protocol) return false;
-    return registrableDomain(a.hostname) === registrableDomain(b.hostname);
 }
 
 /**

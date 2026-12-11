@@ -15,7 +15,7 @@
  */
 
 /** A picture format the extension recognises. */
-export interface ImageFormat {
+interface ImageFormat {
     /** The media type the format is written as. */
     mediaType: string;
     /** The file extension the format is written with. */

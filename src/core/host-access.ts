@@ -173,18 +173,6 @@ export async function listHostAccess(): Promise<string[]> {
 }
 
 /**
- * Give up access to an origin.
- *
- * @param origin The origin.
- * @returns Whether access was taken away.
- */
-export async function revokeHostAccess(origin: string): Promise<boolean> {
-    const pattern = hostPattern(origin);
-    if (!pattern) return false;
-    return revokeHostPattern(pattern);
-}
-
-/**
  * Give up access to a granted pattern.
  *
  * The list of granted permissions holds *patterns* — `https://example.com/*` —

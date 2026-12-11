@@ -76,27 +76,6 @@ body {
     border: 0;
 }
 
-/* Skip link — the first tab stop on every page. */
-.k-skip-link {
-    position: absolute;
-    top: var(--space-2);
-    left: var(--space-2);
-    z-index: var(--z-tooltip);
-    padding: var(--space-2) var(--space-4);
-    background: var(--accent);
-    color: var(--text-on-accent);
-    border-radius: var(--radius-sm);
-    font-size: var(--text-sm);
-    font-weight: var(--weight-semibold);
-    text-decoration: none;
-    transform: translateY(-200%);
-    transition: transform var(--dur-fast) var(--ease-out);
-}
-
-.k-skip-link:focus-visible {
-    transform: translateY(0);
-}
-
 /* --- Typography ------------------------------------------------------- */
 
 h1,
@@ -124,20 +103,6 @@ h3 {
 
 p {
     margin: 0;
-}
-
-/* Numbers that change in place must not jitter. */
-.k-tabular {
-    font-variant-numeric: tabular-nums;
-}
-
-/* Small uppercase eyebrow. Used only for section eyebrows, never headings. */
-.k-eyebrow {
-    font-size: var(--text-2xs);
-    font-weight: var(--weight-medium);
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    color: var(--text-muted);
 }
 
 /* --- The app shell ---------------------------------------------------- */
@@ -173,60 +138,6 @@ p {
     font-size: var(--text-md);
     color: var(--accent-text);
     flex-shrink: 0;
-}
-
-.k-app-bar__title {
-    display: flex;
-    align-items: baseline;
-    gap: var(--space-2);
-    min-width: 0;
-    flex: 1;
-}
-
-.k-app-bar__name {
-    font-size: var(--text-md);
-    font-weight: var(--weight-medium);
-    color: var(--text);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-.k-app-bar__author {
-    font-size: var(--text-sm);
-    color: var(--text-secondary);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-.k-app-bar__actions {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    flex-shrink: 0;
-}
-
-.k-main {
-    overflow-y: auto;
-    padding: var(--space-5);
-}
-
-/* Two-column "reading room" layout at wide widths. */
-.k-layout {
-    display: grid;
-    gap: var(--space-5);
-    align-items: start;
-}
-
-@media (min-width: 960px) {
-    .k-layout {
-        grid-template-columns: 320px minmax(0, 1fr);
-    }
-
-    .k-main {
-        padding: var(--space-6);
-    }
 }
 
 /* --- Scrollbars ------------------------------------------------------- */

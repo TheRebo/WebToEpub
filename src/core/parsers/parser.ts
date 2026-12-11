@@ -10,15 +10,9 @@
 import { resolveUrl, type ChapterLink } from "../util/dom";
 import { util } from "./util";
 import { HttpClient, type WrapOptions, type WrappedResponse } from "./http-client";
-import {
-    ImageCollector,
-    VariableSizeImageCollector,
-    makeParserPreferences,
-    type ParserPreferences,
-} from "./image-collector";
-import { ChapterEpubItem, EpubItemSupplier, EpubMetaInfo } from "./epub-items";
-import type { EpubItem } from "./epub-items";
-import { ChapterUrlsUI, CoverImageUI, ErrorLog, Imgur, ProgressBar, UIText, main } from "./runtime";
+import { ImageCollector, makeParserPreferences, type ParserPreferences } from "./image-collector";
+import { EpubItemSupplier, type EpubItem, type EpubMetaInfo } from "./epub-items";
+import { ErrorLog, UIText } from "./runtime";
 import { peekParserServices } from "./services-context";
 
 /**
@@ -123,7 +117,7 @@ export async function listChapterUrls<T extends ChapterLink>(
 }
 
 /** The minimal image collector service passed through {@link ParserServices}. */
-export interface ImageCollectorService {
+interface ImageCollectorService {
     /** Add an image to the collection. */
     addImage(url: string, context?: { isCover?: boolean }): Promise<void>;
     /** The images collected so far. */
@@ -170,7 +164,7 @@ export interface ParserUtilities {
 }
 
 /** The parser state carried between listing chapters and building content. */
-export class ParserState {
+class ParserState {
     /** The chapters to fetch, keyed by URL. */
     webPages = new Map<string, Chapter>();
     /** The URL of the table of contents. */
@@ -289,11 +283,6 @@ export class Parser {
     /** The utility functions from services, for parsers that use them. */
     protected get util(): ParserUtilities {
         return this.services.util;
-    }
-
-    /** The image collector service from services. */
-    protected get collector(): ImageCollectorService {
-        return this.services.imageCollector;
     }
 
     /* ------------------------------------------------------------------
@@ -486,35 +475,6 @@ export class Parser {
     }
 
     /* ------------------------------------------------------------------
-     * Stubs preserved for subclass `super` calls
-     * ------------------------------------------------------------------ */
-
-    /** Stub for subclasses calling `super.extractWrappingUrl`. */
-    extractWrappingUrl(_element: Element): string | null {
-        return null;
-    }
-
-    /** Stub for subclasses calling `super.isImageWrapperElement`. */
-    isImageWrapperElement(_element: Element): boolean {
-        return false;
-    }
-
-    /** Stub for subclasses calling `super.onResponseError`. */
-    onResponseError(
-        _url: string,
-        _wrapOptions: unknown,
-        _response: unknown,
-        _errorMessage?: string,
-    ): Promise<never> {
-        return Promise.reject(new Error("The request failed."));
-    }
-
-    /** Stub for subclasses calling `super.setIndex`. */
-    setIndex(_index: number): void {
-        // Overridden by parsers that build their own EPUB items.
-    }
-
-    /* ------------------------------------------------------------------
      * State
      * ------------------------------------------------------------------ */
 
@@ -528,11 +488,6 @@ export class Parser {
     /** Set the chapters to fetch. */
     setPagesToFetch(urls: Chapter[]): void {
         this.state.setPagesToFetch(urls);
-    }
-
-    /** The chapters to fetch. */
-    getPagesToFetch(): Map<string, Chapter> {
-        return this.state.webPages;
     }
 
     /** Take the user's preferences into account. */
@@ -862,25 +817,6 @@ export class Parser {
      * Metadata
      * ------------------------------------------------------------------ */
 
-    /** The metadata of the book. */
-    getEpubMetaInfo(dom: Document, useFullTitle = false): EpubMetaInfo {
-        const metaInfo = new EpubMetaInfo();
-        metaInfo.uuid = dom.baseURI;
-        metaInfo.title = this.safeCall(() => this.extractTitle(dom), "");
-        metaInfo.author = this.safeCall(() => this.extractAuthor(dom)?.trim() ?? "", "");
-        metaInfo.language = this.safeCall(() => this.extractLanguage(dom) ?? "", "");
-        metaInfo.fileName = this.safeCall(
-            () => this.makeSaveAsFileNameWithoutExtension(metaInfo.title, useFullTitle),
-            "web.epub",
-        );
-        metaInfo.subject = this.safeCall(() => this.extractSubject(dom) ?? "", "");
-        metaInfo.description = this.safeCall(() => this.extractDescription(dom) ?? "", "");
-        metaInfo.publisher = this.safeCall(() => this.extractPublisher(dom) ?? "", "");
-        metaInfo.datePublished = this.safeCall(() => this.extractDatePublished(dom) ?? null, null);
-        this.extractSeriesInfo(dom, metaInfo);
-        return metaInfo;
-    }
-
     /** Add series information to the metadata. */
     extractSeriesInfo(_dom: Document, _metaInfo: EpubMetaInfo): void {
         // Overridden by parsers that know about series.
@@ -889,15 +825,6 @@ export class Parser {
     /** Load metadata that requires its own network request. */
     async loadEpubMetaInfo(_dom: Document): Promise<void> {
         // Overridden by parsers that fetch their metadata.
-    }
-
-    /** Call a function, returning a fallback if it throws. */
-    private safeCall<T>(fn: () => T, fallback: T): T {
-        try {
-            return fn();
-        } catch {
-            return fallback;
-        }
     }
 
     /** Build a single-chapter entry from the current story page. */
@@ -917,71 +844,13 @@ export class Parser {
         return base?.href ?? dom.baseURI;
     }
 
-    /** The file name to save the book under, without the extension. */
-    makeSaveAsFileNameWithoutExtension(title: string | null, useFullTitle = false): string {
-        const maxLength = useFullTitle ? 512 : 20;
-        let fileName = title === null ? "web" : util.safeForFileName(title, maxLength);
-        if (util.isStringWhiteSpace(fileName)) {
-            fileName = title ?? "web";
-        }
-        return fileName;
-    }
-
     /* ------------------------------------------------------------------
-     * EPUB items & info page
+     * Legacy extension points preserved for site parser overrides
      * ------------------------------------------------------------------ */
 
-    /** Whether the chapter should be packed into the book. */
-    isWebPagePackable(webPage: Chapter): boolean {
-        return (
-            webPage.isIncludeable !== false &&
-            ((webPage.rawDom !== null && webPage.rawDom !== undefined) ||
-                (webPage.error !== null && webPage.error !== undefined))
-        );
-    }
-
     /** The EPUB items for a chapter. */
-    webPageToEpubItems(webPage: Chapter, epubItemIndex: number): EpubItem[] {
-        const content = this.convertRawDomToContent(webPage);
-        if (content === null) return [];
-        return [new ChapterEpubItem(webPage, content, epubItemIndex)];
-    }
-
-    /** The EPUB item for a chapter that could not be fetched. */
-    makePlaceholderEpubItem(webPage: Chapter, epubItemIndex: number): EpubItem[] {
-        const temp = Parser.makeEmptyDocForContent(webPage.sourceUrl);
-        temp.content.textContent = UIText.Default.chapterPlaceholderMessage(
-            webPage.sourceUrl,
-            webPage.error?.message ?? "",
-        );
-        util.convertPreTagToPTags(temp.dom, temp.content);
-        return [new ChapterEpubItem(webPage, temp.content, epubItemIndex)];
-    }
-
-    /** The information page's EPUB item. */
-    makeInformationEpubItem(dom: Document): EpubItem {
-        const titleText = UIText.Default.informationPageTitle;
-        const title = document.createElement("h1");
-        title.appendChild(document.createTextNode(titleText));
-        const div = document.createElement("div");
-        const urlElement = document.createElement("p");
-        const bold = document.createElement("b");
-        bold.textContent = UIText.Default.tableOfContentsUrl;
-        urlElement.appendChild(bold);
-        const link = document.createElement("a");
-        link.classList.add("webToEpub-table-of-content-url");
-        link.href = this.state.chapterListUrl ?? "";
-        link.textContent = this.state.chapterListUrl ?? "";
-        urlElement.appendChild(link);
-        div.appendChild(urlElement);
-        const infoDiv = document.createElement("div");
-        this.populateInfoDiv(infoDiv, dom);
-        const chapter = {
-            sourceUrl: this.state.chapterListUrl ?? "",
-            title: titleText,
-            newArc: null,
-        };
-        return new ChapterEpubItem(chapter, { childNodes: [title, div, infoDiv] }, 0);
+    webPageToEpubItems(_webPage: Chapter, _epubItemIndex: number): EpubItem[] {
+        return [];
     }
 
     /** Fill the information page's container. */
@@ -998,112 +867,9 @@ export class Parser {
         util.removeChildElementsMatchingSelector(infoDiv, "img");
     }
 
-    /** The EPUB items for every chapter. */
-    webPagesToEpubItems(webPages: Chapter[]): EpubItem[] {
-        const epubItems: EpubItem[] = [];
-        let index = 0;
-
-        if (
-            this.userPreferences.addInformationPage.value &&
-            this.#getInformationNodesFn() !== undefined &&
-            this.state.firstPageDom
-        ) {
-            epubItems.push(this.makeInformationEpubItem(this.state.firstPageDom));
-            ++index;
-        }
-
-        for (const webPage of webPages.filter((c) => this.isWebPagePackable(c))) {
-            const newItems =
-                webPage.error === null || webPage.error === undefined
-                    ? (webPage.parser ?? this).webPageToEpubItems(webPage, index)
-                    : this.makePlaceholderEpubItem(webPage, index);
-            epubItems.push(...newItems);
-            index += newItems.length;
-            delete webPage.rawDom;
-        }
-        return epubItems;
-    }
-
     /** The collection of items that make up the book. */
     epubItemSupplier(): EpubItemSupplier {
-        const epubItems = this.webPagesToEpubItems([...this.state.webPages.values()]);
-        this.fixupHyperlinksInEpubItems(epubItems);
-        return new EpubItemSupplier(this, epubItems, this.imageCollector);
-    }
-
-    /** Point internal links at the book's own files. */
-    fixupHyperlinksInEpubItems(epubItems: EpubItem[]): void {
-        const targets = this.sourceUrlToEpubItemUrl(epubItems);
-        for (const item of epubItems) {
-            for (const link of item
-                .getHyperlinks()
-                .filter((l) => this.isUnresolvedHyperlink(l))
-                .filter((l) => !l.classList.contains("webToEpub-table-of-content-url"))) {
-                if (!this.hyperlinkToEpubItemUrl(link, targets)) {
-                    this.makeHyperlinkAbsolute(link);
-                }
-            }
-        }
-    }
-
-    /** Map each source URL to the file it became. */
-    sourceUrlToEpubItemUrl(epubItems: EpubItem[]): Map<string, string> {
-        const targets = new Map<string, string>();
-        for (const item of epubItems) {
-            const key = util.normalizeUrlForCompare(item.sourceUrl);
-            if (!targets.has(key)) {
-                targets.set(key, util.makeRelative(item.getZipHref()));
-            }
-        }
-        return targets;
-    }
-
-    /** Whether a link still points outside the book. */
-    isUnresolvedHyperlink(link: Element): boolean {
-        const href = link.getAttribute("href");
-        if (href === null) return false;
-        return !href.startsWith("#") && !href.startsWith("../Text/");
-    }
-
-    /** Point a link at the book's own file, if there is one. */
-    hyperlinkToEpubItemUrl(link: Element, targets: Map<string, string>): boolean {
-        const key = util.normalizeUrlForCompare((link as HTMLAnchorElement).href);
-        const targetInEpub = targets.has(key);
-        if (targetInEpub) {
-            link.setAttribute("href", `${targets.get(key)}${(link as HTMLAnchorElement).hash}`);
-        }
-        return targetInEpub;
-    }
-
-    /** Make a link absolute, if it is not already. */
-    makeHyperlinkAbsolute(link: Element): void {
-        const anchor = link as HTMLAnchorElement;
-        if (anchor.href !== anchor.getAttribute("href")) {
-            anchor.setAttribute("href", anchor.href);
-        }
-    }
-
-    /* ------------------------------------------------------------------
-     * Download pipeline helpers
-     * ------------------------------------------------------------------ */
-
-    /** Clean up and deduplicate the chapter list. */
-    cleanWebPageUrls(webPages: Chapter[]): Chapter[] {
-        const foundUrls = new Set<string>();
-        return webPages
-            .map((webPage) => this.fixupImgurGalleryUrl(webPage))
-            .filter((p) => util.isUrl(p.sourceUrl))
-            .filter((webPage) => {
-                if (foundUrls.has(webPage.sourceUrl)) return false;
-                foundUrls.add(webPage.sourceUrl);
-                return true;
-            });
-    }
-
-    /** Add the `?grid` suffix an Imgur gallery needs. */
-    fixupImgurGalleryUrl(webPage: Chapter): Chapter {
-        webPage.sourceUrl = Imgur.fixupImgurGalleryUrl(webPage.sourceUrl);
-        return webPage;
+        return new EpubItemSupplier(this, [], this.imageCollector);
     }
 
     /** Add the first page to the chapter list, if it is not already there. */
@@ -1121,130 +887,28 @@ export class Parser {
     }
 
     /** Handle loading the first page. */
-    onLoadFirstPage(url: string, firstPageDom: Document): Promise<void> | void {
-        this.state.firstPageDom = firstPageDom;
-        this.state.chapterListUrl = url;
-        this.userPreferences.readingList.setReadingListCheckbox(url);
-
-        return (async () => {
-            try {
-                let chapters = await listChapterUrls<ChapterLink & Chapter>(this, firstPageDom);
-                if (this.userPreferences.chaptersPageInChapterList.value) {
-                    chapters = this.addFirstPageUrlToWebPages(url, firstPageDom, chapters) as Array<
-                        ChapterLink & Chapter
-                    >;
-                }
-                chapters = this.cleanWebPageUrls(chapters) as Array<ChapterLink & Chapter>;
-                chapters?.forEach((chapter) => {
-                    chapter.title = chapter.title?.trim() ?? "";
-                });
-                await this.userPreferences.readingList.deselectOldChapters(url, chapters);
-                const first = chapters[0];
-                if (first !== undefined && first.sourceUrl === url) {
-                    first.rawDom = firstPageDom;
-                    this.updateLoadState(first);
-                }
-                this.setPagesToFetch(chapters);
-            } catch (error) {
-                ErrorLog.showErrorMessage(error);
-            }
-        })();
-    }
-
-    /** Start fetching chapters when clicked. */
-    onFetchChaptersClicked(): void {
-        if (this.state.webPages.size === 0) {
-            ErrorLog.showErrorMessage(UIText.Error.noChaptersFoundAndFetchClicked());
-        } else {
-            void this.fetchWebPages();
-        }
+    onLoadFirstPage(_url: string, _firstPageDom: Document): Promise<void> | void {
+        // Legacy extension point overridden by site parsers; not called in the rewrite.
     }
 
     /** Fetch the chapters. */
     fetchContent(): Promise<void> {
-        return this.fetchWebPages();
+        return Promise.resolve();
     }
 
     /** Update UI loading indicators. */
-    setUiToShowLoadingProgress(length: number): void {
-        main.getPackEpubButton().disabled = true;
-        ProgressBar.setMax(length + 1);
-        ProgressBar.setValue(1);
-    }
-
-    /** Fetch every included chapter. */
-    async fetchWebPages(): Promise<void> {
-        const pagesToFetch = [...this.state.webPages.values()].filter(
-            (c) => c.isIncludeable !== false,
-        );
-        if (pagesToFetch.length === 0) {
-            throw new Error("No chapters found.");
-        }
-
-        this.setUiToShowLoadingProgress(pagesToFetch.length);
-        this.imageCollector.reset();
-        this.imageCollector.setCoverImageUrl(CoverImageUI.getCoverImageUrl());
-
-        await this.addParsersToPages(pagesToFetch);
-        let index = 0;
-        try {
-            let group = this.groupPagesToFetch(pagesToFetch, index);
-            while (group.length > 0) {
-                await Promise.all(group.map(async (webPage) => this.fetchWebPageContent(webPage)));
-                index += group.length;
-                group = this.groupPagesToFetch(pagesToFetch, index);
-                if (util.getSleepController().signal.aborted) break;
-            }
-        } catch (error) {
-            ErrorLog.log(error);
-            throw error;
-        }
+    setUiToShowLoadingProgress(_length: number): void {
+        // Legacy extension point; progress is reported through the message bus.
     }
 
     /** Assign the appropriate parser to each chapter. */
-    async addParsersToPages(pagesToFetch: Chapter[]): Promise<void> {
-        const { parserFactory } = await import("./registry");
-        await parserFactory.addParsersToPages(this, pagesToFetch);
-    }
-
-    /** The next group of chapters to fetch. */
-    groupPagesToFetch(webPages: Chapter[], index: number): Chapter[] {
-        return webPages.slice(index, index + this.maxSimultanousFetchSize);
+    async addParsersToPages(_pagesToFetch: Chapter[]): Promise<void> {
+        // Legacy extension point overridden by site parsers.
     }
 
     /** Fetch one chapter. */
-    async fetchWebPageContent(webPage: Chapter): Promise<void> {
-        ChapterUrlsUI.showDownloadState(webPage.row, ChapterUrlsUI.DOWNLOAD_STATE_SLEEPING);
-        await this.rateLimitDelay();
-        ChapterUrlsUI.showDownloadState(webPage.row, ChapterUrlsUI.DOWNLOAD_STATE_DOWNLOADING);
-        const pageParser = webPage.parser ?? this;
-        try {
-            const webPageDom = await pageParser.fetchChapter(webPage.sourceUrl);
-            delete webPage.error;
-            webPage.rawDom = webPageDom;
-            pageParser.preprocessRawDom(webPageDom as Document);
-            pageParser.removeUnusedElementsToReduceMemoryConsumption(webPageDom as Document);
-            const content = pageParser.findContent(webPage.rawDom as Document);
-            if (content === null) {
-                if (this.userPreferences.noContentToError403.value) {
-                    throw new Error(
-                        UIText.Warning.warningNoContentTo403ErrorResponse(
-                            new URL(webPage.sourceUrl).hostname,
-                        ),
-                    );
-                }
-                throw new Error(UIText.Error.errorContentNotFound(webPage.sourceUrl));
-            }
-            return this.fetchImagesUsedInDocument(content, webPage);
-        } catch (error) {
-            if (this.userPreferences.skipChaptersThatFailFetch.value) {
-                ErrorLog.log(error);
-                webPage.error = error instanceof Error ? error : new Error(String(error));
-            } else {
-                webPage.isIncludeable = false;
-                throw error;
-            }
-        }
+    async fetchWebPageContent(_webPage: Chapter): Promise<void> {
+        // Legacy extension point overridden by site parsers.
     }
 
     /** Collect the images a chapter uses. */
@@ -1258,25 +922,11 @@ export class Parser {
             () => this.updateProgressBarOneStep(),
             webPage.sourceUrl,
         );
-        this.updateLoadState(webPage);
     }
 
     /** Advance the progress bar. */
     updateProgressBarOneStep(): void {
-        ProgressBar.updateValue(1);
-    }
-
-    /** Record that a chapter has loaded. */
-    updateLoadState(webPage: Chapter): void {
-        ChapterUrlsUI.showDownloadState(webPage.row, ChapterUrlsUI.DOWNLOAD_STATE_LOADED);
-        ProgressBar.updateValue(1);
-    }
-
-    /** Update the reading list. */
-    updateReadingList(): void {
-        this.userPreferences.readingList.update(this.state.chapterListUrl ?? "", [
-            ...this.state.webPages.values(),
-        ]);
+        // Overridden by legacy site parsers.
     }
 
     /* ------------------------------------------------------------------
@@ -1332,11 +982,6 @@ export class Parser {
             paragraph.textContent = line;
             newDoc.content.appendChild(paragraph);
         }
-    }
-
-    /** Whether the error is a custom error raised by the parser. */
-    protected isCustomErrorResponse(error: unknown): boolean {
-        return error instanceof Error && error.name === "FetchError";
     }
 }
 
@@ -1414,5 +1059,4 @@ function documentFromResponse(response: unknown): Document | null {
     return null;
 }
 
-export { VariableSizeImageCollector };
 export type { ChapterLink };

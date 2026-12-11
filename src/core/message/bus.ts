@@ -159,7 +159,7 @@ export type RequestHandlers = Partial<{
 }>;
 
 /** The result of analysing a page. */
-export interface PageAnalysis {
+interface PageAnalysis {
     /** Whether a parser was found. */
     supported: boolean;
     /** The parser's name, if there is one. */
@@ -186,7 +186,7 @@ export interface PageAnalysis {
 }
 
 /** The result of building a chapter list. */
-export interface ChapterListResult {
+interface ChapterListResult {
     /** The chapters. */
     chapters: Array<{ sourceUrl: string; title: string; isIncludeable?: boolean }>;
     /** The error, if the list could not be built. */
@@ -194,7 +194,7 @@ export interface ChapterListResult {
 }
 
 /** The phase of a download. */
-export type DownloadPhase =
+type DownloadPhase =
     | "preparing"
     | "fetching-chapters"
     | "downloading-images"
@@ -248,7 +248,7 @@ export interface DownloadProgress {
 }
 
 /** The selectors the scanner suggests for a site. */
-export interface SiteSelectorSuggestion {
+interface SiteSelectorSuggestion {
     /** `success`, `toc_detected` or `failed`. */
     status: "success" | "toc_detected" | "failed";
     /** The selector that holds the chapter's body. */
@@ -259,7 +259,7 @@ export interface SiteSelectorSuggestion {
     error?: string;
 }
 
-export interface SiteSelectorEntry {
+interface SiteSelectorEntry {
     /** The host name the selectors belong to. */
     hostname: string;
     /** The selector that holds the chapter's body. */
@@ -273,7 +273,7 @@ export interface SiteSelectorEntry {
 }
 
 /** The result of testing a set of selectors against a page. */
-export interface SiteSelectorTest {
+interface SiteSelectorTest {
     /** Whether the selectors found the content. */
     ok: boolean;
     /** How many characters the content selector matched. */
@@ -285,7 +285,7 @@ export interface SiteSelectorTest {
 }
 
 /** A message envelope. */
-export interface Envelope<T> {
+interface Envelope<T> {
     /** The request name. */
     type: string;
     /** The payload. */
@@ -295,7 +295,7 @@ export interface Envelope<T> {
 }
 
 /** A response envelope. */
-export interface ResponseEnvelope<T> {
+interface ResponseEnvelope<T> {
     /** The correlation ID of the request this answers. */
     id: string;
     /** The payload, when the call succeeded. */
@@ -305,7 +305,7 @@ export interface ResponseEnvelope<T> {
 }
 
 /** The messaging API a client needs to send a request. */
-export interface MessagingApi {
+interface MessagingApi {
     sendMessage(message: unknown): Promise<unknown>;
 }
 

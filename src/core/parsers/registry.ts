@@ -18,16 +18,14 @@ import type { Chapter, Parser, ParserServices } from "./parser";
 import { HttpClient } from "./http-client";
 import { getParserServices } from "./services-context";
 
-export { setParserServices } from "./services-context";
-
 /** A parser constructor. */
-export type ParserConstructor = (services: ParserServices) => Parser;
+type ParserConstructor = (services: ParserServices) => Parser;
 
 /** A parser registration thunk (optionally ignoring services or URL). */
-export type RegisteredParserConstructor = (servicesOrUrl?: ParserServices) => Parser;
+type RegisteredParserConstructor = (servicesOrUrl?: ParserServices) => Parser;
 
 /** A rule that tests a URL alone. */
-export interface UrlRule {
+interface UrlRule {
     /** The predicate. */
     test: (url: string) => boolean;
     /** The parser to use. */
@@ -37,7 +35,7 @@ export interface UrlRule {
 }
 
 /** A rule that tests a URL and the page's DOM, and reports a confidence. */
-export interface ConfidenceRule {
+interface ConfidenceRule {
     /**
      * The predicate.
      *
@@ -51,7 +49,7 @@ export interface ConfidenceRule {
 }
 
 /** A parser the user can choose by hand. */
-export interface ManualParser {
+interface ManualParser {
     /** The name shown in the UI. */
     name: string;
     /** The parser. */
@@ -117,11 +115,6 @@ export class ParserRegistry {
     /** The host names that have a dedicated parser. */
     get registeredHosts(): string[] {
         return [...this.#parsers.keys()].sort();
-    }
-
-    /** The parsers the user can select by hand. */
-    get manualParsers(): readonly ManualParser[] {
-        return this.#manual;
     }
 
     /** The number of registered parsers. */
@@ -305,11 +298,6 @@ export class ParserFactory {
     /** The parser the user selected by name. */
     manuallySelectParser(name: string): Parser | null {
         return this.registry.manuallySelectParser(name);
-    }
-
-    /** The parsers the user can select by hand. */
-    get manualSelection(): readonly ManualParser[] {
-        return this.registry.manualParsers;
     }
 
     /**

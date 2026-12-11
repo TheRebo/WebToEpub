@@ -47,7 +47,7 @@ import { util } from "./util";
  * The legacy client passed these straight to `fetch`, so they may carry any
  * body type `fetch` accepts — a legacy parser posts a `FormData`.
  */
-export interface LegacyFetchInit {
+interface LegacyFetchInit {
     /** The request method. */
     method?: string;
     /** The request headers. */
@@ -70,7 +70,7 @@ export interface LegacyFetchInit {
  * `retryDelay` is a list of **seconds** to wait before each retry. The legacy
  * client popped the *last* entry, so the shortest wait came first.
  */
-export interface LegacyRetryBehaviour {
+interface LegacyRetryBehaviour {
     /** The wait before each retry, in seconds. */
     retryDelay: number[];
     /** Whether the user should be asked to retry. */
@@ -88,7 +88,7 @@ export interface LegacyRetryBehaviour {
  * `DOMParser.parseFromString`, which stringifies its argument — so the object
  * stringifies to the body text.
  */
-export interface LegacyResponse {
+interface LegacyResponse {
     /** The raw response. */
     response: Response;
     /** The parsed document. Parsed on first access. */
@@ -116,7 +116,7 @@ export interface LegacyResponse {
  * legacy response object, and `setCustomErrorResponse` receives the URL, the
  * wrap options, and the response.
  */
-export interface LegacyErrorParser {
+interface LegacyErrorParser {
     /** Whether the response is a challenge or a custom site failure. */
     isCustomError?(response: LegacyResponse): boolean;
     /** The response to use for a detected custom error. */
@@ -127,12 +127,6 @@ export interface LegacyErrorParser {
     ): unknown;
     /** Whether an empty page should be treated as a 403. */
     isNoContentToError403AndContentNull?(response: LegacyResponse): boolean;
-    /** The response to use for an empty page. */
-    setNoContentToError403Response?(
-        url: string,
-        wrapOptions: LegacyWrapOptions,
-        response: LegacyResponse,
-    ): unknown;
 }
 
 /**
@@ -143,7 +137,7 @@ export interface LegacyErrorParser {
  * three are accepted and ignored: the rewrite's fetch client does the work
  * they used to do.
  */
-export interface LegacyWrapOptions {
+interface LegacyWrapOptions {
     /** The parser whose custom error handling applies to this call. */
     parser?: LegacyErrorParser;
     /** Accepted and ignored. */
@@ -163,7 +157,7 @@ export interface LegacyWrapOptions {
  * `fetchText`: the `fetch` options, plus the parser for custom error
  * handling.
  */
-export interface LegacyRequestOptions extends LegacyFetchInit {
+interface LegacyRequestOptions extends LegacyFetchInit {
     /** The parser whose custom error handling applies to this call. */
     parser?: LegacyErrorParser;
 }
@@ -176,12 +170,10 @@ export interface LegacyRequestOptions extends LegacyFetchInit {
  */
 export type WrappedResponse = LegacyResponse;
 export type WrapOptions = LegacyWrapOptions;
-export type RequestOptions = LegacyRequestOptions;
-export type HtmlDocument = LegacyHtmlDocument;
 export type DnrRule = LegacyDnrRule;
 export type FetchInit = LegacyFetchInit;
 
-export interface LegacyJsonResponse<T = unknown> {
+interface LegacyJsonResponse<T = unknown> {
     /** The parsed JSON. */
     json: T;
     /** The raw response. */
@@ -218,7 +210,7 @@ export type JsonResponse<T = unknown> = LegacyJsonResponse<T>;
  * *is* a document, so the document carries both: `responseXML` points at
  * itself, and `response` holds the raw response.
  */
-export type LegacyHtmlDocument = Document & {
+type LegacyHtmlDocument = Document & {
     /** The document itself, for legacy callers that read `.responseXML`. */
     responseXML: Document;
     /** The raw response. */
@@ -266,7 +258,7 @@ export interface LegacyDnrRule {
 /**
  * The legacy `HttpClient` object.
  */
-export interface LegacyHttpClient {
+interface LegacyHttpClient {
     /**
      * Fetch a page.
      *
@@ -325,13 +317,6 @@ let installedClient: FetchClient | undefined;
  */
 export function installFetchClient(client: FetchClient | undefined): void {
     installedClient = client;
-}
-
-/**
- * The installed fetch client, if there is one.
- */
-export function getFetchClient(): FetchClient | undefined {
-    return installedClient;
 }
 
 /**

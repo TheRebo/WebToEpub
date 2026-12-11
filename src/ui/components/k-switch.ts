@@ -136,18 +136,6 @@ export class KSwitch extends KComponent {
         });
     }
 
-    /** The switch's label. */
-    get text(): string | null {
-        return this.getAttribute("label");
-    }
-
-    set text(value: string | null) {
-        if (value === null) this.removeAttribute("label");
-        else this.setAttribute("label", value);
-        const element = this.root.querySelector(".text");
-        if (element) element.textContent = value ?? "";
-    }
-
     /** Whether the switch is on. */
     get checked(): boolean {
         return this.hasAttribute("checked");

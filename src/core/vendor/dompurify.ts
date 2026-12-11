@@ -18,4 +18,3 @@
 import DOMPurify from "dompurify";
 
 export default DOMPurify;
-export { DOMPurify };

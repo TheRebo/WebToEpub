@@ -48,7 +48,7 @@ const STYLES = `
 }
 `;
 
-export class KSkeleton extends KComponent {
+class KSkeleton extends KComponent {
     static override styles = STYLES;
     static override observedAttributes = ["height", "width", "radius"];
 

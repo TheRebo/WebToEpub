@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import {
     SiteSelectorStore,
-    emptySiteSelectorConfig,
     normaliseHostName,
     validateHostName,
     validateSiteSelectorConfig,
+    type SiteSelectorConfig,
     type SiteSelectorStorage,
 } from "../../src/core/storage/site-selectors-store";
 import {
@@ -162,6 +162,10 @@ describe("SiteSelectorStore", () => {
         store = new SiteSelectorStore(storage);
     });
 
+    function configWith(contentCss: string): SiteSelectorConfig {
+        return { contentCss, titleCss: "", removeCss: "", testUrl: "" };
+    }
+
     it("saves and reads back a configuration", async () => {
         await store.setForHost("example.com", {
             contentCss: "div.chapter",
@@ -169,34 +173,23 @@ describe("SiteSelectorStore", () => {
             removeCss: ".ad",
             testUrl: "https://example.com/1",
         });
-        const config = await store.getForHost("example.com");
+        await store.hydrate();
+        const config = store.peek("example.com");
         expect(config?.contentCss).toBe("div.chapter");
     });
 
     it("normalises the host name, so www is the same site", async () => {
-        await store.setForHost("WWW.Example.com", {
-            ...emptySiteSelectorConfig(),
-            contentCss: "div.chapter",
-        });
-        expect(await store.getForHost("example.com")).not.toBeNull();
+        await store.setForHost("WWW.Example.com", configWith("div.chapter"));
+        await store.hydrate();
+        expect(store.peek("example.com")).not.toBeNull();
     });
 
     it("refuses to save an unusable selector", async () => {
-        await expect(
-            store.setForHost("example.com", {
-                ...emptySiteSelectorConfig(),
-                contentCss: "[",
-            }),
-        ).rejects.toThrow();
+        await expect(store.setForHost("example.com", configWith("["))).rejects.toThrow();
     });
 
     it("ignores an empty host name", async () => {
-        await expect(
-            store.setForHost("   ", {
-                ...emptySiteSelectorConfig(),
-                contentCss: "div.chapter",
-            }),
-        ).rejects.toThrow();
+        await expect(store.setForHost("   ", configWith("div.chapter"))).rejects.toThrow();
         expect((await store.list()).size).toBe(0);
     });
 
@@ -209,12 +202,7 @@ describe("SiteSelectorStore", () => {
             "*.example.com",
             "user@evil.example",
         ]) {
-            await expect(
-                store.setForHost(hostName, {
-                    ...emptySiteSelectorConfig(),
-                    contentCss: "div.chapter",
-                }),
-            ).rejects.toThrow();
+            await expect(store.setForHost(hostName, configWith("div.chapter"))).rejects.toThrow();
         }
         expect((await store.list()).size).toBe(0);
     });
@@ -223,12 +211,10 @@ describe("SiteSelectorStore", () => {
         // The migrated parser looks a host name up with the raw host name,
         // `www.` and all. Both spellings have to land on one key, or the
         // saved selectors are silently ignored on every www site.
-        await store.setForHost("www.example.com", {
-            ...emptySiteSelectorConfig(),
-            contentCss: "div.chapter",
-        });
-        expect(await store.getForHost("www.example.com")).not.toBeNull();
-        expect(await store.getForHost("example.com")).not.toBeNull();
+        await store.setForHost("www.example.com", configWith("div.chapter"));
+        await store.hydrate();
+        expect(store.peek("www.example.com")).not.toBeNull();
+        expect(store.peek("example.com")).not.toBeNull();
         expect((await store.list()).size).toBe(1);
     });
 
@@ -239,14 +225,8 @@ describe("SiteSelectorStore", () => {
         // drops the first one's configuration — and the user is left with one
         // selector instead of two, with nothing to say so.
         await Promise.all([
-            store.setForHost("a.example", {
-                ...emptySiteSelectorConfig(),
-                contentCss: "div.a",
-            }),
-            store.setForHost("b.example", {
-                ...emptySiteSelectorConfig(),
-                contentCss: "div.b",
-            }),
+            store.setForHost("a.example", configWith("div.a")),
+            store.setForHost("b.example", configWith("div.b")),
         ]);
 
         const all = await store.list();
@@ -265,20 +245,15 @@ describe("SiteSelectorStore", () => {
     });
 
     it("removes a configuration", async () => {
-        await store.setForHost("example.com", {
-            ...emptySiteSelectorConfig(),
-            contentCss: "div.chapter",
-        });
+        await store.setForHost("example.com", configWith("div.chapter"));
         await store.removeForHost("example.com");
-        expect(await store.getForHost("example.com")).toBeNull();
+        await store.hydrate();
+        expect(store.peek("example.com")).toBeNull();
     });
 
     it("exposes the configurations synchronously once hydrated", async () => {
         await store.hydrate();
-        await store.setForHost("example.com", {
-            ...emptySiteSelectorConfig(),
-            contentCss: "div.chapter",
-        });
+        await store.setForHost("example.com", configWith("div.chapter"));
         expect(store.peek("example.com")?.contentCss).toBe("div.chapter");
     });
 
@@ -301,13 +276,10 @@ describe("SiteSelectorStore", () => {
         };
         const failingStore = new SiteSelectorStore(failing);
         await expect(
-            failingStore.setForHost("example.com", {
-                ...emptySiteSelectorConfig(),
-                contentCss: "div.chapter",
-            }),
+            failingStore.setForHost("example.com", configWith("div.chapter")),
         ).rejects.toThrow("the disk is full");
 
-        expect(await failingStore.getForHost("example.com")).toBeNull();
+        expect((await failingStore.list()).size).toBe(0);
         expect(failingStore.peek("example.com")).toBeNull();
     });
 });

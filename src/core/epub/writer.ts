@@ -22,13 +22,12 @@ import {
     type NavigationPoint,
     escapeXml,
     escapeXmlAttribute,
-    mediaTypeForPath,
     opfVersionAttribute,
     XHTML_MEDIA_TYPE,
 } from "./document";
 
 /** The stylesheet every generated EPUB carries. */
-export const DEFAULT_CSS = `@charset "utf-8";
+const DEFAULT_CSS = `@charset "utf-8";
 body {
     margin: 0 5%;
     line-height: 1.6;
@@ -459,6 +458,3 @@ export function makeItemId(index: number, href: string): string {
         .slice(0, 24);
     return `item-${index}-${name || "file"}`;
 }
-
-/** The media type for a file path. */
-export { mediaTypeForPath };

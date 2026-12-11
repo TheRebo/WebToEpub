@@ -20,10 +20,10 @@ import { displayHost } from "../../../core/host-access";
 import { t, tDynamic, tCount } from "../../i18n";
 
 /** The settings groups. */
-export type GroupId = "appearance" | "story" | "epub" | "images" | "behaviour" | "advanced";
+type GroupId = "appearance" | "story" | "epub" | "images" | "behaviour" | "advanced";
 
 /** A control within a group. */
-export type ControlSpec =
+type ControlSpec =
     | { kind: "switch"; path: string; label: string; hint?: string }
     | { kind: "text"; path: string; label: string; hint?: string; placeholder?: string }
     | { kind: "number"; path: string; label: string; hint?: string; min: number; max: number }
@@ -44,7 +44,7 @@ export type ControlSpec =
  * The actions are the ones that are not a setting: they do something to the
  * settings rather than change one.
  */
-export interface ActionSpec {
+interface ActionSpec {
     /** The action's ID, used to recognise it when it is triggered. */
     id: string;
     /** Whether the action opens a file picker. */

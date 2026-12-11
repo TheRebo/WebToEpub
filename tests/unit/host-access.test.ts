@@ -18,7 +18,6 @@ import {
     listHostAccess,
     originOf,
     requestHostAccess,
-    revokeHostAccess,
     revokeHostPattern,
 } from "../../src/core/host-access";
 import { setNamespace } from "../../src/core/browser-api";
@@ -218,15 +217,6 @@ describe("revoking", () => {
         expect(await revokeHostPattern("https://*/*")).toBe(false);
         expect(asked).toEqual([]);
         expect(granted).toEqual(["https://example.com/*"]);
-    });
-
-    it("takes an origin back by turning it into its pattern", async () => {
-        const { api, granted, asked } = permissionsNamespace(["https://example.com/*"]);
-        setNamespace(api as never);
-
-        expect(await revokeHostAccess("https://example.com")).toBe(true);
-        expect(asked).toEqual([{ origins: ["https://example.com/*"] }]);
-        expect(granted).toEqual([]);
     });
 });
 

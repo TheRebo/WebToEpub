@@ -37,11 +37,8 @@
 import { DEFAULT_IMPORT_LIMITS, ImportLimitError, type ImportLimits } from "./import-limits";
 import { UserFacingErrorError } from "../util/errors";
 
-export { DEFAULT_IMPORT_LIMITS, ImportLimitError };
-export type { ImportLimits };
-
 /** A book read out of an export. */
-export interface ImportedBook {
+interface ImportedBook {
     /** The book's title. */
     title: string;
     /** The book's author, when the book says. */

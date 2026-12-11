@@ -281,9 +281,6 @@ export const MESSAGES = {
 /** A message name. */
 export type MessageName = (typeof MESSAGES)[keyof typeof MESSAGES];
 
-/** A message's value. */
-export type MessageValue = string | number | boolean;
-
 /** The substitutions a message may take. */
 export type Substitutions = string | string[];
 
@@ -432,9 +429,4 @@ export function tCount(key: CountedName, count: number, substitutions: string[] 
         shown = String(count);
     }
     return t(name, [shown, ...substitutions]);
-}
-
-/** Clear the memoisation cache. */
-export function clearI18nCache(): void {
-    cache.clear();
 }

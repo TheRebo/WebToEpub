@@ -6,7 +6,7 @@
  * network error much later, so the rules are worth pinning down.
  */
 import { describe, expect, it } from "vitest";
-import { hostNameOf, normaliseStoryUrl, redactUrl } from "../../src/core/util/url";
+import { normaliseStoryUrl, redactUrl } from "../../src/core/util/url";
 
 describe("normaliseStoryUrl", () => {
     it("keeps an address that is already one", () => {
@@ -39,20 +39,6 @@ describe("normaliseStoryUrl", () => {
 
     it("refuses something that is not an address", () => {
         expect(normaliseStoryUrl("not a url")).toBeUndefined();
-    });
-});
-
-describe("hostNameOf", () => {
-    it("gives the host of an address", () => {
-        expect(hostNameOf("https://example.com/story/1")).toBe("example.com");
-    });
-
-    it("leaves out the leading www, which nobody types", () => {
-        expect(hostNameOf("https://www.example.com/story")).toBe("example.com");
-    });
-
-    it("gives an empty name for something that is not an address", () => {
-        expect(hostNameOf("not a url")).toBe("");
     });
 });
 

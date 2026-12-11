@@ -8,12 +8,8 @@
  * console.
  */
 import { describe, expect, it } from "vitest";
-import {
-    emptyContentError,
-    redactUrl,
-    toUserFacingError,
-    UserFacingErrorError,
-} from "../../src/core/util/errors";
+import { toUserFacingError, UserFacingErrorError } from "../../src/core/util/errors";
+import { redactUrl } from "../../src/core/util/url";
 
 describe("redactUrl", () => {
     it("removes the query string and the fragment", () => {
@@ -152,19 +148,6 @@ describe("toUserFacingError", () => {
         });
 
         expect(error.code).toBe("RATE_LIMITED");
-    });
-});
-
-describe("emptyContentError", () => {
-    it("offers the user a way to carry on", () => {
-        const error = emptyContentError("https://example.com/chapter").toUserFacingError();
-        expect(error.code).toBe("EMPTY_CONTENT");
-        expect(error.actions?.map((action) => action.id)).toContain("skip");
-    });
-
-    it("redacts its URL too", () => {
-        const error = emptyContentError("https://example.com/chapter?token=secret");
-        expect(error.toUserFacingError().url).toBe("https://example.com/chapter");
     });
 });
 

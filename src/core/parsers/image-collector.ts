@@ -42,20 +42,10 @@ export class ImageInfo {
     index: number;
     /** Whether this image is the cover. */
     isCover = false;
-    /** Whether the image lives outside the gallery. */
-    isOutsideGallery = false;
-    /** The image's media type. */
-    mediaType = "image/jpeg";
     /** The image's bytes, once fetched. */
     arraybuffer: ArrayBuffer | null = null;
-    /** The image's height. */
-    height: number | null = null;
-    /** The image's width. */
-    width: number | null = null;
     /** The URL of the original, unwrapped file. */
     dataOrigFileUrl: string | null;
-    /** Whether the image has been queued for a fetch. */
-    queuedForFetch = false;
 
     constructor(
         wrappingUrl: string,
@@ -87,14 +77,6 @@ export class ImageCollector {
 
     /** The URL index, mapping a URL to an image. */
     protected urlIndex = new Map<string, number>();
-
-    /** A collector with no images, for parsers whose sites have none. */
-    static StubCollector(): {
-        coverImageInfo: null;
-        imagesToPackInEpub(): unknown[];
-    } {
-        return { coverImageInfo: null, imagesToPackInEpub: () => [] };
-    }
 
     /** Forget every image. */
     reset(): void {
@@ -316,14 +298,6 @@ export interface ParserPreferences {
     manualDelayPerChapter: { value: string };
     /** Whether the manual delay overrides the parser's own delay. */
     overrideMinimumDelay: { value: boolean };
-    /** The file's author. */
-    fileAuthorAs: { value: string };
-    /** The translator's name. */
-    translator: { value: string };
-    /** The site's password, for sites that need one. */
-    sitePassword: { value: string };
-    /** Whether the AI translation is used. */
-    selectTranslationAi: { value: boolean };
     /** Whether a longer retry is used. */
     selectRetryLonger: { value: boolean };
     /** The reading list, for the parsers that read it. */
@@ -367,10 +341,6 @@ export function makeParserPreferences(): ParserPreferences {
         removeChapterNumbers: flag(),
         manualDelayPerChapter: { value: "" },
         overrideMinimumDelay: flag(),
-        fileAuthorAs: { value: "" },
-        translator: { value: "" },
-        sitePassword: { value: "" },
-        selectTranslationAi: flag(),
         selectRetryLonger: flag(),
         readingList: {
             deselectOldChapters: async () => undefined,

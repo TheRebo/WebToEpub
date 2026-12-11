@@ -15,7 +15,7 @@
 import { encodePng } from "./png";
 
 /** A picture, and the address it came from. */
-export interface PlaceholderImage {
+interface PlaceholderImage {
     /** The picture's bytes. */
     data: Uint8Array;
     /** The media type. */
@@ -55,7 +55,7 @@ type RGB = [number, number, number];
  * every time, so a book with fifty missing pictures carries one copy of it
  * rather than fifty.
  */
-export const PLACEHOLDER_URL = "kintsugi:missing-image";
+const PLACEHOLDER_URL = "kintsugi:missing-image";
 
 /**
  * Build the stand-in for an image.

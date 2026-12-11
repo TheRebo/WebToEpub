@@ -19,10 +19,10 @@
 import { escapeCssIdentifier, isParsableSelector } from "../util/css";
 
 /** What the scanner found. */
-export type ScanStatus = "success" | "toc_detected" | "failed";
+type ScanStatus = "success" | "toc_detected" | "failed";
 
 /** The result of a scan. */
-export interface ScanResult {
+interface ScanResult {
     /** What happened. */
     status: ScanStatus;
     /** The selector that holds the chapter's body. */
@@ -175,7 +175,7 @@ export function findContentNode(dom: Document): Element | null {
  * An `<h1>` is always the answer if the page has one. Otherwise the first
  * element whose class or id reads like a title wins.
  */
-export function findTitleNode(dom: Document): Element | null {
+function findTitleNode(dom: Document): Element | null {
     const heading = dom.querySelector("h1");
     if (heading) return heading;
 

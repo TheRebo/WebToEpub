@@ -26,7 +26,7 @@ export const SETTINGS_FILE_VERSION = 1;
 export const SETTINGS_FILE_NAME = "kintsugi-settings.json";
 
 /** A settings file. */
-export interface SettingsFile {
+interface SettingsFile {
     /** The format marker. */
     format: string;
     /** The format's version. */
@@ -56,10 +56,10 @@ export function buildSettingsFile(settings: Settings): SettingsFile {
  * - `wrong-file`: the file is JSON, but it is not a settings file.
  * - `damaged`: the file is a settings file, but its settings are not usable.
  */
-export type SettingsFileProblem = "not-json" | "wrong-file" | "damaged";
+type SettingsFileProblem = "not-json" | "wrong-file" | "damaged";
 
 /** The result of reading a settings file. */
-export type SettingsFileResult =
+type SettingsFileResult =
     | { ok: true; settings: Settings }
     | { ok: false; problem: SettingsFileProblem };
 

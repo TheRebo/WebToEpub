@@ -15,16 +15,16 @@
  * dark-mode fragility.
  */
 /** The themes. */
-export type ThemeName = "system" | "light" | "dark";
+type ThemeName = "system" | "light" | "dark";
 
 /** The accent colours. */
-export type AccentName = "gold" | "ink" | "verdigris" | "plum";
+type AccentName = "gold" | "ink" | "verdigris" | "plum";
 
 /** The densities. */
-export type DensityName = "comfortable" | "compact";
+type DensityName = "comfortable" | "compact";
 
 /** The controller. */
-export class ThemeController {
+class ThemeController {
     #mediaQuery: MediaQueryList | undefined;
     #onChange: (() => void) | undefined;
     #theme: ThemeName = "system";
@@ -43,23 +43,9 @@ export class ThemeController {
         this.#mediaQuery.addEventListener("change", this.#onChange);
     }
 
-    /** Stop listening. */
-    stop(): void {
-        if (this.#mediaQuery && this.#onChange) {
-            this.#mediaQuery.removeEventListener("change", this.#onChange);
-        }
-        this.#mediaQuery = undefined;
-        this.#onChange = undefined;
-    }
-
     /** The user's chosen theme. */
     get theme(): ThemeName {
         return this.#theme;
-    }
-
-    /** The theme actually in effect. */
-    get resolvedTheme(): "light" | "dark" {
-        return this.#resolvedTheme;
     }
 
     /** Apply the settings. */

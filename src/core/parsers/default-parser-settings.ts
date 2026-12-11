@@ -68,11 +68,6 @@ export class DefaultParserSiteSettings {
         return normaliseHostName(hostname);
     }
 
-    /** Whether a configuration can be used. */
-    static isConfigValid(selectors: SiteSelectorConfig): boolean {
-        return selectors.contentCss !== undefined && !util.isNullOrEmpty(selectors.contentCss);
-    }
-
     /**
      * Save the selectors for a host name.
      *
@@ -181,43 +176,14 @@ function queryAllSafely(element: Element, selector: string): Element[] {
  * panel.
  */
 export class DefaultParserUI {
-    /** The host names the default parser was used for, most recent first. */
-    static readonly usedForHosts: string[] = [];
-
     /**
      * Called when the default parser is set up for a host name.
      *
-     * @param hostname The host name the parser was set up for.
+     * @param _hostname The host name the parser was set up for.
      * @param _parser The parser.
      * @param _dom The page's DOM.
      */
-    static setupDefaultParserUI(hostname: string, _parser: unknown, _dom: Document): void {
-        DefaultParserUI.usedForHosts.unshift(hostname);
-        DefaultParserUI.usedForHosts.length = Math.min(DefaultParserUI.usedForHosts.length, 20);
-    }
-
-    /** The baseline copied these instructions into the popup. There are none now. */
-    static copyInstructions(): void {
-        // The workbench explains the feature in its own words.
-    }
-
-    /** The baseline showed and hid a panel. There is no panel to show now. */
-    static setDefaultParserUiVisibility(_visible: boolean): void {
-        // The workbench's banner is shown by the workbench itself.
-    }
-
-    /** The baseline filled the panel's fields. The workbench's panel does that. */
-    static populateDefaultParserUI(_hostname: string, _parser: unknown, _dom: Document): void {
+    static setupDefaultParserUI(_hostname: string, _parser: unknown, _dom: Document): void {
         // The workbench asks the worker for suggestions when it opens the panel.
-    }
-
-    /** The baseline tested the selectors against the live page. */
-    static testDefaultParser(_parser: unknown): void {
-        // The workbench's panel has its own test button.
-    }
-
-    /** The baseline saved the selectors. */
-    static onFinishedClicked(_parser: unknown): void {
-        // The workbench saves them over the message bus.
     }
 }

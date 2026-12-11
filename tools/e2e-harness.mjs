@@ -211,11 +211,6 @@ export class Harness {
         return `moz-extension://${EXTENSION_UUID}`;
     }
 
-    /** The Marionette session. */
-    get session() {
-        return this.#marionette;
-    }
-
     /** The fixture site's origin, when the harness was started with one. */
     get fixtureOrigin() {
         return this.#fixture?.origin ?? "";
@@ -996,7 +991,7 @@ function sleep(ms) {
 }
 
 /** The pages the extension ships. */
-export const PAGES = [
+const PAGES = [
     { name: "popup", file: "popup.html", width: 400, height: 580 },
     { name: "workbench", file: "workbench.html", width: 1440, height: 900 },
     { name: "options", file: "options.html", width: 1280, height: 900 },
@@ -1012,7 +1007,7 @@ export const PAGES = [
  * @param {Harness} harness The harness.
  * @param {"light" | "dark"} theme The theme to apply.
  */
-export async function setTheme(harness, theme) {
+async function setTheme(harness, theme) {
     await harness.asyncScript(`
         const api = globalThis.browser ?? globalThis.chrome;
         const stored = await api.storage.local.get("kintsugi.settings");

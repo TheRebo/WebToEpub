@@ -12,16 +12,13 @@
  */
 import { afterEach, describe, expect, it } from "vitest";
 import "../../../src/ui/components/k-button";
-import "../../../src/ui/components/k-checkbox";
 import "../../../src/ui/components/k-dialog";
-import "../../../src/ui/components/k-empty";
 import "../../../src/ui/components/k-list";
-import "../../../src/ui/components/k-progress";
 import "../../../src/ui/components/k-skeleton";
 import "../../../src/ui/components/k-toast";
 
 /** The components that have to react to the setting. */
-const COMPONENTS = ["k-button", "k-dialog", "k-list", "k-progress", "k-skeleton", "k-toast"];
+const COMPONENTS = ["k-button", "k-dialog", "k-list", "k-skeleton", "k-toast"];
 
 describe("the reduce-motion setting", () => {
     afterEach(() => {
@@ -65,34 +62,6 @@ describe("the reduce-motion setting", () => {
     });
 });
 
-describe("k-progress", () => {
-    afterEach(() => {
-        document.body.replaceChildren();
-    });
-
-    it("is a progressbar with a value range", () => {
-        const progress = document.createElement("k-progress");
-        progress.setAttribute("value", "30");
-        progress.setAttribute("max", "120");
-        document.body.appendChild(progress);
-
-        const bar = progress.shadowRoot?.querySelector("[role=progressbar]");
-        expect(bar).not.toBeNull();
-        expect(bar?.getAttribute("aria-valuemin")).toBe("0");
-        expect(bar?.getAttribute("aria-valuemax")).toBe("120");
-        expect(bar?.getAttribute("aria-valuenow")).toBe("30");
-    });
-
-    it("has an accessible name from the label attribute", () => {
-        const progress = document.createElement("k-progress");
-        progress.setAttribute("label", "Downloading chapters");
-        document.body.appendChild(progress);
-
-        const bar = progress.shadowRoot?.querySelector("[role=progressbar]");
-        expect(bar?.getAttribute("aria-label")).toBe("Downloading chapters");
-    });
-});
-
 describe("k-skeleton", () => {
     it("writes the radius the stylesheet reads", () => {
         const skeleton = document.createElement("k-skeleton");
@@ -101,32 +70,6 @@ describe("k-skeleton", () => {
 
         const block = skeleton.shadowRoot?.querySelector(".skeleton") as HTMLElement | null;
         expect(block?.style.getPropertyValue("--radius-xs")).toBe("12px");
-    });
-});
-
-describe("k-empty", () => {
-    it("upgrades the button it creates", async () => {
-        const empty = document.createElement("k-empty");
-        empty.setAttribute("action-label", "Add a story");
-        document.body.appendChild(empty);
-
-        await Promise.resolve();
-        const button = empty.shadowRoot?.querySelector("k-button");
-        expect(button).not.toBeNull();
-        expect(button).toBeInstanceOf(HTMLElement);
-        expect(
-            (button as HTMLElement & { shadowRoot: ShadowRoot | null }).shadowRoot,
-        ).not.toBeNull();
-    });
-
-    it("uses a heading for the title", () => {
-        const empty = document.createElement("k-empty");
-        empty.setAttribute("heading", "Nothing here yet");
-        document.body.appendChild(empty);
-
-        const heading = empty.shadowRoot?.querySelector(".heading");
-        expect(heading?.tagName).toBe("H3");
-        expect(heading?.textContent).toBe("Nothing here yet");
     });
 });
 
@@ -144,14 +87,6 @@ describe("k-button", () => {
         expect(label?.textContent).toBe("Pack the book");
     });
 
-    it("renders the text property", () => {
-        const button = document.createElement("k-button");
-        document.body.appendChild(button);
-
-        (button as unknown as { text: string }).text = "From the property";
-        expect(button.shadowRoot?.querySelector(".label")?.textContent).toBe("From the property");
-    });
-
     it("keeps the accessible name while loading", () => {
         const button = document.createElement("k-button");
         button.setAttribute("label", "Pack the book");
@@ -162,21 +97,6 @@ describe("k-button", () => {
         expect(inner?.getAttribute("aria-busy")).toBe("true");
         // The label is still in the button, so the accessible name survives.
         expect(button.shadowRoot?.querySelector(".label")?.textContent).toBe("Pack the book");
-    });
-});
-
-describe("k-checkbox", () => {
-    afterEach(() => {
-        document.body.replaceChildren();
-    });
-
-    it("renders the label attribute", () => {
-        const checkbox = document.createElement("k-checkbox");
-        checkbox.setAttribute("label", "Include the table of contents");
-        document.body.appendChild(checkbox);
-
-        const text = checkbox.shadowRoot?.querySelector(".text");
-        expect(text?.textContent).toBe("Include the table of contents");
     });
 });
 

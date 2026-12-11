@@ -9,8 +9,6 @@
  * permission. The only thing it writes is `onboardingComplete`, so the page
  * is not shown again.
  */
-import "../../components/base";
-import "../../components/icons";
 import "../../components/k-button";
 import "../../components/k-skeleton";
 import "../../components/k-switch";

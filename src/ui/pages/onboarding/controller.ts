@@ -28,7 +28,7 @@ import {
 } from "./view";
 
 /** The settings store, as the controller uses it. */
-export interface SettingsStorePort {
+interface SettingsStorePort {
     /** Read the settings. */
     get(): Promise<Settings>;
     /** Write part of the settings, and return the whole result. */
@@ -36,7 +36,7 @@ export interface SettingsStorePort {
 }
 
 /** The theme controller, as the controller uses it. */
-export interface ThemePort {
+interface ThemePort {
     /** Start listening for the system theme. */
     start(): void;
     /** Apply the appearance settings. */
@@ -44,7 +44,7 @@ export interface ThemePort {
 }
 
 /** The controller's dependencies. */
-export interface OnboardingControllerOptions {
+interface OnboardingControllerOptions {
     /** Where the page is built. */
     root: HTMLElement;
     /** The settings store. */

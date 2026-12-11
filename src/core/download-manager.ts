@@ -75,7 +75,7 @@ export type ChapterFetchState = "queued" | "fetching" | "loaded" | "failed";
 
 /** A running job. */
 /** What the user changed in the workbench, which wins over the parser. */
-export interface StoryOverrides {
+interface StoryOverrides {
     /** The file name the user asked for. */
     fileName?: string;
     /** The author. */
@@ -164,7 +164,7 @@ interface Job {
 }
 
 /** The phases of a job. */
-export type JobPhase =
+type JobPhase =
     | "preparing"
     | "fetching-chapters"
     | "downloading-images"
@@ -205,7 +205,7 @@ export const DEFAULT_BEHAVIOUR: DownloadBehaviour = {
 /**
  * The metadata the packer needs, plus the settings that shape it.
  */
-export interface BookMetadata {
+interface BookMetadata {
     /** The title. */
     title: string;
     /** The author. */
@@ -1588,7 +1588,7 @@ export function collectImageUrls(
 }
 
 /** Which candidate of a `srcset` the collector should keep. */
-export interface CollectImageOptions {
+interface CollectImageOptions {
     /**
      * Whether the largest candidate of a `srcset` is preferred over the one
      * the site chose as its default.

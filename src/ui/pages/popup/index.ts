@@ -11,10 +11,7 @@
  *
  * See ADR-0005.
  */
-import "../../components/base";
-import "../../components/icons";
 import "../../components/k-button";
-import "../../components/k-progress";
 import "../../components/k-toast";
 
 import { sendRequest, type DownloadProgress } from "../../../core/message/bus";

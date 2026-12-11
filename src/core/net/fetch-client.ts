@@ -35,7 +35,7 @@ export interface RetryPolicy {
 }
 
 /** The default retry policy. */
-export const DEFAULT_RETRY_POLICY: RetryPolicy = {
+const DEFAULT_RETRY_POLICY: RetryPolicy = {
     maxAttempts: 3,
     baseDelayMs: 400,
     backoffFactor: 2,
@@ -43,7 +43,7 @@ export const DEFAULT_RETRY_POLICY: RetryPolicy = {
 };
 
 /** The HTTP statuses that are worth retrying. */
-export const RETRYABLE_STATUSES = new Set([429, 500, 502, 503, 504, 520, 522, 524]);
+const RETRYABLE_STATUSES = new Set([429, 500, 502, 503, 504, 520, 522, 524]);
 
 /**
  * How long a single request may take, in milliseconds.
@@ -52,10 +52,10 @@ export const RETRYABLE_STATUSES = new Set([429, 500, 502, 503, 504, 520, 522, 52
  * leaves the job sitting in "fetching chapters" for ever. The user can cancel
  * it, but they should not have to.
  */
-export const REQUEST_TIMEOUT_MS = 30_000;
+const REQUEST_TIMEOUT_MS = 30_000;
 
 /** How long a response's body may take to arrive once the headers have. */
-export const BODY_TIMEOUT_MS = 120_000;
+const BODY_TIMEOUT_MS = 120_000;
 
 /**
  * The largest response body the extension will read, in bytes.
@@ -69,7 +69,7 @@ export const MAX_RESPONSE_BYTES = 32 * 1024 * 1024;
 /**
  * How many redirects the extension will follow.
  */
-export const MAX_REDIRECTS = 5;
+const MAX_REDIRECTS = 5;
 
 /** The statuses that indicate the site is asking the user to verify. */
 const CHALLENGE_STATUSES = new Set([403, 503]);
@@ -122,7 +122,7 @@ export interface FetchOptions {
 }
 
 /** A successful response. */
-export interface FetchResult {
+interface FetchResult {
     /** The raw response. */
     response: Response;
     /** The body, parsed as text. */
@@ -136,7 +136,7 @@ export interface FetchResult {
 }
 
 /** A response whose body should be parsed as JSON. */
-export interface JsonFetchResult {
+interface JsonFetchResult {
     /** The raw response. */
     response: Response;
     /** The parsed body. */
@@ -146,7 +146,7 @@ export interface JsonFetchResult {
 }
 
 /** A response whose body is binary, such as an image. */
-export interface BinaryFetchResult {
+interface BinaryFetchResult {
     /** The raw response. */
     response: Response;
     /** The body. */
@@ -196,7 +196,7 @@ export class FetchError extends Error {
 }
 
 /** The cookie bridge, injected so the fetch layer can be tested without a browser. */
-export interface CookieBridge {
+interface CookieBridge {
     /**
      * Copy the site's partitioned cookies into unpartitioned cookies so the
      * extension's request authenticates the same way the tab does.
@@ -210,7 +210,7 @@ export interface CookieBridge {
 }
 
 /** The browser APIs the fetch layer depends on, injected for testability. */
-export interface FetchEnvironment {
+interface FetchEnvironment {
     /** Performs the request. */
     fetch: typeof globalThis.fetch;
     /** The cookie bridge. */
@@ -269,7 +269,7 @@ export interface CustomErrorHandler {
 }
 
 /** Detect a bot-challenge page in a response body. */
-export function looksLikeChallenge(bodyText: string): boolean {
+function looksLikeChallenge(bodyText: string): boolean {
     if (!bodyText) return false;
     const lowered = bodyText.slice(0, 8000).toLowerCase();
     return CHALLENGE_MARKERS.some((marker) => lowered.includes(marker));
@@ -278,7 +278,6 @@ export function looksLikeChallenge(bodyText: string): boolean {
 /** The fetch client. */
 export class FetchClient {
     #environment: FetchEnvironment;
-    #customErrorHandler: CustomErrorHandler | undefined;
     /**
      * The responses whose body has not been read yet, and the deadline that
      * covers their bodies.
@@ -292,16 +291,6 @@ export class FetchClient {
 
     constructor(environment: FetchEnvironment = defaultEnvironment()) {
         this.#environment = environment;
-    }
-
-    /** Install the parser's custom error handler. */
-    setCustomErrorHandler(handler: CustomErrorHandler | undefined): void {
-        this.#customErrorHandler = handler;
-    }
-
-    /** The environment in use, exposed for tests. */
-    get environment(): FetchEnvironment {
-        return this.#environment;
     }
 
     /**
@@ -552,12 +541,6 @@ export class FetchClient {
 
             throw new FetchError(`Could not fetch ${url}`, { url, attempts: policy.maxAttempts });
         });
-    }
-
-    /** Fetch a body as raw text. */
-    async fetchText(url: string, options: FetchOptions = {}): Promise<string> {
-        const result = await this.fetchHtml(url, options);
-        return result.text;
     }
 
     /** Fetch a body as bytes, for images. */
@@ -1008,7 +991,7 @@ export class FetchClient {
         bodyText: string,
         scoped?: CustomErrorHandler,
     ): { status: number; retryDelay?: number } | undefined {
-        const handler = scoped ?? this.#customErrorHandler;
+        const handler = scoped;
         if (!handler) return undefined;
         try {
             if (!handler.isCustomError(response, bodyText)) return undefined;

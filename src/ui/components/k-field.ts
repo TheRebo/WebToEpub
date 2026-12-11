@@ -175,7 +175,7 @@ input[aria-invalid="true"], select[aria-invalid="true"], textarea[aria-invalid="
 /** The controls the field can render. */
 type FieldControl = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
 
-export class KField extends KComponent {
+class KField extends KComponent {
     static override styles = STYLES;
     static override observedAttributes = [
         "label",

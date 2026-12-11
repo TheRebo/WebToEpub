@@ -33,7 +33,7 @@ const PLACEHOLDERS: Record<string, string> = {
 const JOINERS = "by|from|of";
 
 /** The context a template is filled in from. */
-export interface FileNameContext {
+interface FileNameContext {
     /** The book's title. */
     title: string;
     /** The book's author. */

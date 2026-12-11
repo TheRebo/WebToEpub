@@ -22,7 +22,7 @@
 import { connect } from "node:net";
 
 /** The default port Marionette listens on. */
-export const DEFAULT_PORT = 2828;
+const DEFAULT_PORT = 2828;
 
 /**
  * Try to open a socket, once.

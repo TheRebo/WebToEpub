@@ -59,8 +59,6 @@ interface UtilChapter {
  * The parser `util` object.
  */
 interface ParserUtil extends ParserUtilities {
-    /** The XHTML namespace. */
-    XMLNS: string;
     /** The tags the legacy code treats as inline. */
     INLINE_ELEMENTS: string[];
     /** The tags the legacy code treats as block-level. */
@@ -78,24 +76,8 @@ interface ParserUtil extends ParserUtilities {
 
     /* Legacy-only members. */
     sleep(ms: number): Promise<void>;
-    getSleepController(): AbortController;
     resetSleepController(): void;
-    randomInteger(min: number, max: number): number;
-    isFirefox(): boolean;
-    extensionVersion(): string;
-    createEmptyXhtmlDoc(): Document;
-    createEmptyHtmlDoc(): Document;
-    populateHead(doc: Document, head: Element): void;
-    createSvgImageElement(
-        href: string,
-        width: number,
-        height: number,
-        origin: string,
-        includeImageSourceUrl: boolean,
-    ): Element;
-    clearIfDataUri(content: string): string;
     resolveRelativeUrl(baseUrl: string, relativeUrl: string): string;
-    log(arg?: unknown): void;
     extractHostName(url: string): string;
     extractFilename(hyperlink: URL): string;
     extractFilenameFromUrl(url: string): string | undefined;
@@ -109,8 +91,6 @@ interface ParserUtil extends ParserUtilities {
     removeMicrosoftWordCrapElements(element: Element): void;
     flattenNode(node: Node): void;
     removeEventHandlers(contentElement: Element): void;
-    removeHeightAndWidthStyleFromParents(element: Element): void;
-    removeHeightAndWidthStyle(element: Element): void;
     prepForConvertToXhtml(element: Element): void;
     replaceCenterTags(element: Element): void;
     replaceUnderscoreTags(element: Element): void;
@@ -142,10 +122,6 @@ interface ParserUtil extends ParserUtilities {
     wrapRawTextNode(node: Node): Node;
     removeTrailingSlash(url: string): string;
     removeAnchor(url: string): string;
-    stripLeadingWww(hostName: string): string;
-    createComment(doc: Document, content: string): Comment;
-    addXmlDeclarationToStart(dom: Document): void;
-    addXhtmlDocTypeToStart(dom: Document): void;
     iterateElements(root: Node, filter: (node: Node) => number, whatToShow?: number): Node[];
     getElement<K extends keyof HTMLElementTagNameMap>(
         dom: Document | Element,
@@ -168,14 +144,10 @@ interface ParserUtil extends ParserUtilities {
         filter?: (element: E) => boolean,
     ): E[];
     moveIfParent(element: Element, parentTag: string): Element;
-    styleSheetFileName(): string;
     isStringWhiteSpace(s: string): boolean;
     isElementWhiteSpace(element: Node): boolean;
     isHeaderTag(node: Node): boolean;
     isUrl(string: string): boolean;
-    isTextAreaField(element: Element): boolean;
-    isTextInputField(element: Element): boolean;
-    isXhtmlInvalid(xhtmlAsString: string, mimeType?: string): string | null;
     dctermsToTable(dom: Document): HTMLElement;
     parseHtmlAndInsertIntoContent(htmlText: string, content: Element, insertNodes?: boolean): void;
     extractUrlFromBackgroundImage(element: Element | null): string | null;
@@ -184,8 +156,6 @@ interface ParserUtil extends ParserUtilities {
     findIndexOfClosingBracket(s: string, startIndex: number): number;
     locateAndExtractJson(s: string, prefix: string): unknown | null;
     createChapterTab(url: string): Promise<number>;
-    syncLoadSampleDoc(fileName: string, url: string): Document;
-    xmlToString(dom: Document): string;
     zeroPad(num: number): string;
     sanitize(dirty: string | Node): Document;
     sanitizeNode(dirty: Node): Node | null;
@@ -194,12 +164,7 @@ interface ParserUtil extends ParserUtilities {
     removeSpansWithNoAttributes(content: Element): void;
     replaceSemanticInlineStylesWithTags(element: Element, removeLeftoverStyles?: boolean): void;
     wrapInnerContentInTag(element: Element, tagName: string): void;
-    getDefaultExtensionByMime(mimeType: string): string | undefined;
-    detectMimeType(b64: string): string | undefined;
 }
-
-/** The XHTML namespace used by the EPUB writer. */
-const XMLNS = "http://www.w3.org/1999/xhtml";
 
 /**
  * The tags the legacy code treats as inline.
@@ -286,58 +251,6 @@ const BLOCK_ELEMENTS = [
 
 /** The heading tags, h1 through h6. */
 const HEADER_TAGS = ["h1", "h2", "h3", "h4", "h5", "h6"];
-
-/** The file extensions used for each MIME type. */
-const MIME_TYPE_EXTENSIONS: Record<string, string[]> = {
-    "image/jpeg": ["jpg", "jpeg", "jpe"],
-    "image/png": ["png"],
-    "image/gif": ["gif"],
-    "image/webp": ["webp"],
-    "image/bmp": ["bmp", "dib"],
-    "image/tiff": ["tif", "tiff"],
-    "image/svg+xml": ["svg"],
-    "image/x-icon": ["ico"],
-    "image/vnd.microsoft.icon": ["ico"],
-    "image/heif": ["heif"],
-    "image/heic": ["heic"],
-    "image/x-xbitmap": ["xbm"],
-    "image/x-portable-bitmap": ["pbm"],
-    "image/x-portable-graymap": ["pgm"],
-    "image/x-portable-pixmap": ["ppm"],
-    "image/x-portable-anymap": ["pnm"],
-    "image/x-cmu-raster": ["ras"],
-    "image/x-tga": ["tga"],
-    "image/jxr": ["jxr"],
-    "image/ktx": ["ktx"],
-    "image/apng": ["apng"],
-    "image/avif": ["avif"],
-};
-
-/** The leading bytes that identify each image MIME type. */
-const MIME_TYPE_SIGNATURES: Record<string, string[]> = {
-    "/9j/": ["image/jpeg"],
-    "iVBORw0KGgo=": ["image/png", "image/apng"],
-    R0lGODdh: ["image/gif"],
-    R0lGODlh: ["image/gif"],
-    UklGRg: ["image/webp"],
-    "Qk0=": ["image/bmp"],
-    "SUkqAA==": ["image/tiff"],
-    "TU0AKg==": ["image/tiff"],
-    "PD94bWw=": ["image/svg+xml"],
-    "AAABAA==": ["image/x-icon", "image/vnd.microsoft.icon"],
-    ZnR5cGhlaWZj: ["image/heif"],
-    "ZnR5cG1pZjE=": ["image/heif"],
-    ZnR5cGhlaWNj: ["image/heic"],
-    SUm8: ["image/jxr"],
-    "q0tUWCAxMb0NCgo=": ["image/ktx"],
-    "AAACAA==": ["image/x-tga"],
-    "ZnR5cGF2aWY=": ["image/avif"],
-    UDAx: ["image/x-portable-bitmap"],
-    UDAy: ["image/x-portable-graymap"],
-    UDAz: ["image/x-portable-pixmap"],
-    UDA0: ["image/x-portable-anymap"],
-    "WaZqlQ==": ["image/x-cmu-raster"],
-};
 
 /**
  * The abort controller the throttling `sleep` shares.
@@ -438,141 +351,6 @@ function sleep(ms: number): Promise<void> {
 function resetSleepController(): void {
     sleepController.abort();
     sleepController = new AbortController();
-}
-
-/**
- * A random integer in the inclusive range `[min, max]`.
- */
-function randomInteger(min: number, max: number): number {
-    return Math.floor(Math.random() * (max - min + 1)) + min;
-}
-
-/**
- * Whether the extension is running under Firefox.
- *
- * Brave reports itself as Chrome, and old Chrome has no `browser` global,
- * so both are reported as "not Firefox".
- */
-function isFirefox(): boolean {
-    const nav = typeof navigator === "undefined" ? undefined : navigator;
-    const brave = (nav as (Navigator & { brave?: { isBrave?: boolean } }) | undefined)?.brave;
-    if (brave?.isBrave) return false;
-
-    const browserApi = (globalThis as { browser?: { runtime?: { PlatformNaclArch?: unknown } } })
-        .browser;
-    if (browserApi === undefined) return false;
-
-    // The legacy code read `browser.runtime.PlatformNaclArch` unguarded,
-    // which threw when `browser` existed but had no `runtime`.
-    const runtime = browserApi.runtime;
-    if (runtime === undefined) return false;
-    return runtime.PlatformNaclArch === undefined;
-}
-
-/**
- * The extension's version, or `"unknown"` outside the extension.
- */
-function extensionVersion(): string {
-    if (typeof chrome === "undefined" || typeof chrome.runtime === "undefined") {
-        return "unknown";
-    }
-    try {
-        return chrome.runtime.getManifest().version;
-    } catch {
-        return "unknown";
-    }
-}
-
-/**
- * Create an empty XHTML document, with the EPUB stylesheet linked in.
- */
-function createEmptyXhtmlDoc(): Document {
-    const doc = document.implementation.createDocument(XMLNS, "", null);
-    addXhtmlDocTypeToStart(doc);
-    const htmlNode = doc.createElementNS(XMLNS, "html");
-    doc.appendChild(htmlNode);
-    const head = doc.createElementNS(XMLNS, "head");
-    htmlNode.appendChild(head);
-    head.appendChild(doc.createElementNS(XMLNS, "title"));
-    populateHead(doc, head);
-    const body = doc.createElementNS(XMLNS, "body");
-    htmlNode.appendChild(body);
-    return doc;
-}
-
-/**
- * Add the EPUB stylesheet link to a document's head.
- */
-function populateHead(doc: Document, head: Element): void {
-    const style = doc.createElementNS(XMLNS, "link");
-    head.appendChild(style);
-    style.setAttribute("href", makeRelative(styleSheetFileName()));
-    style.setAttribute("type", "text/css");
-    style.setAttribute("rel", "stylesheet");
-}
-
-/**
- * Create an empty HTML document, with the EPUB stylesheet linked in.
- */
-function createEmptyHtmlDoc(): Document {
-    const doc = document.implementation.createHTMLDocument("") as HTMLDocument;
-    const head = doc.head ?? doc.querySelector("head");
-    if (head) populateHead(doc, head);
-    return doc;
-}
-
-/**
- * Wrap an image in an SVG, so that the EPUB viewer scales it.
- *
- * The image's origin URL is kept as a comment (or a `<desc>` element) so
- * that the credit survives into the EPUB.
- */
-function createSvgImageElement(
-    href: string,
-    width: number,
-    height: number,
-    origin: string,
-    includeImageSourceUrl: boolean,
-): Element {
-    const svgNs = "http://www.w3.org/2000/svg";
-    const xlinkNs = "http://www.w3.org/1999/xlink";
-    const doc = createEmptyXhtmlDoc();
-    const body = doc.getElementsByTagName("body")[0];
-    const div = doc.createElementNS(XMLNS, "div");
-    div.setAttribute("class", "svg_outer svg_inner");
-    body?.appendChild(div);
-    const svg = document.createElementNS(svgNs, "svg");
-    svg.setAttributeNS("http://www.w3.org/2000/xmlns/", "xmlns:xlink", xlinkNs);
-    div.appendChild(svg);
-    svg.setAttributeNS(null, "height", "99%");
-    svg.setAttributeNS(null, "width", "100%");
-    svg.setAttributeNS(null, "version", "1.1");
-    svg.setAttributeNS(null, "preserveAspectRatio", "xMidYMid meet");
-    svg.setAttributeNS(null, "viewBox", `0 0 ${width} ${height}`);
-    const newImage = doc.createElementNS(svgNs, "image");
-    svg.appendChild(newImage);
-    newImage.setAttributeNS(xlinkNs, "xlink:href", makeRelative(href));
-    newImage.setAttributeNS(null, "width", String(width));
-    newImage.setAttributeNS(null, "height", String(height));
-    const clearOrigin = clearIfDataUri(origin);
-    if (includeImageSourceUrl) {
-        const desc = doc.createElementNS(svgNs, "desc");
-        svg.appendChild(desc);
-        desc.appendChild(document.createTextNode(clearOrigin));
-    } else {
-        svg.appendChild(createComment(doc, clearOrigin));
-    }
-    return div;
-}
-
-/**
- * Blank out a `data:` URI.
- *
- * A base64 image is megabytes of text, and the legacy code kept the origin
- * of an image as a comment, which would have bloated the EPUB.
- */
-function clearIfDataUri(content: string): string {
-    return content && content.startsWith("data:") ? "" : content;
 }
 
 /**
@@ -765,42 +543,6 @@ function removeEventHandlers(contentElement: Element): void {
         element.removeAttribute("onclick");
         element = walker.nextNode() as Element | null;
     }
-}
-
-/**
- * Remove width and height from an element's ancestors, up to the body.
- */
-function removeHeightAndWidthStyleFromParents(element: Element): void {
-    let parent = element.parentElement;
-    while (parent != null && parent.tagName.toLowerCase() !== "body") {
-        removeHeightAndWidthStyle(parent);
-        parent = parent.parentElement;
-    }
-}
-
-/**
- * Remove the width and height from an element, in the style and as
- * attributes.
- *
- * The legacy code assigned `null` to `style.width` / `style.height`, which
- * the CSSOM turns into an empty value (the properties are declared
- * `[LegacyNullToEmptyString]`). `removeProperty` is used here because
- * some DOM implementations do not implement the null-clearing.
- */
-function removeHeightAndWidthStyle(element: Element): void {
-    const style = styleOf(element);
-    if (style) {
-        if (style.width !== "" || style.height !== "") {
-            style.removeProperty("width");
-            style.removeProperty("height");
-            if (style.length === 0) {
-                // Avoid a style="" attribute in the element.
-                element.removeAttribute("style");
-            }
-        }
-    }
-    element.removeAttribute("width");
-    element.removeAttribute("height");
 }
 
 /**
@@ -1294,16 +1036,6 @@ function removeAnchor(url: string): string {
 }
 
 /**
- * Remove a leading `www.` from a host name.
- *
- * This lived on the legacy `ParserFactory`, not on `util`, but the parsers
- * call it through `util`, so it lives here too.
- */
-function stripLeadingWww(hostName: string): string {
-    return hostName.startsWith("www.") ? hostName.substring(4) : hostName;
-}
-
-/**
  * Normalise a URL so two references to the same page compare equal.
  *
  * The legacy version only removed the protocol, the trailing slash and the
@@ -1335,43 +1067,6 @@ function hyperLinkToChapter(link: Element, newArc?: unknown): UtilChapter {
         title: textOf(link).trim(),
         newArc: newArc === undefined ? null : newArc,
     };
-}
-
-/**
- * Create an XML comment.
- *
- * Comments may not contain a double hyphen, so it is escaped. A `data:`
- * URI is dropped, because a base64 image in a comment would bloat the
- * EPUB.
- */
-function createComment(doc: Document, content: string): Comment {
-    const cleared = clearIfDataUri(content);
-    // Comments are not allowed to contain a double hyphen.
-    const escaped = cleared.replace(/--/g, "%2D%2D");
-    return doc.createComment(`  ${escaped}  `);
-}
-
-/**
- * Add an XML declaration to the start of a document.
- *
- * JavaScript has no API for this, so a processing instruction is used
- * instead.
- */
-function addXmlDeclarationToStart(dom: Document): void {
-    const declaration = dom.createProcessingInstruction("xml", 'version="1.0" encoding="utf-8"');
-    dom.insertBefore(declaration, dom.childNodes[0] as ChildNode);
-}
-
-/**
- * Add an XHTML doctype to the start of a document.
- */
-function addXhtmlDocTypeToStart(dom: Document): void {
-    const docType = dom.implementation.createDocumentType(
-        "html",
-        "-//W3C//DTD XHTML 1.1//EN",
-        "http://www.w3.org/TR/xhtml11/DTD/xhtml11.dtd",
-    );
-    dom.insertBefore(docType, dom.children[0] as ChildNode);
 }
 
 /**
@@ -1424,14 +1119,6 @@ function isUrl(string: string): boolean {
     } catch {
         return false;
     }
-}
-
-/**
- * Serialise a document to an XML string, with an XML declaration.
- */
-function xmlToString(dom: Document): string {
-    addXmlDeclarationToStart(dom);
-    return new XMLSerializer().serializeToString(dom);
 }
 
 /**
@@ -1560,31 +1247,6 @@ function makeStorageFileName(
 }
 
 /**
- * Whether an element is a textarea.
- */
-function isTextAreaField(element: Element): boolean {
-    return element.tagName === "TEXTAREA";
-}
-
-/**
- * Whether an element is a text or URL input.
- */
-function isTextInputField(element: Element): boolean {
-    if (element.tagName !== "INPUT") return false;
-    const type = (element as HTMLInputElement).type;
-    return type === "text" || type === "url";
-}
-
-/**
- * The parser's complaint about an XHTML string, or `null` when it is valid.
- */
-function isXhtmlInvalid(xhtmlAsString: string, mimeType = "application/xml"): string | null {
-    const doc = new DOMParser().parseFromString(xhtmlAsString, mimeType as DOMParserSupportedType);
-    const parserError = doc.querySelector("parsererror");
-    return parserError === null ? null : parserError.textContent;
-}
-
-/**
  * Build a table of the `dcterms.*` metadata of a document.
  */
 function dctermsToTable(dom: Document): HTMLElement {
@@ -1629,35 +1291,6 @@ function parseHtmlAndInsertIntoContent(
             content.appendChild(child);
         }
     }
-}
-
-/**
- * A no-op logging hook, so that logging can be disabled in one place.
- */
-function log(_arg?: unknown): void {
-    // ToDo: uncomment this for debug logging
-    // console.log(arg);
-}
-
-/**
- * Load a sample document from disk, synchronously.
- *
- * This is only used by the legacy unit tests.
- */
-function syncLoadSampleDoc(fileName: string, url: string): Document {
-    const xhr = new XMLHttpRequest();
-    xhr.open("GET", fileName, false);
-    xhr.send(null);
-    const dom = new DOMParser().parseFromString(xhr.responseText, "text/html");
-    setBaseTag(url, dom);
-    return dom;
-}
-
-/**
- * The path of the EPUB's stylesheet, inside the archive.
- */
-function styleSheetFileName(): string {
-    return "OEBPS/Styles/stylesheet.css";
 }
 
 /**
@@ -1903,30 +1536,6 @@ function wrapInnerContentInTag(element: Element, tagName: string): void {
 }
 
 /**
- * The usual file extension for a MIME type.
- */
-function getDefaultExtensionByMime(mimeType: string): string | undefined {
-    const extensions = MIME_TYPE_EXTENSIONS[mimeType];
-    if (extensions) return extensions[0];
-    return undefined;
-}
-
-/**
- * The MIME type of a base64-encoded file, detected from its first bytes.
- */
-function detectMimeType(b64: string): string | undefined {
-    const b64b = atob(b64);
-    for (const signature in MIME_TYPE_SIGNATURES) {
-        const types = MIME_TYPE_SIGNATURES[signature];
-        if (!types) continue;
-        if (b64b.indexOf(atob(signature)) === 0 || b64.indexOf(signature) === 0) {
-            return types[0];
-        }
-    }
-    return undefined;
-}
-
-/**
  * Sanitise a string or a node, and return the result as a document.
  *
  * The legacy `sanitize` returned a document rather than a string, and the
@@ -1976,7 +1585,6 @@ function sanitizeNode(dirty: Node): Node | null {
  * The 434 legacy parsers call `util.<name>(…)`; this is that object.
  */
 export const util: ParserUtil = {
-    XMLNS,
     INLINE_ELEMENTS,
     BLOCK_ELEMENTS,
     HEADER_TAGS,
@@ -2026,18 +1634,8 @@ export const util: ParserUtil = {
 
     /* Everything else, ported from the legacy `Util.js`. */
     sleep,
-    getSleepController: () => sleepController,
     resetSleepController,
-    randomInteger,
-    isFirefox,
-    extensionVersion,
-    createEmptyXhtmlDoc,
-    createEmptyHtmlDoc,
-    populateHead,
-    createSvgImageElement,
-    clearIfDataUri,
     resolveRelativeUrl,
-    log,
     extractHostName,
     extractFilename,
     extractFilenameFromUrl,
@@ -2051,8 +1649,6 @@ export const util: ParserUtil = {
     removeMicrosoftWordCrapElements,
     flattenNode,
     removeEventHandlers,
-    removeHeightAndWidthStyleFromParents,
-    removeHeightAndWidthStyle,
     prepForConvertToXhtml,
     replaceCenterTags,
     replaceUnderscoreTags,
@@ -2079,22 +1675,14 @@ export const util: ParserUtil = {
     wrapRawTextNode,
     removeTrailingSlash,
     removeAnchor,
-    stripLeadingWww,
-    createComment,
-    addXmlDeclarationToStart,
-    addXhtmlDocTypeToStart,
     iterateElements,
     getElement,
     getElements,
     moveIfParent,
-    styleSheetFileName,
     isStringWhiteSpace,
     isElementWhiteSpace,
     isHeaderTag,
     isUrl,
-    isTextAreaField,
-    isTextInputField,
-    isXhtmlInvalid,
     dctermsToTable,
     parseHtmlAndInsertIntoContent,
     extractUrlFromBackgroundImage,
@@ -2103,8 +1691,6 @@ export const util: ParserUtil = {
     findIndexOfClosingBracket,
     locateAndExtractJson,
     createChapterTab,
-    syncLoadSampleDoc,
-    xmlToString,
     zeroPad,
     sanitizeNode,
     removeAttributes,
@@ -2112,6 +1698,4 @@ export const util: ParserUtil = {
     removeSpansWithNoAttributes,
     replaceSemanticInlineStylesWithTags,
     wrapInnerContentInTag,
-    getDefaultExtensionByMime,
-    detectMimeType,
 };

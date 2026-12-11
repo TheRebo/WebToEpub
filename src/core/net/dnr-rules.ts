@@ -23,7 +23,7 @@ export interface DnrApi {
 }
 
 /** A DNR rule, as the API accepts it. */
-export interface DnrRule {
+interface DnrRule {
     id: number;
     priority: number;
     action: DnrAction;
@@ -36,7 +36,7 @@ export interface DnrRule {
  * The `value` field is what makes a header *set* different from a header
  * *remove*, so it is part of the type rather than an escape hatch.
  */
-export interface DnrAction {
+interface DnrAction {
     type: "modifyHeaders" | "block" | "allow" | "redirect";
     requestHeaders?: Array<{
         header: string;
@@ -47,7 +47,7 @@ export interface DnrAction {
 }
 
 /** A rule condition. */
-export interface DnrCondition {
+interface DnrCondition {
     /** Only requests from these initiator domains match. */
     initiatorDomains?: string[];
     /** Only requests to these resource types match. */

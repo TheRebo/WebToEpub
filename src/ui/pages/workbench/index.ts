@@ -10,16 +10,9 @@
  *
  * See ADR-0005.
  */
-import "../../components/base";
-import "../../components/icons";
 import "../../components/k-button";
-import "../../components/k-checkbox";
 import "../../components/k-dialog";
-import "../../components/k-empty";
-import "../../components/k-field";
 import "../../components/k-list";
-import "../../components/k-panel";
-import "../../components/k-progress";
 import "../../components/k-skeleton";
 import "../../components/k-switch";
 import "../../components/k-toast";
@@ -1298,7 +1291,7 @@ void main().catch((error) => {
  * @param progress The job's progress, as the worker reported it.
  * @returns The outcome and the detail, or nothing while the job runs.
  */
-export function progressOutcome(
+function progressOutcome(
     progress: DownloadProgress,
 ): Pick<DownloadProgressState, "outcome" | "detail"> {
     if (progress.phase === "complete") {

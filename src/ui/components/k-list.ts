@@ -16,7 +16,7 @@ import { KComponent, defineComponent, translate } from "./base";
 import { createIcon, type IconName } from "./icons";
 
 /** A chapter row's data. */
-export interface ListItemData {
+interface ListItemData {
     /** A stable identifier. */
     id: string;
     /** The row's text. */
@@ -36,7 +36,7 @@ export interface ListItemData {
 }
 
 /** The list's visual states. */
-export type ListItemState = "idle" | "queued" | "fetching" | "loaded" | "downloaded" | "failed";
+type ListItemState = "idle" | "queued" | "fetching" | "loaded" | "downloaded" | "failed";
 
 /** The state icons. Every state has a distinct shape. */
 const STATE_ICONS: Record<ListItemState, IconName> = {
@@ -409,21 +409,6 @@ export class KList extends KComponent {
         this.#renderRows();
     }
 
-    /** The items. */
-    get items(): readonly ListItemData[] {
-        return this.#items;
-    }
-
-    /** The state of a row, for the accessible name. */
-    setState(id: string, state: ListItemState): void {
-        const item = this.#byId.get(id);
-        if (!item) return;
-        item.icon = STATE_ICONS[state];
-        item.state = state;
-        item.accessibleName = `${item.title}, ${stateLabel(state)}`;
-        this.#renderRows();
-    }
-
     /** Toggle an item's selection. */
     toggleSelection(id: string): void {
         const item = this.#byId.get(id);
@@ -431,13 +416,6 @@ export class KList extends KComponent {
         item.selected = !item.selected;
         this.#renderRows();
         this.emit("k-select", { id, selected: item.selected });
-    }
-
-    /** Set every item's selection. */
-    setAllSelected(selected: boolean): void {
-        for (const item of this.#items) item.selected = selected;
-        this.#renderRows();
-        this.emit("k-select-all", { selected });
     }
 
     /** The number of selected items. */
@@ -563,9 +541,6 @@ export class KList extends KComponent {
             this.#focusIndex = index;
             this.#clampFocusIndex();
         });
-        row.addEventListener("dblclick", () => {
-            this.emit("k-edit", { id: item.id, index });
-        });
 
         return row;
     }
@@ -604,11 +579,6 @@ export class KList extends KComponent {
                 event.preventDefault();
                 this.toggleSelection((this.#items[this.#focusIndex] as ListItemData).id);
                 return;
-            case "Enter": {
-                const item = this.#items[this.#focusIndex] as ListItemData;
-                this.emit("k-edit", { id: item.id, index: this.#focusIndex });
-                return;
-            }
             default:
                 return;
         }

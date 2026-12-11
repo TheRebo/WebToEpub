@@ -47,7 +47,7 @@ function pageKey(url: string): string | undefined {
  * @param url The page's address.
  * @returns The tab's ID, or `undefined` when no tab is showing that page.
  */
-export async function findTabForUrl(url: string): Promise<number | undefined> {
+async function findTabForUrl(url: string): Promise<number | undefined> {
     const wanted = pageKey(url);
     if (!wanted) return undefined;
 
@@ -84,7 +84,7 @@ export async function findTabForUrl(url: string): Promise<number | undefined> {
  * @param tabId The tab to read.
  * @returns The page's markup, or `undefined` when it could not be read.
  */
-export async function readLivePageHtml(tabId: number): Promise<string | undefined> {
+async function readLivePageHtml(tabId: number): Promise<string | undefined> {
     const api = getNamespace();
     if (!api?.scripting) return undefined;
     try {

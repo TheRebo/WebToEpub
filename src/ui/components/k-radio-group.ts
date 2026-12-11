@@ -128,7 +128,7 @@ label:has(input:checked) .swatch {
 }
 `;
 
-export class KRadioGroup extends KComponent {
+class KRadioGroup extends KComponent {
     static override styles = STYLES;
     static override observedAttributes = ["value", "disabled", "legend"];
 

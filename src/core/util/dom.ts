@@ -250,11 +250,3 @@ export function resolveUrl(url: string, base: string): string | null {
         return null;
     }
 }
-
-/**
- * Extract the text of an element, with whitespace normalised.
- */
-export function elementText(element: Element | null | undefined): string {
-    if (!element) return "";
-    return (element.textContent ?? "").replace(/\s+/g, " ").trim();
-}

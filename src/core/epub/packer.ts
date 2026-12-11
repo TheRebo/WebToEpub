@@ -17,7 +17,6 @@ import {
     type NavigationPoint,
     type SpineItem,
     CSS_PATH,
-    mediaTypeForPath,
 } from "./document";
 import { buildXhtml, collectFiles, makeItemId } from "./writer";
 import { serializeAsXml } from "./xhtml";
@@ -84,7 +83,7 @@ export interface ImageData {
 }
 
 /** The metadata the packer needs. */
-export interface PackMetadata {
+interface PackMetadata {
     /** The title. */
     title: string;
     /** The author. */
@@ -117,7 +116,7 @@ export interface PackMetadata {
 }
 
 /** The result of packing. */
-export interface PackResult {
+interface PackResult {
     /** The document. */
     document: EpubDocument;
     /** The files, ready to be zipped. */
@@ -127,7 +126,7 @@ export interface PackResult {
 }
 
 /** The directory the packaged images live in, inside the container. */
-export const IMAGES_DIRECTORY = "OEBPS/images";
+const IMAGES_DIRECTORY = "OEBPS/images";
 
 /**
  * The relative reference a chapter file uses for a packaged image.
@@ -679,8 +678,6 @@ function escapeText(text: string): string {
         .replace(/>/g, "&gt;")
         .replace(/"/g, "&quot;");
 }
-
-export { mediaTypeForPath };
 
 /** An XML name, which is what an `id` in an XHTML file has to be. */
 const XML_NAME = /^[\p{L}_][\p{L}\p{N}_.\-\u00B7]*$/u;

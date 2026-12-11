@@ -13,13 +13,8 @@
  */
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import "../../../src/ui/components/k-button";
-import "../../../src/ui/components/k-checkbox";
 import "../../../src/ui/components/k-dialog";
-import "../../../src/ui/components/k-empty";
-import "../../../src/ui/components/k-field";
 import "../../../src/ui/components/k-list";
-import "../../../src/ui/components/k-panel";
-import "../../../src/ui/components/k-progress";
 import "../../../src/ui/components/k-skeleton";
 import "../../../src/ui/components/k-switch";
 import "../../../src/ui/components/k-toast";

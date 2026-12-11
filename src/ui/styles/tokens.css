@@ -34,7 +34,6 @@
     --accent-300: #f4ce84;
     --accent-400: #edb44a;
     --accent-500: #d99224;
-    --accent-600: #b5751a;
     --accent-700: #8e5a14;
     --accent-800: #6b4310;
     --accent-900: #4e300c;
@@ -47,8 +46,6 @@
     --gray-50: #faf8f4;
     --gray-100: #f2efe8;
     --gray-200: #e5e0d5;
-    --gray-300: #cfc8b9;
-    --gray-400: #a69e8d;
     --gray-450: #8f877a;
     --gray-500: #6e675a;
     --gray-600: #5a5348;
@@ -78,7 +75,6 @@
      * ------------------------------------------------------------------ */
 
     /* Type. 1.200 scale, base 14px. */
-    --text-3xs: 10px;
     --text-2xs: 11px;
     --text-xs: 12px;
     --text-sm: 13px;
@@ -103,7 +99,6 @@
 
     /* Spacing. Base 4px, deliberately short — long scales invite off-scale
        values. */
-    --space-0: 0;
     --space-1: 2px;
     --space-2: 4px;
     --space-3: 8px;
@@ -112,7 +107,6 @@
     --space-6: 24px;
     --space-7: 32px;
     --space-8: 48px;
-    --space-9: 64px;
 
     /* Radius. */
     --radius-xs: 4px;
@@ -124,21 +118,15 @@
 
     /* Motion. */
     --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
-    --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
     --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
 
     --dur-instant: 80ms;
     --dur-fast: 140ms;
     --dur-base: 200ms;
-    --dur-slow: 320ms;
 
     /* Layering. */
-    --z-base: 0;
     --z-sticky: 10;
-    --z-drawer: 40;
-    --z-dropdown: 50;
     --z-toast: 70;
-    --z-dialog: 80;
     --z-tooltip: 90;
 
     /* ------------------------------------------------------------------
@@ -156,7 +144,6 @@
     --text-muted: var(--gray-500);
     --text-on-accent: #ffffff;
     --text-on-danger: #ffffff;
-    --text-inverse: var(--gray-50);
 
     /*
      * --border draws the edge of a surface, which is decoration. The edge
@@ -223,7 +210,6 @@
     --ring: 0 0 0 2px var(--bg), 0 0 0 calc(2px + var(--focus-ring-width)) var(--focus-ring);
 
     /* Density. Comfortable by default; the compact theme overrides these. */
-    --density-scale: 1;
     --density-font-base: var(--text-base);
     --row-height: 32px;
     --control-height-md: 34px;
@@ -251,8 +237,6 @@
     --gray-50: #1c1915;
     --gray-100: #262219;
     --gray-200: #342f25;
-    --gray-300: #494236;
-    --gray-400: #6b6355;
     --gray-450: #7d7567;
     --gray-500: #8d8577;
     --gray-600: #aca493;
@@ -272,7 +256,6 @@
     --text-on-accent: #1a1713;
     /* White on the dark theme's light red is 2.28:1; the ink is 7.82:1. */
     --text-on-danger: #1a1713;
-    --text-inverse: var(--gray-900);
 
     --border: var(--gray-200);
     --border-strong: var(--gray-450);
@@ -330,7 +313,6 @@
     --accent-300: #9fb0e0;
     --accent-400: #7489d0;
     --accent-500: #5568c4;
-    --accent-600: #3d4fa8;
     --accent-700: #2f3d85;
     --accent-800: #243067;
     --accent-900: #1a2348;
@@ -343,7 +325,6 @@
     --accent-300: #83d2c5;
     --accent-400: #4fb8a7;
     --accent-500: #359c8b;
-    --accent-600: #257d6e;
     --accent-700: #1d6357;
     --accent-800: #164d44;
     --accent-900: #103833;
@@ -356,7 +337,6 @@
     --accent-300: #dc9dce;
     --accent-400: #c772b4;
     --accent-500: #b0529c;
-    --accent-600: #92397f;
     --accent-700: #752c66;
     --accent-800: #5c224f;
     --accent-900: #42193a;
@@ -371,7 +351,6 @@
  * rather than a separate stylesheet.
  */
 [data-density="compact"] {
-    --density-scale: 0.75;
     --density-font-base: var(--text-sm);
     --row-height: 28px;
     --control-height-md: 30px;
@@ -389,7 +368,6 @@
         --dur-instant: 1ms;
         --dur-fast: 1ms;
         --dur-base: 1ms;
-        --dur-slow: 1ms;
     }
 }
 
@@ -405,5 +383,4 @@
     --dur-instant: 1ms;
     --dur-fast: 1ms;
     --dur-base: 1ms;
-    --dur-slow: 1ms;
 }

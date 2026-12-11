@@ -31,7 +31,7 @@ export type ErrorCode =
     | "UNKNOWN";
 
 /** An action the UI may offer in response to an error. */
-export interface ErrorAction {
+interface ErrorAction {
     /** A stable identifier, so the UI can dispatch on it. */
     id: "retry" | "skip" | "cancel" | "open-url" | "raise-limit" | "use-builder" | "grant-access";
     /** The button label. */
@@ -53,7 +53,7 @@ export interface UserFacingError {
 }
 
 /** The technical detail behind a `UserFacingError`. */
-export interface ErrorContext {
+interface ErrorContext {
     /** The URL that failed, if there was one. */
     url?: string;
     /** The HTTP status, if the failure was an HTTP one. */
@@ -83,15 +83,6 @@ function hostOf(url: string | undefined): string | null {
         return null;
     }
 }
-
-/**
- * A URL with its query string and fragment removed.
- *
- * The implementation lives in `util/url.ts`, because the rule — a query string
- * is a secret — has to be the same everywhere a URL is shown: in an error, in
- * a log, and in an exported book.
- */
-export { redactUrl } from "./url";
 
 /** A sentence describing the failure, with the site named where possible. */
 function describe(context: ErrorContext): {
@@ -416,17 +407,4 @@ export class UserFacingErrorError extends Error {
         if (safeUrl) result.url = safeUrl;
         return result;
     }
-}
-
-/** The message for an empty chapter. */
-export function emptyContentError(url?: string): UserFacingErrorError {
-    return new UserFacingErrorError(
-        "The chapter came back empty. The site may have changed, or the chapter may be locked.",
-        "EMPTY_CONTENT",
-        [
-            { id: "skip", label: "Skip this chapter" },
-            { id: "retry", label: "Retry" },
-        ],
-        url,
-    );
 }

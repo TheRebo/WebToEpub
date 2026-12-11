@@ -77,6 +77,3 @@ export function isAcceptableImageType(contentType: string | null): boolean {
     if (!mediaType) return true;
     return IMAGE_MEDIA_TYPES.has(mediaType);
 }
-
-/** The media types an image may have, for the documentation. */
-export const ACCEPTED_IMAGE_MEDIA_TYPES = [...IMAGE_MEDIA_TYPES];

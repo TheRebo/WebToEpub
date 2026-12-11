@@ -207,7 +207,7 @@ describe("a blocked library database", () => {
 
     it("still works when nothing blocks it", async () => {
         const store = new LibraryStore(createFakeIndexedDb());
-        await store.put(makeEntry());
+        await store.save(makeEntry());
 
         const entry = await store.get("entry-1");
         expect(entry?.title).toBe("A Story");

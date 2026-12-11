@@ -50,21 +50,6 @@ const STYLES = `
     line-height: var(--leading-normal);
 }
 
-.action {
-    flex-shrink: 0;
-    border: none;
-    background: transparent;
-    color: var(--accent-text);
-    font-size: var(--text-sm);
-    font-weight: var(--weight-medium);
-    cursor: pointer;
-    padding: var(--space-1) var(--space-2);
-    border-radius: var(--radius-sm);
-}
-
-.action:hover { background: var(--accent-subtle); }
-.action:focus-visible { outline: 2px solid transparent; box-shadow: var(--ring); }
-
 .close {
     flex-shrink: 0;
     width: 24px;
@@ -125,7 +110,7 @@ const STYLES = `
 `;
 
 /** The toast's variants. */
-export type ToastVariant = "info" | "success" | "warning" | "error";
+type ToastVariant = "info" | "success" | "warning" | "error";
 
 /** The icon used for each variant. */
 const VARIANT_ICONS: Record<ToastVariant, IconName> = {
@@ -135,9 +120,9 @@ const VARIANT_ICONS: Record<ToastVariant, IconName> = {
     error: "alert-triangle",
 };
 
-export class KToast extends KComponent {
+class KToast extends KComponent {
     static override styles = STYLES;
-    static override observedAttributes = ["message", "variant", "duration", "action-label"];
+    static override observedAttributes = ["message", "variant", "duration"];
 
     /** The dismiss timer. */
     #timer: ReturnType<typeof setTimeout> | undefined;
@@ -196,19 +181,6 @@ export class KToast extends KComponent {
 
         toast.appendChild(icon);
         toast.appendChild(text);
-
-        const actionLabel = this.getAttribute("action-label");
-        if (actionLabel) {
-            const action = document.createElement("button");
-            action.type = "button";
-            action.className = "action";
-            action.textContent = actionLabel;
-            action.addEventListener("click", () => {
-                this.emit("k-action", {});
-                this.dismiss();
-            });
-            toast.appendChild(action);
-        }
 
         const close = document.createElement("button");
         close.type = "button";

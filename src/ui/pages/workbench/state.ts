@@ -143,19 +143,9 @@ export interface DownloadProgressState {
 }
 
 /**
- * A chapter's state, as the download reports it.
- */
-export interface ReportedChapterState {
-    /** The chapter's index **within the job**. */
-    index: number;
-    /** The state the chapter is in. */
-    state: ChapterState;
-}
-
-/**
  * The chapters a download has finished.
  */
-export interface ReportedFinished {
+interface ReportedFinished {
     /**
      * The index of the last chapter that has finished.
      *
@@ -418,7 +408,7 @@ export function parseChapterRange(
  * mapping lives in one place: the switch says "include the author notes" and
  * the setting says "remove the author notes", so the two are opposites.
  */
-export interface StoryOptionSwitches {
+interface StoryOptionSwitches {
     /** Whether the "include the author notes" switch is on. */
     includeAuthorNotes: boolean;
     /** Whether the "include the contents page" switch is on. */

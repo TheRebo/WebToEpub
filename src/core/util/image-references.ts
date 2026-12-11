@@ -11,7 +11,7 @@
  */
 
 /** One candidate from a `srcset` attribute. */
-export interface SrcsetCandidate {
+interface SrcsetCandidate {
     /** The candidate's URL. */
     url: string;
     /** The candidate's descriptor, e.g. `2x` or `640w`. */
@@ -188,7 +188,7 @@ export function resolveUrl(value: string, baseUrl: string): string | undefined {
  * @param value The reference.
  * @returns Whether it is already a packaged image.
  */
-export function isPackagedReference(value: string): boolean {
+function isPackagedReference(value: string): boolean {
     return value.startsWith("../images/") || value.startsWith("images/");
 }
 

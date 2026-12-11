@@ -11,7 +11,7 @@ import { createIcon } from "../../components/icons";
 import { t, tCount } from "../../i18n";
 
 /** The states the popup can be in. */
-export type PopupState =
+type PopupState =
     | "loading"
     | "welcome"
     | "story"

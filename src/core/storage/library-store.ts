@@ -39,13 +39,13 @@ export interface LibraryEntry {
 }
 
 /** The database name. */
-export const LIBRARY_DB_NAME = "kintsugi-library";
+const LIBRARY_DB_NAME = "kintsugi-library";
 
 /** The database version. */
-export const LIBRARY_DB_VERSION = 1;
+const LIBRARY_DB_VERSION = 1;
 
 /** The object store name. */
-export const LIBRARY_STORE = "books";
+const LIBRARY_STORE = "books";
 
 /**
  * Open the library database, creating the schema if needed.
@@ -248,11 +248,6 @@ export class LibraryStore {
         return matches[0] ?? null;
     }
 
-    /** Add or replace an entry. */
-    async put(entry: LibraryEntry): Promise<void> {
-        await this.#withStore("readwrite", (store) => store.put(entry));
-    }
-
     /**
      * Save a book, replacing the entry for the same story if there is one.
      *
@@ -306,16 +301,6 @@ export class LibraryStore {
     /** Remove an entry. */
     async delete(id: string): Promise<void> {
         await this.#withStore("readwrite", (store) => store.delete(id));
-    }
-
-    /**
-     * Remove every entry.
-     *
-     * Unlike the baseline's `chrome.storage.local.clear()`, this touches
-     * only the library store.
-     */
-    async clear(): Promise<void> {
-        await this.#withStore("readwrite", (store) => store.clear());
     }
 
     /**
