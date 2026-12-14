@@ -229,13 +229,38 @@ export class NovelfireParser extends FindNovelParser {
 export class NovelPhoenixParser extends LightNovelWorldParser {
     constructor() {
         super();
+        this.minimumThrottle = 3000;
     }
 
-    override getUrlsOfTocPages(dom: Document) {
+    override async getChapterUrls(
+        dom: Document,
+        chapterUrlsUI: TocProgress = NULL_TOC_PROGRESS,
+    ): Promise<Chapter[] | null | undefined> {
+        const url = new URL(dom.baseURI);
+        const cleanPath = url.pathname.replace(/\/+$/, "");
+        if (!cleanPath.endsWith("/chapters") || url.search !== "") {
+            url.pathname = cleanPath.endsWith("/chapters") ? cleanPath : cleanPath + "/chapters";
+            url.search = "";
+            dom = (await HttpClient.wrapFetch(url.href)).responseXML;
+        }
+        return super.getChapterUrls(dom, chapterUrlsUI);
+    }
+
+    override getUrlsOfTocPages(dom: Document): string[] {
         const urls: string[] = [];
-        const paginateUrls = [
-            ...dom.querySelectorAll<HTMLOptionElement>("[aria-label='Chapter range']>option"),
-        ].map((a) => a.value);
+        const linkUrls = [
+            ...dom.querySelectorAll<HTMLAnchorElement>("div.chapter-range-pager a[href]"),
+        ].map((a) => a.href);
+        const optionUrls = [
+            ...dom.querySelectorAll<HTMLOptionElement>(
+                "[aria-label='Chapter range'] > option, div.chapter-range-pager select > option",
+            ),
+        ]
+            .map((o) => o.value)
+            .filter((v) => v.includes("page="))
+            .map((v) => new URL(v, dom.baseURI).href);
+
+        const paginateUrls = linkUrls.length > 0 ? linkUrls : optionUrls;
         const firstUrl = paginateUrls[0];
         if (firstUrl !== undefined) {
             const maxPage = this.maxPageId(paginateUrls);
@@ -248,8 +273,33 @@ export class NovelPhoenixParser extends LightNovelWorldParser {
         return urls;
     }
 
+    override extractTitleImpl(dom: Document): Element | string | null | undefined {
+        return dom.querySelector("h1.novel-title") ?? super.extractTitleImpl(dom);
+    }
+
+    override extractAuthor(dom: Document): string | null | undefined {
+        const authorLabel =
+            dom.querySelector("span[itemprop='author']") ??
+            dom.querySelector("div.author a.property-item");
+        return authorLabel?.textContent?.trim() ?? super.extractAuthor(dom);
+    }
+
+    override extractSubject(dom: Document): string | null | undefined {
+        const tags = [...dom.querySelectorAll("div.categories > ul > li > a.property-item")];
+        return tags
+            .map((e) => e.textContent?.trim() ?? "")
+            .filter((t) => t !== "")
+            .join(", ");
+    }
+
+    override removeUnwantedElementsFromContentElement(element: Element): void {
+        util.removeChildElementsMatchingSelector(element, "div.nf-ads");
+        super.removeUnwantedElementsFromContentElement(element);
+    }
+
     override getInformationEpubItemChildNodes(dom: Document) {
-        return [...dom.querySelectorAll("div.summary div.content")];
+        const content = [...dom.querySelectorAll("div.summary div.content")];
+        return content.length > 0 ? content : [...dom.querySelectorAll("div.summary")];
     }
 
     override cleanInformationNode(node: Element) {
