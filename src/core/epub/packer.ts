@@ -12,6 +12,7 @@
  */
 import {
     type EpubDocument,
+    type Landmark,
     type ManifestItem,
     type Metadata,
     type NavigationPoint,
@@ -344,6 +345,8 @@ export function packEpub(chapters: ChapterToPack[], metadata: PackMetadata): Pac
         });
     }
 
+    const firstChapterHref = toc[0]?.src;
+
     // The information page.
     //
     // It goes at the *front* of the book, in the spine as well as in the
@@ -430,6 +433,32 @@ export function packEpub(chapters: ChapterToPack[], metadata: PackMetadata): Pac
             : undefined,
     };
 
+    const landmarks: Landmark[] = [];
+    if (coverPath) {
+        landmarks.push({
+            epubType: "cover",
+            guideType: "cover",
+            title: "Cover",
+            href: "text/cover.xhtml",
+        });
+    }
+    if (version === 3) {
+        landmarks.push({
+            epubType: "toc",
+            guideType: "toc",
+            title: "Table of contents",
+            href: "nav.xhtml",
+        });
+    }
+    if (firstChapterHref) {
+        landmarks.push({
+            epubType: "bodymatter",
+            guideType: "text",
+            title: "Start of reading",
+            href: firstChapterHref,
+        });
+    }
+
     const document: EpubDocument = {
         package: {
             uniqueIdentifier: "id",
@@ -441,6 +470,7 @@ export function packEpub(chapters: ChapterToPack[], metadata: PackMetadata): Pac
         },
         files,
         toc,
+        landmarks,
         version,
     };
 
@@ -565,6 +595,11 @@ function buildInfoPage(metadata: PackMetadata): string {
     }
     if (metadata.date) {
         parts.push(`    <p><strong>Published:</strong> ${escapeText(metadata.date)}</p>`);
+    }
+    if (metadata.subjects && metadata.subjects.length > 0) {
+        parts.push(
+            `    <p><strong>Subjects:</strong> ${escapeText(metadata.subjects.join(", "))}</p>`,
+        );
     }
     // The source is written without its query string, which can carry a
     // session token: a book is a file people pass around.

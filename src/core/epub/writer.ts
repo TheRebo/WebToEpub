@@ -195,6 +195,15 @@ export function buildPackageXml(document: EpubDocument): string {
     // carried by the `dc:language` element alone.
     const languageAttribute = isEpub3 ? ` xml:lang="${escapeXmlAttribute(metadata.language)}"` : "";
 
+    const guideItems = !isEpub3
+        ? (document.landmarks ?? []).map(
+              (landmark) =>
+                  `    <reference type="${escapeXmlAttribute(landmark.guideType)}" title="${escapeXmlAttribute(landmark.title)}" href="${escapeXmlAttribute(landmark.href)}"/>`,
+          )
+        : [];
+    const guideXml =
+        guideItems.length > 0 ? `\n  <guide>\n${guideItems.join("\n")}\n  </guide>` : "";
+
     return `<?xml version="1.0" encoding="UTF-8"?>
 <package xmlns="http://www.idpf.org/2007/opf" version="${opfVersionAttribute(document.version)}" unique-identifier="${escapeXmlAttribute(uniqueIdentifier)}"${languageAttribute}>
   <metadata xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:opf="http://www.idpf.org/2007/opf">
@@ -207,7 +216,7 @@ ${manifestXml}
   </manifest>
   <spine${tocAttribute}>
 ${spineXml}
-  </spine>
+  </spine>${guideXml}
 </package>
 `;
 }
@@ -319,10 +328,19 @@ function buildNavItem(point: NavigationPoint, depth = 1): string {
  */
 export function buildNavXml(document: EpubDocument, stylesheet = "styles.css"): string {
     const listItems = document.toc.map((point) => buildNavItem(point)).join("\n");
+    const language = escapeXmlAttribute(document.package.metadata.language);
+    const landmarkItems = (document.landmarks ?? []).map(
+        (landmark) =>
+            `        <li><a epub:type="${escapeXmlAttribute(landmark.epubType)}" href="${escapeXmlAttribute(landmark.href)}">${escapeXml(landmark.title)}</a></li>`,
+    );
+    const landmarksXml =
+        landmarkItems.length > 0
+            ? `\n    <nav epub:type="landmarks" id="landmarks" hidden="">\n      <h2>Landmarks</h2>\n      <ol>\n${landmarkItems.join("\n")}\n      </ol>\n    </nav>`
+            : "";
 
     return `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE html>
-<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" xml:lang="${escapeXmlAttribute(document.package.metadata.language)}">
+<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" xml:lang="${language}" lang="${language}">
   <head>
     <title>${escapeXml(document.package.metadata.title)}</title>
     <meta charset="utf-8"/>
@@ -334,7 +352,7 @@ export function buildNavXml(document: EpubDocument, stylesheet = "styles.css"): 
       <ol>
 ${listItems}
       </ol>
-    </nav>
+    </nav>${landmarksXml}
   </body>
 </html>
 `;

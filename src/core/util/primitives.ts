@@ -37,8 +37,9 @@ export function safeForFileName(title: string, maxLength = 120): string {
         .join("")
         // Path separators and characters that are illegal on Windows.
         .replace(/[\\/:*?"<>|]/g, "-")
-        // Leading and trailing dots and spaces, which Windows silently strips.
-        .replace(/^[\s.]+|[\s.]+$/g, "")
+        // Leading and trailing dots, spaces, and hyphens left by stripped
+        // punctuation (e.g. a trailing "?" turning into "-").
+        .replace(/^[\s.-]+|[\s.-]+$/g, "")
         // Collapse runs of whitespace to a single space.
         .replace(/\s+/g, " ")
         .trim();
@@ -49,8 +50,8 @@ export function safeForFileName(title: string, maxLength = 120): string {
     const codePoints = [...safe];
     if (codePoints.length > maxLength) {
         safe = codePoints.slice(0, maxLength).join("").trim();
-        // Truncation can leave a trailing dot or space behind.
-        safe = safe.replace(/[\s.]+$/g, "");
+        // Truncation can leave a trailing dot, space, or hyphen behind.
+        safe = safe.replace(/[\s.-]+$/g, "");
         if (safe.length === 0) safe = "untitled";
     }
 

@@ -135,4 +135,40 @@ describe("the EPUB's content documents", () => {
         expect(tocOrder).toEqual(spineOrder);
         expect(tocOrder[0]).toBe("text/info.xhtml");
     });
+
+    it("writes landmarks and both language attributes in the EPUB 3 navigation document", () => {
+        const result = packEpub([chapter("One")], {
+            title: "A Story",
+            language: "en",
+            version: 3,
+        });
+        const nav = result.files.find((entry) => entry.path === "OEBPS/nav.xhtml")
+            ?.content as string;
+        expect(nav).toContain('xml:lang="en" lang="en"');
+        expect(nav).toContain('<nav epub:type="landmarks" id="landmarks" hidden="">');
+        expect(nav).toContain('epub:type="toc" href="nav.xhtml"');
+        expect(nav).toContain('epub:type="bodymatter" href="text/chapter-0001.xhtml"');
+    });
+
+    it("writes a guide element in EPUB 2 and omits it in EPUB 3", () => {
+        const epub2 = packageXml([chapter("One")], 2);
+        expect(epub2).toContain("<guide>");
+        expect(epub2).toContain(
+            'type="text" title="Start of reading" href="text/chapter-0001.xhtml"',
+        );
+
+        const epub3 = packageXml([chapter("One")], 3);
+        expect(epub3).not.toContain("<guide>");
+    });
+
+    it("lists subjects on the information page when present", () => {
+        const result = packEpub([chapter("One")], {
+            title: "A Story",
+            subjects: ["Action", "Sci-fi"],
+            includeInfoPage: true,
+        });
+        const info = result.files.find((entry) => entry.path === "OEBPS/text/info.xhtml")
+            ?.content as string;
+        expect(info).toContain("<p><strong>Subjects:</strong> Action, Sci-fi</p>");
+    });
 });

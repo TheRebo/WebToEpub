@@ -292,7 +292,17 @@ export function buildBookMetadata(
     if (description) metadata.description = description;
 
     const subject = read(() => parser.extractSubject(storyDom));
-    if (subject) metadata.subjects = [subject];
+    if (subject) {
+        const subjects = [
+            ...new Set(
+                subject
+                    .split(",")
+                    .map((s) => s.trim())
+                    .filter((s) => s.length > 0),
+            ),
+        ];
+        if (subjects.length > 0) metadata.subjects = subjects;
+    }
 
     const date = read(() => parser.extractDatePublished(storyDom));
     if (date) metadata.date = date;

@@ -152,3 +152,21 @@ describe("the cover", () => {
         expect(metadata.cover).toBe(cover);
     });
 });
+
+describe("the subjects", () => {
+    it("splits comma-separated subjects into individual entries", () => {
+        const parser = {
+            ...BLANK_PARSER,
+            extractSubject: () => "Action, Adventure, Sci-fi, Action, ",
+        } as unknown as Parser;
+        const metadata = buildBookMetadata(
+            "A Story",
+            "https://example.com/story",
+            storyPage(),
+            parser,
+            new Map(),
+            bookSettings(),
+        );
+        expect(metadata.subjects).toEqual(["Action", "Adventure", "Sci-fi"]);
+    });
+});

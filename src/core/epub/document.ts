@@ -102,6 +102,18 @@ export interface NavigationPoint {
     children: NavigationPoint[];
 }
 
+/** A structural landmark for the EPUB 3 landmarks nav and EPUB 2 guide. */
+export interface Landmark {
+    /** EPUB 3 `epub:type` value. */
+    epubType: "cover" | "toc" | "bodymatter";
+    /** EPUB 2 `<guide><reference type="...">` value. */
+    guideType: "cover" | "toc" | "text";
+    /** Human-readable label. */
+    title: string;
+    /** Target href, relative to the OPF directory. */
+    href: string;
+}
+
 /** A complete EPUB. */
 export interface EpubDocument {
     /** The package document. */
@@ -110,6 +122,8 @@ export interface EpubDocument {
     files: Map<string, EpubFile>;
     /** The table of contents. */
     toc: NavigationPoint[];
+    /** Structural landmarks (cover, TOC, start of reading). */
+    landmarks?: Landmark[];
     /** The version. */
     version: 2 | 3;
 }

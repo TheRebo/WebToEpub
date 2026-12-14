@@ -68,7 +68,7 @@ describe("sanitizeFileName", () => {
     });
 
     it("never returns an empty name", () => {
-        expect(sanitizeFileName("///")).toBe("---");
+        expect(sanitizeFileName("///")).toBe("untitled");
         expect(sanitizeFileName("")).toBe("untitled");
     });
 

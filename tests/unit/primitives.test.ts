@@ -8,6 +8,8 @@ describe("safeForFileName", () => {
 
     it("keeps the name usable on every platform", () => {
         expect(safeForFileName("  ...The Story...  ")).toBe("The Story");
+        expect(safeForFileName("What Do You Mean?")).toBe("What Do You Mean");
+        expect(safeForFileName("???")).toBe("untitled");
         expect(safeForFileName("")).toBe("untitled");
         expect(safeForFileName("   ")).toBe("untitled");
     });
