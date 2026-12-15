@@ -288,6 +288,30 @@ function buildWelcome(): HTMLElement {
     text.className = "onboarding-text";
     text.textContent = t("onboardingWelcomeText");
 
+    const seam = document.createElement("div");
+    seam.className = "onboarding-seam";
+    seam.setAttribute("aria-hidden", "true");
+
+    const pillars = document.createElement("ul");
+    pillars.className = "onboarding-pillars";
+    const pillarSpecs: Array<["book" | "shield" | "file-text", Parameters<typeof t>[0]]> = [
+        ["book", "onboardingPillarSites"],
+        ["shield", "onboardingPillarLocal"],
+        ["file-text", "onboardingPillarEpub"],
+    ];
+    for (const [iconName, labelKey] of pillarSpecs) {
+        const item = document.createElement("li");
+        item.className = "onboarding-pillar";
+        const icon = document.createElement("span");
+        icon.className = "onboarding-pillar-icon";
+        icon.setAttribute("aria-hidden", "true");
+        icon.appendChild(createIcon(iconName, 16));
+        const label = document.createElement("span");
+        label.textContent = t(labelKey);
+        item.append(icon, label);
+        pillars.appendChild(item);
+    }
+
     const footnote = document.createElement("p");
     footnote.className = "onboarding-footnote";
     footnote.textContent = t("onboardingWelcomeFootnote");
@@ -295,6 +319,8 @@ function buildWelcome(): HTMLElement {
     wrapper.appendChild(mark);
     wrapper.appendChild(heading);
     wrapper.appendChild(text);
+    wrapper.appendChild(seam);
+    wrapper.appendChild(pillars);
     wrapper.appendChild(footnote);
 
     return wrapper;
@@ -313,32 +339,78 @@ function buildSites(): HTMLElement {
     text.className = "onboarding-text";
     text.textContent = t("onboardingWhichSiteText");
 
+    const searchWrap = document.createElement("div");
+    searchWrap.className = "onboarding-site-search";
+
+    const searchIcon = document.createElement("span");
+    searchIcon.className = "onboarding-site-search-icon";
+    searchIcon.setAttribute("aria-hidden", "true");
+    searchIcon.appendChild(createIcon("search", 16));
+
+    const searchInput = document.createElement("input");
+    searchInput.type = "search";
+    searchInput.className = "onboarding-site-search-input";
+    searchInput.placeholder = t("onboardingSearchSites");
+    searchInput.setAttribute("aria-label", t("onboardingSearchSites"));
+
+    searchWrap.append(searchIcon, searchInput);
+
     const list = document.createElement("ul");
     list.className = "onboarding-site-list";
+
+    const emptyNote = document.createElement("p");
+    emptyNote.className = "onboarding-site-empty";
+    emptyNote.textContent = t("onboardingSearchNoMatch");
+    emptyNote.hidden = true;
 
     const sites: Array<[string, string]> = [
         ["Royal Road", "royalroad.com"],
         ["Scribble Hub", "scribblehub.com"],
         ["Novel Updates", "novelupdates.com"],
         ["Webnovel", "webnovel.com"],
+        ["Archive of Our Own", "archiveofourown.org"],
+        ["FanFiction.net", "fanfiction.net"],
+        ["SpaceBattles", "forums.spacebattles.com"],
+        ["Sufficient Velocity", "forums.sufficientvelocity.com"],
+        ["Wattpad", "wattpad.com"],
+        ["Wuxiaworld", "wuxiaworld.com"],
+        ["Syosetu", "ncode.syosetu.com"],
+        ["Kakuyomu", "kakuyomu.jp"],
     ];
 
-    for (const [name, host] of sites) {
-        const item = document.createElement("li");
-        item.className = "onboarding-site";
+    const renderList = (query: string): void => {
+        const needle = query.trim().toLowerCase();
+        const matches = needle
+            ? sites.filter(
+                  ([name, host]) =>
+                      name.toLowerCase().includes(needle) || host.toLowerCase().includes(needle),
+              )
+            : sites.slice(0, 6);
 
-        const siteName = document.createElement("span");
-        siteName.className = "onboarding-site-name";
-        siteName.textContent = name;
+        list.replaceChildren();
+        for (const [name, host] of matches) {
+            const item = document.createElement("li");
+            item.className = "onboarding-site";
 
-        const siteHost = document.createElement("span");
-        siteHost.className = "onboarding-site-host";
-        siteHost.textContent = host;
+            const siteName = document.createElement("span");
+            siteName.className = "onboarding-site-name";
+            siteName.textContent = name;
 
-        item.appendChild(siteName);
-        item.appendChild(siteHost);
-        list.appendChild(item);
-    }
+            const siteHost = document.createElement("span");
+            siteHost.className = "onboarding-site-host";
+            siteHost.textContent = host;
+
+            item.appendChild(siteName);
+            item.appendChild(siteHost);
+            list.appendChild(item);
+        }
+
+        list.hidden = matches.length === 0;
+        emptyNote.hidden = matches.length > 0;
+    };
+
+    renderList("");
+    searchInput.addEventListener("input", () => renderList(searchInput.value));
 
     const footnote = document.createElement("p");
     footnote.className = "onboarding-footnote";
@@ -346,7 +418,9 @@ function buildSites(): HTMLElement {
 
     wrapper.appendChild(heading);
     wrapper.appendChild(text);
+    wrapper.appendChild(searchWrap);
     wrapper.appendChild(list);
+    wrapper.appendChild(emptyNote);
     wrapper.appendChild(footnote);
 
     return wrapper;
@@ -565,25 +639,57 @@ function buildPreview(): HTMLElement {
     caption.textContent = t("optionsAppearance");
     preview.appendChild(caption);
 
-    const panel = document.createElement("div");
-    panel.className = "onboarding-preview-panel";
+    const frame = document.createElement("div");
+    frame.className = "onboarding-mini";
 
-    for (const width of ["92%", "76%", "84%"]) {
-        const row = document.createElement("span");
-        row.className = "onboarding-preview-row";
-        row.style.width = width;
-        panel.appendChild(row);
+    const bar = document.createElement("div");
+    bar.className = "onboarding-mini-bar";
+
+    const emblem = document.createElement("span");
+    emblem.className = "onboarding-mini-emblem";
+    emblem.appendChild(createIcon("book", 12));
+
+    const storyTitle = document.createElement("span");
+    storyTitle.className = "onboarding-mini-title";
+    storyTitle.textContent = t("onboardingPreviewTitle");
+
+    const action = document.createElement("span");
+    action.className = "onboarding-mini-button";
+    action.textContent = t("workbenchPack");
+
+    bar.append(emblem, storyTitle, action);
+
+    const list = document.createElement("div");
+    list.className = "onboarding-mini-list";
+
+    const rows: Array<[boolean, Parameters<typeof t>[0]]> = [
+        [true, "onboardingPreviewChapter1"],
+        [false, "onboardingPreviewChapter2"],
+    ];
+    for (const [checked, labelKey] of rows) {
+        const row = document.createElement("div");
+        row.className = "onboarding-mini-row";
+        row.dataset["checked"] = String(checked);
+
+        const box = document.createElement("span");
+        box.className = "onboarding-mini-check";
+
+        const label = document.createElement("span");
+        label.className = "onboarding-mini-row-text";
+        label.textContent = t(labelKey);
+
+        row.append(box, label);
+        list.appendChild(row);
     }
 
-    const chip = document.createElement("span");
-    chip.className = "onboarding-preview-chip";
-    panel.appendChild(chip);
+    const track = document.createElement("div");
+    track.className = "onboarding-mini-track";
+    const fill = document.createElement("span");
+    fill.className = "onboarding-mini-fill";
+    track.appendChild(fill);
 
-    const pulse = document.createElement("span");
-    pulse.className = "onboarding-preview-pulse";
-    panel.appendChild(pulse);
-
-    preview.appendChild(panel);
+    frame.append(bar, list, track);
+    preview.appendChild(frame);
 
     return preview;
 }

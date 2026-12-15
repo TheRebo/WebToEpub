@@ -142,7 +142,9 @@ export function buildPopup(root: HTMLElement): PopupElements {
     cover.width = 56;
     cover.height = 80;
     cover.decoding = "async";
-    cover.loading = "lazy";
+    cover.addEventListener("error", () => {
+        cover.hidden = true;
+    });
 
     const cardBody = document.createElement("div");
     cardBody.className = "popup-card-body";
@@ -405,9 +407,10 @@ export function renderPopup(elements: PopupElements, state: PopupViewState): voi
     elements.progress.hidden = !showProgress;
     elements.progressLabel.textContent = state.phase;
     elements.progressCount.textContent = state.total > 0 ? `${state.done} / ${state.total}` : "";
-    // The width is driven by a custom property rather than an inline
-    // `width`, so the transition animates and the layout never jumps.
-    elements.progressBar.style.setProperty("--k-progress", `${state.percent}%`);
+    // The scale is driven by a custom property so only transform animates.
+    const clamped = Math.max(0, Math.min(100, state.percent));
+    elements.progressBar.style.setProperty("--k-progress", `${clamped}%`);
+    elements.progressBar.style.setProperty("--k-progress-scale", String(clamped / 100));
 
     // --- The primary action ---
     elements.primary.hidden = state.state === "loading";
@@ -452,18 +455,18 @@ export function renderPopup(elements: PopupElements, state: PopupViewState): voi
     }
 
     // --- The secondary actions ---
-    elements.actions.hidden = state.state === "loading";
     const library = elements.actions.querySelector<HTMLElement>('[data-action="library"]');
     const workbench = elements.actions.querySelector<HTMLElement>('[data-action="workbench"]');
+    const hideLibrary =
+        state.state === "no-story" || state.state === "unsupported" || state.state === "welcome";
+    const hideWorkbench = ["story", "no-story", "unsupported"].includes(state.state);
     if (library) {
-        library.hidden =
-            state.state === "no-story" ||
-            state.state === "unsupported" ||
-            state.state === "welcome";
+        library.hidden = hideLibrary;
     }
     // The primary button already opens the workbench in these states, so a
     // second button doing the same would only be noise.
     if (workbench) {
-        workbench.hidden = ["story", "no-story", "unsupported"].includes(state.state);
+        workbench.hidden = hideWorkbench;
     }
+    elements.actions.hidden = state.state === "loading" || (hideLibrary && hideWorkbench);
 }

@@ -308,4 +308,47 @@ describe("the onboarding", () => {
 
         expect(updates).toHaveLength(0);
     });
+
+    it("filters the featured sites in step 2 and shows an empty note when none match", async () => {
+        const { controller } = await startOnboarding();
+        controller.elements.next.dispatchEvent(
+            new CustomEvent("k-click", { bubbles: true, composed: true }),
+        );
+        await Promise.resolve();
+
+        const search = controller.elements.stage.querySelector<HTMLInputElement>(
+            ".onboarding-site-search-input",
+        );
+        expect(search).not.toBeNull();
+        expect(search?.getAttribute("aria-label")).toBeTruthy();
+
+        const list = controller.elements.stage.querySelector<HTMLElement>(".onboarding-site-list");
+        const empty =
+            controller.elements.stage.querySelector<HTMLElement>(".onboarding-site-empty");
+        expect(list?.children.length).toBeGreaterThan(0);
+        expect(empty?.hidden).toBe(true);
+
+        if (search) {
+            search.value = "syosetu";
+            search.dispatchEvent(new Event("input", { bubbles: true }));
+        }
+        expect(list?.hidden).toBe(false);
+        expect(list?.textContent).toContain("Syosetu");
+
+        if (search) {
+            search.value = "zzzz-nonexistent-site";
+            search.dispatchEvent(new Event("input", { bubbles: true }));
+        }
+        expect(list?.hidden).toBe(true);
+        expect(empty?.hidden).toBe(false);
+    });
+
+    it("renders a miniature workbench preview in step 3 instead of bare skeleton bars", async () => {
+        const { controller } = await startOnboarding();
+        await goToAppearance(controller);
+
+        const mini = controller.elements.stage.querySelector(".onboarding-mini");
+        expect(mini).not.toBeNull();
+        expect(mini?.querySelectorAll(".onboarding-mini-row").length).toBe(2);
+    });
 });
