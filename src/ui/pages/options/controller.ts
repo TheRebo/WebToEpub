@@ -743,6 +743,9 @@ export class OptionsController {
             img.className = "options-library-cover-img";
             img.src = dataUrl;
             img.alt = "";
+            img.width = 160;
+            img.height = 120;
+            img.decoding = "async";
             coverBox.replaceChildren(img);
         } catch {
             // Keep the placeholder icon if the cover cannot be loaded.

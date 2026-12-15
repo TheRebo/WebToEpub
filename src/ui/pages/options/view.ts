@@ -15,7 +15,7 @@
  * halfway through typing survives every re-render, along with the caret and
  * the focus.
  */
-import { createIcon } from "../../components/icons";
+import { createIcon, type IconName } from "../../components/icons";
 import { displayHost } from "../../../core/host-access";
 import { t, tDynamic, tCount } from "../../i18n";
 
@@ -400,48 +400,85 @@ export function renderNav(elements: OptionsElements, groups: GroupSpec[]): void 
     list.setAttribute("role", "tablist");
     list.setAttribute("aria-label", t("optionsNavLabel"));
 
-    const targets: Array<{ id: NavTarget; title: string; panel: string }> = groups.map((group) => ({
-        id: group.id,
-        title: tDynamic(group.title),
-        panel: `group-${group.id}`,
-    }));
+    const NAV_ICONS: Record<NavTarget, IconName> = {
+        appearance: "palette",
+        story: "bookmark",
+        epub: "file-text",
+        images: "image",
+        behaviour: "sliders",
+        advanced: "code",
+        library: "book",
+        "site-selectors": "wrench",
+        "site-access": "shield",
+    };
 
-    // The library is a peer of the settings, so it lives in the same nav.
-    targets.push({ id: "library", title: t("optionsLibrary"), panel: "library" });
+    const appendGroupLabel = (label: string): void => {
+        const heading = document.createElement("li");
+        heading.className = "options-nav-group";
+        heading.setAttribute("role", "presentation");
+        heading.setAttribute("aria-hidden", "true");
+        heading.textContent = label;
+        list.appendChild(heading);
+    };
 
-    // So are the site selectors.
-    targets.push({
-        id: "site-selectors",
-        title: t("siteSelectorList"),
-        panel: "site-selectors",
-    });
+    const settingsTargets: Array<{ id: NavTarget; title: string; panel: string }> = groups.map(
+        (group) => ({
+            id: group.id,
+            title: tDynamic(group.title),
+            panel: `group-${group.id}`,
+        }),
+    );
 
-    // And the list of sites the extension has been allowed to read.
-    targets.push({
-        id: "site-access",
-        title: t("optionsSiteAccess"),
-        panel: "site-access",
-    });
+    const workspaceTargets: Array<{ id: NavTarget; title: string; panel: string }> = [
+        { id: "library", title: t("optionsLibrary"), panel: "library" },
+        {
+            id: "site-selectors",
+            title: t("siteSelectorList"),
+            panel: "site-selectors",
+        },
+        {
+            id: "site-access",
+            title: t("optionsSiteAccess"),
+            panel: "site-access",
+        },
+    ];
 
-    for (const target of targets) {
-        const item = document.createElement("li");
-        item.setAttribute("role", "presentation");
+    const appendTargets = (
+        sectionTargets: Array<{ id: NavTarget; title: string; panel: string }>,
+    ): void => {
+        for (const target of sectionTargets) {
+            const item = document.createElement("li");
+            item.setAttribute("role", "presentation");
 
-        const link = document.createElement("button");
-        link.type = "button";
-        link.className = "options-nav-link";
-        link.textContent = target.title;
-        link.id = `options-tab-${target.id}`;
-        link.dataset["group"] = target.id;
-        link.setAttribute("role", "tab");
-        link.setAttribute("aria-controls", target.panel);
-        link.setAttribute("aria-selected", "false");
-        link.tabIndex = -1;
+            const link = document.createElement("button");
+            link.type = "button";
+            link.className = "options-nav-link";
+            link.id = `options-tab-${target.id}`;
+            link.dataset["group"] = target.id;
+            link.setAttribute("role", "tab");
+            link.setAttribute("aria-controls", target.panel);
+            link.setAttribute("aria-selected", "false");
+            link.tabIndex = -1;
 
-        item.appendChild(link);
-        list.appendChild(item);
-        elements.navButtons.set(target.id, link);
-    }
+            const iconWrap = document.createElement("span");
+            iconWrap.className = "options-nav-icon";
+            iconWrap.setAttribute("aria-hidden", "true");
+            iconWrap.appendChild(createIcon(NAV_ICONS[target.id], 16));
+
+            const label = document.createElement("span");
+            label.textContent = target.title;
+
+            link.append(iconWrap, label);
+            item.appendChild(link);
+            list.appendChild(item);
+            elements.navButtons.set(target.id, link);
+        }
+    };
+
+    appendGroupLabel(t("optionsNavSettings"));
+    appendTargets(settingsTargets);
+    appendGroupLabel(t("optionsNavWorkspace"));
+    appendTargets(workspaceTargets);
 
     elements.nav.appendChild(list);
     list.addEventListener("keydown", (event) => onNavKeydown(elements, event));
