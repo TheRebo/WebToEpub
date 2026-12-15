@@ -34,7 +34,7 @@ import {
 } from "./util/errors";
 import { diagnostic, diagnosticUrl, setDiagnosticsEnabled } from "./util/diagnostics";
 import { mayFetchUrl } from "./net/fetch-policy";
-import { listHostAccess } from "./host-access";
+import { listHostAccess, PRIVATE_HOSTS_KEY } from "./host-access";
 import { isPrivateHost } from "./util/sanitize";
 import { DefaultParser } from "./parsers/default-parser";
 import { registerAllParsers } from "./parsers/register-all";
@@ -89,6 +89,8 @@ class BackgroundWorker {
     /** The page and parser each recent chapter list came from, by story URL. */
     #stories = new Map<string, { dom: Document; parser: Parser }>();
     #privateRulesQueue: Promise<void> = Promise.resolve();
+    /** Periodic keep-alive timer while downloads are active (Firefox MV3 event page). */
+    #keepAliveTimer: ReturnType<typeof setInterval> | undefined;
 
     /**
      * The startup promise.
@@ -365,8 +367,8 @@ class BackgroundWorker {
         await this.#refreshPreferences();
 
         // The origin-stripping rule replaces the baseline's `webRequest`
-        // listener. It is reinstalled on every worker start, because a
-        // dynamic rule does not survive the worker being torn down.
+        // listener. Dynamic rules persist across event-page restarts, and
+        // reinstalling on startup keeps the rules aligned after updates.
         await installOriginStripRule(getNamespace()?.declarativeNetRequest);
         await this.#refreshPrivateNetworkRules();
         this.#watchHostGrants();
@@ -417,6 +419,9 @@ class BackgroundWorker {
     #watchSettings(): void {
         onStorageChanged((changes, areaName) => {
             if (areaName !== "local") return;
+            if (PRIVATE_HOSTS_KEY in changes) {
+                void this.#refreshPrivateNetworkRules();
+            }
             if (!(SETTINGS_KEY in changes)) return;
             this.#settings.invalidate();
             void this.#refreshPreferences();
@@ -496,10 +501,9 @@ class BackgroundWorker {
             },
             "download:list": () => ({ jobs: this.#downloads.list() }),
             "library:list": async () => {
-                // The cover's bytes are not sent. The library's grid draws
-                // a placeholder cover, and a cover can be a hundred
-                // kilobytes: sending one per book, on every visit to the
-                // options page, would be a lot of copying for nothing.
+                // Cover bytes stay out of the list payload so initial render
+                // stays small; cards with `hasCover: true` load their cover
+                // individually via `library:cover`.
                 const all = await this.#library.list();
                 return {
                     entries: all.map((entry) => ({
@@ -514,6 +518,12 @@ class BackgroundWorker {
                         hasCover: entry.cover !== undefined && entry.cover.length > 0,
                     })),
                 };
+            },
+            "library:cover": async (payload) => {
+                const entry = await this.#library.get(payload.id);
+                if (!entry?.cover || entry.cover.length === 0) return {};
+                const mime = entry.coverMediaType || "image/jpeg";
+                return { dataUrl: `data:${mime};base64,${bytesToBase64(entry.cover)}` };
             },
             "library:delete": async (payload) => {
                 const entry = await this.#library.get(payload.id);
@@ -701,8 +711,40 @@ class BackgroundWorker {
             language: payload.language,
             coverUrl: payload.coverUrl,
         });
+        this.#ensureKeepAlive();
         diagnostic("Started a download job", jobId, chapters.length, "chapters");
         return { jobId };
+    }
+
+    /**
+     * Keep the Firefox MV3 event page alive while downloads are active.
+     *
+     * Long throttle delays or retry backoffs can otherwise leave the event page
+     * idle long enough for Firefox to suspend it while the user has closed the
+     * popup/workbench. The timer stops automatically once no job is active.
+     */
+    #ensureKeepAlive(): void {
+        if (this.#keepAliveTimer !== undefined) return;
+        this.#keepAliveTimer = setInterval(() => {
+            const active = this.#downloads
+                .list()
+                .some(
+                    (job) =>
+                        job.phase === "preparing" ||
+                        job.phase === "fetching-chapters" ||
+                        job.phase === "downloading-images" ||
+                        job.phase === "building-epub" ||
+                        job.phase === "saving",
+                );
+            if (!active) {
+                clearInterval(this.#keepAliveTimer);
+                this.#keepAliveTimer = undefined;
+                return;
+            }
+            // Touching a lightweight WebExtension API resets the event page's
+            // idle timer without writing anything to storage.
+            void localStorageAdapter.get("kintsugi:keepalive").catch(() => undefined);
+        }, 20_000);
     }
 
     /** Drop remembered DefaultParser instances so selector edits take effect on the next download. */
@@ -826,6 +868,17 @@ async function loadMetadata(parser: Parser, dom: Document): Promise<void> {
     } catch (error) {
         diagnostic("A parser could not load its metadata:", String(error));
     }
+}
+
+/** Encode a byte array to base64 without blowing the call stack. */
+function bytesToBase64(bytes: Uint8Array): string {
+    const chunkSize = 0x8000;
+    let binary = "";
+    for (let offset = 0; offset < bytes.length; offset += chunkSize) {
+        const chunk = bytes.subarray(offset, offset + chunkSize);
+        binary += String.fromCharCode(...chunk);
+    }
+    return btoa(binary);
 }
 
 /** Call a parser's extractor, treating a throw as "nothing found". */

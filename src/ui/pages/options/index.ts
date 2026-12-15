@@ -39,6 +39,10 @@ const background: BackgroundPort = {
         const { entries } = await sendRequest(api, "library:list", {});
         return entries as Array<Record<string, unknown>>;
     },
+    async libraryCover(id: string) {
+        const { dataUrl } = await sendRequest(api, "library:cover", { id });
+        return dataUrl;
+    },
     async removeFromLibrary(id: string) {
         await sendRequest(api, "library:delete", { id });
     },

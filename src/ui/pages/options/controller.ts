@@ -244,6 +244,8 @@ interface ThemePort {
 export interface BackgroundPort {
     /** List the library. */
     library(): Promise<Array<Record<string, unknown>>>;
+    /** Fetch a library entry's cover image as a data URL, if stored. */
+    libraryCover?(id: string): Promise<string | undefined>;
     /** Remove one book from the library. */
     removeFromLibrary?(id: string): Promise<void>;
     /** Import a library exported by WebToEpub 1.x. */
@@ -703,20 +705,47 @@ export class OptionsController {
 
         try {
             const entries = await this.#background.library();
-            renderLibrary(
-                this.#elements,
-                entries.map((entry) => ({
-                    id: String(entry["id"] ?? ""),
-                    title: String(entry["title"] ?? ""),
-                    author: typeof entry["author"] === "string" ? entry["author"] : undefined,
-                    chapterCount: Number(entry["chapterCount"] ?? 0),
-                    size: Number(entry["size"] ?? 0),
-                    updatedAt: Number(entry["updatedAt"] ?? 0),
-                })),
-            );
+            const mapped = entries.map((entry) => ({
+                id: String(entry["id"] ?? ""),
+                title: String(entry["title"] ?? ""),
+                author: typeof entry["author"] === "string" ? entry["author"] : undefined,
+                chapterCount: Number(entry["chapterCount"] ?? 0),
+                size: Number(entry["size"] ?? 0),
+                updatedAt: Number(entry["updatedAt"] ?? 0),
+                hasCover: Boolean(entry["hasCover"]),
+            }));
+            renderLibrary(this.#elements, mapped);
+            if (this.#background.libraryCover) {
+                for (const entry of mapped) {
+                    if (!entry.hasCover || !entry.id) continue;
+                    void this.#loadLibraryCover(entry.id);
+                }
+            }
         } catch (error) {
             this.#libraryLoaded = false;
             renderLibraryError(this.#elements, messageOf(error));
+        }
+    }
+
+    /** Load and display a stored cover image for one library card. */
+    async #loadLibraryCover(id: string): Promise<void> {
+        const loader = this.#background?.libraryCover;
+        if (!loader) return;
+        try {
+            const dataUrl = await loader(id);
+            if (!dataUrl || !dataUrl.startsWith("data:image/")) return;
+            const cards =
+                this.#elements.library.querySelectorAll<HTMLElement>(".options-library-card");
+            const card = [...cards].find((el) => el.dataset["id"] === id);
+            const coverBox = card?.querySelector<HTMLElement>(".options-library-cover");
+            if (!coverBox) return;
+            const img = document.createElement("img");
+            img.className = "options-library-cover-img";
+            img.src = dataUrl;
+            img.alt = "";
+            coverBox.replaceChildren(img);
+        } catch {
+            // Keep the placeholder icon if the cover cannot be loaded.
         }
     }
 

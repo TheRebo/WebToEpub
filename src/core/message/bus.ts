@@ -68,6 +68,11 @@ export interface RequestMap {
         request: Record<string, never>;
         response: { entries: unknown[] };
     };
+    /** Fetch a library entry's stored cover image as a data URL. */
+    "library:cover": {
+        request: { id: string };
+        response: { dataUrl?: string };
+    };
     /** Delete a library entry. */
     "library:delete": {
         request: { id: string };
@@ -136,6 +141,7 @@ export const REQUEST_NAMES = [
     "download:progress",
     "download:list",
     "library:list",
+    "library:cover",
     "library:delete",
     "library:import",
     "site-selectors:suggest",
@@ -460,6 +466,7 @@ const PAYLOAD_RULES: {
     "download:progress": (payload) => hasString(payload, "jobId"),
     "download:list": () => true,
     "library:list": () => true,
+    "library:cover": (payload) => hasString(payload, "id"),
     "library:delete": (payload) => hasString(payload, "id"),
     "library:import": (payload) => hasArrayBuffer(payload, "data"),
     "site-selectors:suggest": (payload) => hasString(payload, "url"),
