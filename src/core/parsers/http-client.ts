@@ -1027,12 +1027,16 @@ function initiatorHost(): string {
     }
 }
 
+/** Session DNR rule IDs installed by `setDeclarativeNetRequestRules`. */
+const installedSessionRuleIds = new Set<number>();
+
 /**
  * Install session-scoped declarative network request rules.
  *
- * The legacy parsers use this to spoof the `Referer` and `Sec-Fetch-*`
- * headers that a Cloudflare-protected site expects. The rules replace every
- * rule the extension installed before, exactly as the legacy client did.
+ * Site parsers use this to set the `Referer` and `Sec-Fetch-*` headers that a
+ * Cloudflare-protected site expects. Only session rules previously installed
+ * by this function (or colliding with the incoming IDs) are removed, so
+ * unrelated session rules are not clobbered.
  */
 async function setDeclarativeNetRequestRules(rules: LegacyDnrRule[]): Promise<void> {
     const api = dnrApi();
@@ -1063,18 +1067,33 @@ async function setDeclarativeNetRequestRules(rules: LegacyDnrRule[]): Promise<vo
         return;
     }
 
-    let oldRules: Array<{ id: number }> = [];
+    let existingIds = new Set<number>();
     try {
-        oldRules = await api.getSessionRules();
+        const oldRules = await api.getSessionRules();
+        existingIds = new Set(oldRules.map((rule) => rule.id));
     } catch {
-        // Firefox has been known to fail this call; start from nothing.
-        oldRules = [];
+        // Firefox has been known to fail this call; fall back to tracked IDs.
+        existingIds = new Set(installedSessionRuleIds);
+    }
+
+    const incomingIds = new Set(prepared.map((rule) => rule.id));
+    const removeRuleIds = new Set<number>();
+    for (const id of installedSessionRuleIds) {
+        if (existingIds.has(id)) removeRuleIds.add(id);
+    }
+    for (const id of incomingIds) {
+        if (existingIds.has(id)) removeRuleIds.add(id);
     }
 
     await api.updateSessionRules({
-        removeRuleIds: oldRules.map((rule) => rule.id),
+        removeRuleIds: [...removeRuleIds],
         addRules: prepared,
     });
+
+    installedSessionRuleIds.clear();
+    for (const id of incomingIds) {
+        installedSessionRuleIds.add(id);
+    }
 }
 
 /**

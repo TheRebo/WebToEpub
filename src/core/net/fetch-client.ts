@@ -204,7 +204,7 @@ interface CookieBridge {
      * @returns The cookies that were set, each with the place it was put, so
      *   that exactly those can be removed again.
      */
-    copyForDomain(domain: string): Promise<CopiedCookie[]>;
+    copyForDomain(domain: string, protocol?: "http:" | "https:"): Promise<CopiedCookie[]>;
     /** Remove the copies a request made. */
     removeForDomain(domain: string, copies: CopiedCookie[]): Promise<void>;
 }
@@ -571,26 +571,25 @@ export class FetchClient {
                     const data = await this.#readBody(response, MAX_RESPONSE_BYTES, options.signal);
                     const declared = response.headers.get("content-type");
                     const mediaType = mediaTypeOf(declared);
-                    // An image that is not an image would be written into the
-                    // EPUB with the media type the server declared, which
-                    // every e-reader rejects. A server that declares no type
-                    // is allowed through: the bytes are what say what the
-                    // picture is.
-                    if (!isAcceptableImageType(declared)) {
-                        throw new FetchError(`Expected an image from ${url} but got ${mediaType}`, {
-                            url,
-                            attempts: attempt,
-                            code: "UNSUPPORTED_CONTENT",
-                            mediaType,
-                        });
-                    }
-                    // The bytes decide the media type, with the server's word
-                    // as the tie-breaker. A server that declares nothing, or
-                    // declares the wrong thing, would otherwise put a file
-                    // into the book whose manifest entry names a media type
-                    // the file is not — and a reader shows nothing for it.
-                    const format = imageFormatOf(data, mediaType);
+                    // The bytes decide the media type. A server that serves a
+                    // real PNG or JPEG as `application/octet-stream` is still
+                    // accepted when the bytes carry a known image signature; a
+                    // response whose header is not an image *and* whose bytes
+                    // are not an image (such as an HTML error page) is refused.
+                    const acceptableHeader = isAcceptableImageType(declared);
+                    const format = imageFormatOf(data, acceptableHeader ? mediaType : undefined);
                     if (!format) {
+                        if (!acceptableHeader) {
+                            throw new FetchError(
+                                `Expected an image from ${url} but got ${mediaType}`,
+                                {
+                                    url,
+                                    attempts: attempt,
+                                    code: "UNSUPPORTED_CONTENT",
+                                    mediaType,
+                                },
+                            );
+                        }
                         throw new FetchError(`The picture from ${url} was not in a known format`, {
                             url,
                             attempts: attempt,
@@ -644,9 +643,16 @@ export class FetchClient {
         const domain = useCookies && bridge ? domainOf(url) : null;
         if (!bridge || !domain) return run();
 
+        let protocol: "http:" | "https:" = "https:";
+        try {
+            if (new URL(url).protocol === "http:") protocol = "http:";
+        } catch {
+            // Fall back to https: for unparseable URLs.
+        }
+
         let copied: CopiedCookie[] = [];
         try {
-            copied = await bridge.copyForDomain(domain);
+            copied = await bridge.copyForDomain(domain, protocol);
             return await run();
         } finally {
             if (copied.length > 0) {

@@ -68,6 +68,8 @@ export interface CopiedCookie {
     path: string;
     /** The host the copy was set at. */
     domain: string;
+    /** The protocol the copy was set with (`http:` or `https:`). */
+    protocol?: "http:" | "https:";
 }
 
 /**
@@ -116,7 +118,10 @@ export class CookieBridge {
      *
      * @returns The cookies that were copied, each with the place it was put.
      */
-    async copyForDomain(domain: string): Promise<CopiedCookie[]> {
+    async copyForDomain(
+        domain: string,
+        protocol: "http:" | "https:" = "https:",
+    ): Promise<CopiedCookie[]> {
         if (!this.#api) return [];
         return this.#withDomainLock(domain, async () => {
             let partitioned: CookieRecord[];
@@ -137,12 +142,15 @@ export class CookieBridge {
 
                 const path = cookie.path || "/";
                 const host = cookie.domain.replace(/^\./, "");
+                // A `Secure` cookie can only be set over `https:`; otherwise
+                // match the protocol of the page being requested.
+                const scheme: "http:" | "https:" = cookie.secure ? "https:" : protocol;
                 // The user's own unpartitioned cookie of the same name is never
                 // overwritten, or the clean-up afterwards would delete it.
-                if (await this.#hasUnpartitioned(host, path, cookie.name)) continue;
+                if (await this.#hasUnpartitioned(host, path, cookie.name, scheme)) continue;
                 try {
                     await this.#api.set({
-                        url: `https://${host}${path}`,
+                        url: `${scheme}//${host}${path}`,
                         ...(cookie.domain.startsWith(".") ? { domain: cookie.domain } : {}),
                         name: cookie.name,
                         value: cookie.value,
@@ -154,7 +162,10 @@ export class CookieBridge {
                         // counterpart of a partitioned cookie.
                         partitionKey: null,
                     });
-                    const copy: CopiedCookie = { name: cookie.name, path, domain: host };
+                    const copy: CopiedCookie =
+                        scheme === "http:"
+                            ? { name: cookie.name, path, domain: host, protocol: "http:" }
+                            : { name: cookie.name, path, domain: host };
                     this.#retain(copy);
                     copied.push(copy);
                 } catch {
@@ -168,10 +179,15 @@ export class CookieBridge {
     }
 
     /** Whether an unpartitioned cookie with this name and path already exists. */
-    async #hasUnpartitioned(host: string, path: string, name: string): Promise<boolean> {
+    async #hasUnpartitioned(
+        host: string,
+        path: string,
+        name: string,
+        scheme: "http:" | "https:" = "https:",
+    ): Promise<boolean> {
         if (this.#copied.has(copyKey({ name, path, domain: host }))) return false;
         try {
-            const existing = await this.#api.getAll({ url: `https://${host}${path}` });
+            const existing = await this.#api.getAll({ url: `${scheme}//${host}${path}` });
             return existing.some(
                 (cookie) => !cookie.partitionKey && cookie.name === name && cookie.path === path,
             );
@@ -203,8 +219,9 @@ export class CookieBridge {
                 }
 
                 try {
+                    const scheme = copy.protocol ?? "https:";
                     await this.#api.remove({
-                        url: `https://${copy.domain}${copy.path}`,
+                        url: `${scheme}//${copy.domain}${copy.path}`,
                         name: copy.name,
                         path: copy.path,
                     });
@@ -227,8 +244,9 @@ export class CookieBridge {
         this.#copied.clear();
         for (const { copy } of records) {
             try {
+                const scheme = copy.protocol ?? "https:";
                 await this.#api.remove({
-                    url: `https://${copy.domain}${copy.path}`,
+                    url: `${scheme}//${copy.domain}${copy.path}`,
                     name: copy.name,
                     path: copy.path,
                 });

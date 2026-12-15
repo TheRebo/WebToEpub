@@ -658,6 +658,21 @@ describe("the fetch client's content-type checks", () => {
         expect(result.mediaType).toBe("image/png");
     });
 
+    it("takes the media type from the bytes even when the server sends application/octet-stream", async () => {
+        const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3]);
+        const fetchMock = vi.fn(
+            async () =>
+                new Response(png, {
+                    status: 200,
+                    headers: { "content-type": "application/octet-stream" },
+                }),
+        );
+        const client = new FetchClient({ fetch: fetchMock as never, sleep: async () => {} });
+
+        const result = await client.fetchBinary("https://example.com/cover.png");
+        expect(result.mediaType).toBe("image/png");
+    });
+
     it("refuses bytes that are not a picture at all", async () => {
         // Nothing about the file says what it is, and the server claims
         // nothing. A picture that cannot be recognised cannot be written into
