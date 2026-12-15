@@ -237,6 +237,88 @@
     "message": "Itu bukan alamat web.",
     "description": "Ditampilkan ketika alamat tidak dapat dipakai."
   },
+  "workbenchSkipToChapters": {
+    "message": "Lompat ke daftar bab",
+    "description": "Tautan lompat ke daftar bab."
+  },
+  "workbenchRenameChapter": {
+    "message": "Ubah judul bab",
+    "description": "Label untuk input ubah judul bab."
+  },
+  "workbenchQuickSearch": {
+    "message": "Cari bab cepat",
+    "description": "Kolom pencarian cepat di header bab."
+  },
+  "workbenchSelectedCount": {
+    "message": "$SELECTED$ dipilih",
+    "description": "Jumlah bab yang sedang dipilih.",
+    "placeholders": {
+      "selected": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "workbenchCoverNone": {
+    "message": "Tanpa sampul",
+    "description": "Lencana saat sampul belum diatur."
+  },
+  "workbenchCoverSet": {
+    "message": "Sampul diatur",
+    "description": "Lencana saat sampul sudah diatur."
+  },
+  "workbenchShortcuts": {
+    "message": "Pintasan keyboard",
+    "description": "Judul daftar pintasan keyboard."
+  },
+  "shortcutPack": {
+    "message": "Buat EPUB",
+    "description": "Pintasan untuk membuat EPUB."
+  },
+  "shortcutFocusUrl": {
+    "message": "Fokus ke alamat cerita",
+    "description": "Pintasan untuk kolom alamat."
+  },
+  "shortcutFilter": {
+    "message": "Saring bab",
+    "description": "Pintasan untuk membuka dialog saring."
+  },
+  "shortcutSelectAll": {
+    "message": "Pilih semua bab",
+    "description": "Pintasan untuk memilih semua bab."
+  },
+  "shortcutSelectNone": {
+    "message": "Batal pilih semua bab",
+    "description": "Pintasan untuk mengosongkan pilihan."
+  },
+  "shortcutInvert": {
+    "message": "Balik pilihan",
+    "description": "Pintasan untuk membalik pilihan bab."
+  },
+  "shortcutMove": {
+    "message": "Berpindah antarbab",
+    "description": "Pintasan untuk tombol panah."
+  },
+  "shortcutToggle": {
+    "message": "Ubah pilihan bab aktif",
+    "description": "Pintasan untuk tombol Spasi."
+  },
+  "shortcutRename": {
+    "message": "Ubah judul bab",
+    "description": "Pintasan untuk tombol Enter."
+  },
+  "shortcutJump": {
+    "message": "Bab pertama / terakhir",
+    "description": "Pintasan untuk Home dan End."
+  },
+  "shortcutClose": {
+    "message": "Tutup dialog",
+    "description": "Pintasan untuk Escape."
+  },
+  "shortcutSheet": {
+    "message": "Tampilkan pintasan keyboard",
+    "description": "Pintasan untuk ?."
+  },
   "accessTitle": {
     "message": "Izinkan akses ke situs ini",
     "description": "Judul permintaan akses."
@@ -551,6 +633,14 @@
     "message": "Kelompok pengaturan",
     "description": "Nama yang dapat diakses untuk navigasi pengaturan."
   },
+  "optionsNavSettings": {
+    "message": "Pengaturan",
+    "description": "Judul grup pengaturan di navigasi."
+  },
+  "optionsNavWorkspace": {
+    "message": "Ruang kerja",
+    "description": "Judul grup ruang kerja di navigasi."
+  },
   "optionsLibraryMeta": {
     "message": "$CHAPTERS$ bab · $SIZE$",
     "description": "Baris metadata pada kartu pustaka.",
@@ -824,6 +914,38 @@
   "onboardingMakeItYoursText": {
     "message": "Ini pratinjau langsung. Pilih apa yang Anda sukai.",
     "description": "Penjelasan langkah ketiga orientasi."
+  },
+  "onboardingSearchSites": {
+    "message": "Cari situs yang didukung",
+    "description": "Kolom pencarian situs di pengenalan."
+  },
+  "onboardingSearchNoMatch": {
+    "message": "Tidak ada di daftar unggulan. Kintsugi mendukung ratusan situs dan memungkinkan Anda mengatur selector sendiri untuk situs lain.",
+    "description": "Ditampilkan saat pencarian situs tidak menemukan kecocokan."
+  },
+  "onboardingPillarSites": {
+    "message": "400+ situs novel",
+    "description": "Poin fakta pertama di halaman sambutan."
+  },
+  "onboardingPillarLocal": {
+    "message": "Lokal, tanpa pelacakan",
+    "description": "Poin fakta kedua di halaman sambutan."
+  },
+  "onboardingPillarEpub": {
+    "message": "EPUB 2 & 3 rapi",
+    "description": "Poin fakta ketiga di halaman sambutan."
+  },
+  "onboardingPreviewTitle": {
+    "message": "The Wandering Inn",
+    "description": "Judul contoh pada pratinjau tampilan."
+  },
+  "onboardingPreviewChapter1": {
+    "message": "Bab 1: Penjaga Penginapan",
+    "description": "Contoh bab pertama pada pratinjau."
+  },
+  "onboardingPreviewChapter2": {
+    "message": "Bab 2: Jalan ke Selatan",
+    "description": "Contoh bab kedua pada pratinjau."
   },
   "errorGeneric": {
     "message": "Terjadi kesalahan. Silakan coba lagi.",

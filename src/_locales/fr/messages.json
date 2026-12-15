@@ -237,6 +237,88 @@
     "message": "Cette adresse n'est pas une adresse web.",
     "description": "Affiché quand l'adresse ne peut pas être utilisée."
   },
+  "workbenchSkipToChapters": {
+    "message": "Aller aux chapitres",
+    "description": "Lien d’évitement vers la liste des chapitres."
+  },
+  "workbenchRenameChapter": {
+    "message": "Modifier le titre du chapitre",
+    "description": "Libellé du champ de renommage d’un chapitre."
+  },
+  "workbenchQuickSearch": {
+    "message": "Recherche rapide de chapitres",
+    "description": "Champ de recherche rapide des chapitres."
+  },
+  "workbenchSelectedCount": {
+    "message": "$SELECTED$ sélectionnés",
+    "description": "Compteur de chapitres sélectionnés.",
+    "placeholders": {
+      "selected": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "workbenchCoverNone": {
+    "message": "Sans couverture",
+    "description": "Badge lorsque aucune couverture n’est définie."
+  },
+  "workbenchCoverSet": {
+    "message": "Couverture définie",
+    "description": "Badge lorsqu’une couverture est définie."
+  },
+  "workbenchShortcuts": {
+    "message": "Raccourcis clavier",
+    "description": "Titre de la feuille des raccourcis clavier."
+  },
+  "shortcutPack": {
+    "message": "Créer l’EPUB",
+    "description": "Raccourci pour créer l’EPUB."
+  },
+  "shortcutFocusUrl": {
+    "message": "Cibler l’adresse de l’histoire",
+    "description": "Raccourci pour le champ d’adresse."
+  },
+  "shortcutFilter": {
+    "message": "Filtrer les chapitres",
+    "description": "Raccourci pour ouvrir le filtre."
+  },
+  "shortcutSelectAll": {
+    "message": "Tout sélectionner",
+    "description": "Raccourci pour sélectionner tous les chapitres."
+  },
+  "shortcutSelectNone": {
+    "message": "Tout désélectionner",
+    "description": "Raccourci pour effacer la sélection."
+  },
+  "shortcutInvert": {
+    "message": "Inverser la sélection",
+    "description": "Raccourci pour inverser la sélection."
+  },
+  "shortcutMove": {
+    "message": "Naviguer entre les chapitres",
+    "description": "Raccourci des touches fléchées."
+  },
+  "shortcutToggle": {
+    "message": "Basculer le chapitre ciblé",
+    "description": "Raccourci de la barre d’espace."
+  },
+  "shortcutRename": {
+    "message": "Modifier le titre du chapitre",
+    "description": "Raccourci de la touche Entrée."
+  },
+  "shortcutJump": {
+    "message": "Premier / dernier chapitre",
+    "description": "Raccourci de Début et Fin."
+  },
+  "shortcutClose": {
+    "message": "Fermer la boîte de dialogue",
+    "description": "Raccourci d’Échap."
+  },
+  "shortcutSheet": {
+    "message": "Afficher les raccourcis clavier",
+    "description": "Raccourci de ?."
+  },
   "accessTitle": {
     "message": "Autoriser l'accès à ce site",
     "description": "Le titre de la demande d'accès."
@@ -551,6 +633,14 @@
     "message": "Groupes de paramètres",
     "description": "Le nom accessible de la navigation des paramètres."
   },
+  "optionsNavSettings": {
+    "message": "Paramètres",
+    "description": "Titre du groupe des paramètres."
+  },
+  "optionsNavWorkspace": {
+    "message": "Espace de travail",
+    "description": "Titre du groupe de l’espace de travail."
+  },
   "optionsLibraryMeta": {
     "message": "$CHAPTERS$ chapitres · $SIZE$",
     "description": "La ligne de métadonnées de la carte de bibliothèque.",
@@ -824,6 +914,38 @@
   "onboardingMakeItYoursText": {
     "message": "Voici un aperçu en direct. Choisissez ce que vous préférez.",
     "description": "L'explication de la troisième étape d'introduction."
+  },
+  "onboardingSearchSites": {
+    "message": "Rechercher un site pris en charge",
+    "description": "Champ de recherche de sites."
+  },
+  "onboardingSearchNoMatch": {
+    "message": "Absent de cette liste. Kintsugi prend en charge des centaines de sites et permet de définir un sélecteur personnalisé pour les autres.",
+    "description": "Affiché lorsqu’aucun site ne correspond à la recherche."
+  },
+  "onboardingPillarSites": {
+    "message": "400+ sites de romans",
+    "description": "Premier point clé de l’accueil."
+  },
+  "onboardingPillarLocal": {
+    "message": "Local, sans suivi",
+    "description": "Deuxième point clé de l’accueil."
+  },
+  "onboardingPillarEpub": {
+    "message": "EPUB 2 & 3 propres",
+    "description": "Troisième point clé de l’accueil."
+  },
+  "onboardingPreviewTitle": {
+    "message": "The Wandering Inn",
+    "description": "Titre d’exemple dans l’aperçu."
+  },
+  "onboardingPreviewChapter1": {
+    "message": "Chapitre 1 : L’Aubergiste",
+    "description": "Premier chapitre d’exemple dans l’aperçu."
+  },
+  "onboardingPreviewChapter2": {
+    "message": "Chapitre 2 : La Route du Sud",
+    "description": "Deuxième chapitre d’exemple dans l’aperçu."
   },
   "errorGeneric": {
     "message": "Une erreur est survenue. Veuillez réessayer.",

@@ -237,6 +237,88 @@
     "message": "Das ist keine Webadresse.",
     "description": "Wenn die Adresse nicht verwendet werden kann."
   },
+  "workbenchSkipToChapters": {
+    "message": "Zu den Kapiteln springen",
+    "description": "Sprunglink zur Kapitelliste."
+  },
+  "workbenchRenameChapter": {
+    "message": "Kapiteltitel bearbeiten",
+    "description": "Beschriftung für das Titelfeld eines Kapitels."
+  },
+  "workbenchQuickSearch": {
+    "message": "Kapitel schnell suchen",
+    "description": "Suchfeld im Kapitelkopf."
+  },
+  "workbenchSelectedCount": {
+    "message": "$SELECTED$ ausgewählt",
+    "description": "Anzeige der ausgewählten Kapitel.",
+    "placeholders": {
+      "selected": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "workbenchCoverNone": {
+    "message": "Kein Cover",
+    "description": "Hinweis, wenn kein Cover gesetzt ist."
+  },
+  "workbenchCoverSet": {
+    "message": "Cover gesetzt",
+    "description": "Hinweis, wenn ein Cover gesetzt ist."
+  },
+  "workbenchShortcuts": {
+    "message": "Tastenkürzel",
+    "description": "Titel und Hinweis der Tastenkürzel-Übersicht."
+  },
+  "shortcutPack": {
+    "message": "EPUB erstellen",
+    "description": "Tastenkürzel zum Erstellen des EPUBs."
+  },
+  "shortcutFocusUrl": {
+    "message": "Geschichten-Adresse fokussieren",
+    "description": "Tastenkürzel für das Adressfeld."
+  },
+  "shortcutFilter": {
+    "message": "Kapitel filtern",
+    "description": "Tastenkürzel zum Öffnen des Filters."
+  },
+  "shortcutSelectAll": {
+    "message": "Alle Kapitel auswählen",
+    "description": "Tastenkürzel zum Auswählen aller Kapitel."
+  },
+  "shortcutSelectNone": {
+    "message": "Auswahl aufheben",
+    "description": "Tastenkürzel zum Aufheben der Auswahl."
+  },
+  "shortcutInvert": {
+    "message": "Auswahl umkehren",
+    "description": "Tastenkürzel zum Umkehren der Auswahl."
+  },
+  "shortcutMove": {
+    "message": "Zwischen Kapiteln wechseln",
+    "description": "Tastenkürzel für die Pfeilnavigation."
+  },
+  "shortcutToggle": {
+    "message": "Fokussiertes Kapitel umschalten",
+    "description": "Tastenkürzel für die Leertaste."
+  },
+  "shortcutRename": {
+    "message": "Kapiteltitel bearbeiten",
+    "description": "Tastenkürzel für die Eingabetaste."
+  },
+  "shortcutJump": {
+    "message": "Erstes / letztes Kapitel",
+    "description": "Tastenkürzel für Pos1 und Ende."
+  },
+  "shortcutClose": {
+    "message": "Dialog schließen",
+    "description": "Tastenkürzel für Escape."
+  },
+  "shortcutSheet": {
+    "message": "Tastenkürzel anzeigen",
+    "description": "Tastenkürzel für ?."
+  },
   "accessTitle": {
     "message": "Zugriff auf diese Seite erlauben",
     "description": "Die Überschrift der Zugriffsfrage."
@@ -551,6 +633,14 @@
     "message": "Einstellungsgruppen",
     "description": "Der zugängliche Name der Einstellungs-Navigation."
   },
+  "optionsNavSettings": {
+    "message": "Einstellungen",
+    "description": "Gruppenüberschrift für Einstellungen."
+  },
+  "optionsNavWorkspace": {
+    "message": "Arbeitsbereich",
+    "description": "Gruppenüberschrift für Arbeitsbereich-Tabs."
+  },
   "optionsLibraryMeta": {
     "message": "$CHAPTERS$ Kapitel · $SIZE$",
     "description": "Die Metadatenzeile der Bibliothekskarte.",
@@ -824,6 +914,38 @@
   "onboardingMakeItYoursText": {
     "message": "Das ist eine Live-Vorschau. Wählen Sie, was Ihnen gefällt.",
     "description": "Die Erklärung des dritten Einführungsschritts."
+  },
+  "onboardingSearchSites": {
+    "message": "Unterstützte Seiten durchsuchen",
+    "description": "Suchfeld für unterstützte Seiten."
+  },
+  "onboardingSearchNoMatch": {
+    "message": "Nicht in der Auswahlliste. Kintsugi unterstützt Hunderte Seiten und bietet eigene Selektoren für alle anderen.",
+    "description": "Wenn die Suche in der Einführung keinen Treffer findet."
+  },
+  "onboardingPillarSites": {
+    "message": "400+ Romanseiten",
+    "description": "Erster Fakt auf der Willkommensseite."
+  },
+  "onboardingPillarLocal": {
+    "message": "Lokal, kein Tracking",
+    "description": "Zweiter Fakt auf der Willkommensseite."
+  },
+  "onboardingPillarEpub": {
+    "message": "Sauberes EPUB 2 & 3",
+    "description": "Dritter Fakt auf der Willkommensseite."
+  },
+  "onboardingPreviewTitle": {
+    "message": "The Wandering Inn",
+    "description": "Beispieltitel in der Vorschau."
+  },
+  "onboardingPreviewChapter1": {
+    "message": "Kapitel 1: Die Wirtin",
+    "description": "Erstes Beispielkapitel in der Vorschau."
+  },
+  "onboardingPreviewChapter2": {
+    "message": "Kapitel 2: Der Weg nach Süden",
+    "description": "Zweites Beispielkapitel in der Vorschau."
   },
   "errorGeneric": {
     "message": "Etwas ist schiefgelaufen. Bitte versuche es erneut.",

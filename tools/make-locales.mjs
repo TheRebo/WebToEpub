@@ -119,6 +119,46 @@ const SOURCE = {
         "That is not a web address.",
         "Shown when the address in the story field cannot be used.",
     ],
+    workbenchSkipToChapters: [
+        "Skip to chapters",
+        "Skip link at the top of the workbench that jumps to the chapter list.",
+    ],
+    workbenchRenameChapter: [
+        "Edit chapter title",
+        "Accessible label for the inline chapter title input.",
+    ],
+    workbenchQuickSearch: [
+        "Quick search chapters",
+        "Placeholder and accessible label for the inline chapter search input.",
+    ],
+    workbenchSelectedCount: [
+        "$SELECTED$ selected",
+        "Badge showing how many chapters are currently selected.",
+    ],
+    workbenchCoverNone: ["No cover", "Summary badge when the story has no cover image."],
+    workbenchCoverSet: ["Cover set", "Summary badge when the story has a cover image."],
+    workbenchShortcuts: [
+        "Keyboard shortcuts",
+        "Title and tooltip of the keyboard shortcuts sheet.",
+    ],
+    shortcutPack: ["Build EPUB", "Shortcut description for building the EPUB."],
+    shortcutFocusUrl: ["Focus story address", "Shortcut description for focusing the URL input."],
+    shortcutFilter: ["Filter chapters", "Shortcut description for opening the chapter filter."],
+    shortcutSelectAll: ["Select all chapters", "Shortcut description for selecting all chapters."],
+    shortcutSelectNone: [
+        "Deselect all chapters",
+        "Shortcut description for clearing chapter selection.",
+    ],
+    shortcutInvert: ["Invert selection", "Shortcut description for inverting chapter selection."],
+    shortcutMove: ["Move between chapters", "Shortcut description for arrow navigation."],
+    shortcutToggle: [
+        "Toggle focused chapter",
+        "Shortcut description for Space in the chapter list.",
+    ],
+    shortcutRename: ["Edit chapter title", "Shortcut description for Enter in the chapter list."],
+    shortcutJump: ["First / last chapter", "Shortcut description for Home and End."],
+    shortcutClose: ["Close dialog", "Shortcut description for Escape."],
+    shortcutSheet: ["Show keyboard shortcuts", "Shortcut description for ?."],
 
     // --- Site access ---
     accessTitle: ["Allow access to this site", "The heading of the site access prompt."],
@@ -262,6 +302,8 @@ const SOURCE = {
         "Shown when a settings search finds nothing.",
     ],
     optionsNavLabel: ["Settings groups", "The accessible name of the settings navigation."],
+    optionsNavSettings: ["Settings", "Group heading for settings tabs in options navigation."],
+    optionsNavWorkspace: ["Workspace", "Group heading for workspace tabs in options navigation."],
     optionsLibraryMeta: ["$CHAPTERS$ chapters · $SIZE$", "The library card's metadata line."],
     optionsLibraryMetaOne: [
         "$CHAPTERS$ chapter · $SIZE$",
@@ -414,6 +456,32 @@ const SOURCE = {
     onboardingMakeItYoursText: [
         "This is a live preview. Pick what you like.",
         "The third onboarding step's explanation.",
+    ],
+    onboardingSearchSites: [
+        "Search supported sites",
+        "Placeholder and label for the site search field in onboarding.",
+    ],
+    onboardingSearchNoMatch: [
+        "Not in the featured list. Kintsugi supports hundreds of sites and lets you set up a custom selector for any other.",
+        "Shown when the onboarding site search matches no featured site.",
+    ],
+    onboardingPillarSites: ["400+ novel sites", "First factual pillar on onboarding welcome."],
+    onboardingPillarLocal: [
+        "Local only, no tracking",
+        "Second factual pillar on onboarding welcome.",
+    ],
+    onboardingPillarEpub: ["Clean EPUB 2 & 3", "Third factual pillar on onboarding welcome."],
+    onboardingPreviewTitle: [
+        "The Wandering Inn",
+        "Sample book title in the onboarding appearance preview.",
+    ],
+    onboardingPreviewChapter1: [
+        "Chapter 1: The Innkeeper",
+        "First sample chapter row in the onboarding appearance preview.",
+    ],
+    onboardingPreviewChapter2: [
+        "Chapter 2: The Road South",
+        "Second sample chapter row in the onboarding appearance preview.",
     ],
 
     // --- Errors ---

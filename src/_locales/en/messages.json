@@ -237,6 +237,88 @@
     "message": "That is not a web address.",
     "description": "Shown when the address in the story field cannot be used."
   },
+  "workbenchSkipToChapters": {
+    "message": "Skip to chapters",
+    "description": "Skip link at the top of the workbench that jumps to the chapter list."
+  },
+  "workbenchRenameChapter": {
+    "message": "Edit chapter title",
+    "description": "Accessible label for the inline chapter title input."
+  },
+  "workbenchQuickSearch": {
+    "message": "Quick search chapters",
+    "description": "Placeholder and accessible label for the inline chapter search input."
+  },
+  "workbenchSelectedCount": {
+    "message": "$SELECTED$ selected",
+    "description": "Badge showing how many chapters are currently selected.",
+    "placeholders": {
+      "selected": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "workbenchCoverNone": {
+    "message": "No cover",
+    "description": "Summary badge when the story has no cover image."
+  },
+  "workbenchCoverSet": {
+    "message": "Cover set",
+    "description": "Summary badge when the story has a cover image."
+  },
+  "workbenchShortcuts": {
+    "message": "Keyboard shortcuts",
+    "description": "Title and tooltip of the keyboard shortcuts sheet."
+  },
+  "shortcutPack": {
+    "message": "Build EPUB",
+    "description": "Shortcut description for building the EPUB."
+  },
+  "shortcutFocusUrl": {
+    "message": "Focus story address",
+    "description": "Shortcut description for focusing the URL input."
+  },
+  "shortcutFilter": {
+    "message": "Filter chapters",
+    "description": "Shortcut description for opening the chapter filter."
+  },
+  "shortcutSelectAll": {
+    "message": "Select all chapters",
+    "description": "Shortcut description for selecting all chapters."
+  },
+  "shortcutSelectNone": {
+    "message": "Deselect all chapters",
+    "description": "Shortcut description for clearing chapter selection."
+  },
+  "shortcutInvert": {
+    "message": "Invert selection",
+    "description": "Shortcut description for inverting chapter selection."
+  },
+  "shortcutMove": {
+    "message": "Move between chapters",
+    "description": "Shortcut description for arrow navigation."
+  },
+  "shortcutToggle": {
+    "message": "Toggle focused chapter",
+    "description": "Shortcut description for Space in the chapter list."
+  },
+  "shortcutRename": {
+    "message": "Edit chapter title",
+    "description": "Shortcut description for Enter in the chapter list."
+  },
+  "shortcutJump": {
+    "message": "First / last chapter",
+    "description": "Shortcut description for Home and End."
+  },
+  "shortcutClose": {
+    "message": "Close dialog",
+    "description": "Shortcut description for Escape."
+  },
+  "shortcutSheet": {
+    "message": "Show keyboard shortcuts",
+    "description": "Shortcut description for ?."
+  },
   "accessTitle": {
     "message": "Allow access to this site",
     "description": "The heading of the site access prompt."
@@ -551,6 +633,14 @@
     "message": "Settings groups",
     "description": "The accessible name of the settings navigation."
   },
+  "optionsNavSettings": {
+    "message": "Settings",
+    "description": "Group heading for settings tabs in options navigation."
+  },
+  "optionsNavWorkspace": {
+    "message": "Workspace",
+    "description": "Group heading for workspace tabs in options navigation."
+  },
   "optionsLibraryMeta": {
     "message": "$CHAPTERS$ chapters · $SIZE$",
     "description": "The library card's metadata line.",
@@ -824,6 +914,38 @@
   "onboardingMakeItYoursText": {
     "message": "This is a live preview. Pick what you like.",
     "description": "The third onboarding step's explanation."
+  },
+  "onboardingSearchSites": {
+    "message": "Search supported sites",
+    "description": "Placeholder and label for the site search field in onboarding."
+  },
+  "onboardingSearchNoMatch": {
+    "message": "Not in the featured list. Kintsugi supports hundreds of sites and lets you set up a custom selector for any other.",
+    "description": "Shown when the onboarding site search matches no featured site."
+  },
+  "onboardingPillarSites": {
+    "message": "400+ novel sites",
+    "description": "First factual pillar on onboarding welcome."
+  },
+  "onboardingPillarLocal": {
+    "message": "Local only, no tracking",
+    "description": "Second factual pillar on onboarding welcome."
+  },
+  "onboardingPillarEpub": {
+    "message": "Clean EPUB 2 & 3",
+    "description": "Third factual pillar on onboarding welcome."
+  },
+  "onboardingPreviewTitle": {
+    "message": "The Wandering Inn",
+    "description": "Sample book title in the onboarding appearance preview."
+  },
+  "onboardingPreviewChapter1": {
+    "message": "Chapter 1: The Innkeeper",
+    "description": "First sample chapter row in the onboarding appearance preview."
+  },
+  "onboardingPreviewChapter2": {
+    "message": "Chapter 2: The Road South",
+    "description": "Second sample chapter row in the onboarding appearance preview."
   },
   "errorGeneric": {
     "message": "Something went wrong. Please try again.",
