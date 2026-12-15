@@ -288,6 +288,17 @@ export class WorkbenchStore {
         });
     }
 
+    /** Rename a chapter in place. Ignores blank titles so a chapter never becomes unnamed. */
+    renameChapter(index: number, title: string): void {
+        const trimmed = title.trim();
+        if (!trimmed) return;
+        this.update((state) => {
+            const chapter = state.chapters[index];
+            if (!chapter || chapter.title === trimmed) return;
+            chapter.title = trimmed;
+        });
+    }
+
     /** Set every chapter's selection. */
     setAllSelected(selected: boolean): void {
         this.update((state) => {

@@ -48,6 +48,20 @@ export interface WorkbenchElements {
     filenameField: HTMLInputElement;
     /** The reset-filename button. */
     resetFilename: HTMLButtonElement;
+    /** The live Book Folio preview card in the sidebar. */
+    folioCard: HTMLElement;
+    /** The Book Folio's cover frame. */
+    folioCover: HTMLElement;
+    /** The Book Folio's title. */
+    folioTitle: HTMLElement;
+    /** The Book Folio's author. */
+    folioAuthor: HTMLElement;
+    /** The Book Folio's selected-chapter pill. */
+    folioSelected: HTMLElement;
+    /** The inline quick-search input in the chapters header. */
+    quickSearch: HTMLInputElement;
+    /** The cover's summary badge. */
+    coverBadge: HTMLElement;
     /** The cover's preview. */
     coverPreview: HTMLElement;
     /** The cover's URL field. */
@@ -60,6 +74,10 @@ export interface WorkbenchElements {
     tocPageSwitch: KSwitch;
     /** The Pack button. */
     packButton: KButton;
+    /** The keyboard shortcuts button. */
+    shortcutButton: KButton;
+    /** The keyboard shortcuts dialog. */
+    shortcutDialog: HTMLElement;
     /** The select-all checkbox. */
     selectAll: HTMLInputElement;
     /** The "select all" toolbar button. */
@@ -190,12 +208,20 @@ export function buildWorkbench(root: HTMLElement): WorkbenchElements {
     const shell = el("div", "k-shell");
     root.appendChild(shell);
 
+    const skipLink = document.createElement("a");
+    skipLink.className = "k-skip-link";
+    skipLink.href = "#chapters-panel";
+    skipLink.textContent = t("workbenchSkipToChapters");
+    shell.appendChild(skipLink);
+
     // --- App bar ---
     const appBar = el("header", "k-app-bar");
 
     const mark = el("div", "k-app-bar__mark");
-    const markIcon = createIcon("book", 20);
-    mark.appendChild(markIcon);
+    const markBadge = el("span", "k-app-bar__badge");
+    markBadge.setAttribute("aria-hidden", "true");
+    markBadge.appendChild(createIcon("book", 18));
+    mark.appendChild(markBadge);
     const markText = el("span", "");
     markText.textContent = t("appName");
     mark.appendChild(markText);
@@ -209,6 +235,14 @@ export function buildWorkbench(root: HTMLElement): WorkbenchElements {
 
     const actions = el("div", "workbench-actions");
 
+    const shortcutButton = document.createElement("k-button") as KButton;
+    shortcutButton.setAttribute("variant", "ghost");
+    shortcutButton.setAttribute("size", "sm");
+    shortcutButton.setAttribute("icon-only", "");
+    shortcutButton.setAttribute("icon", "keyboard");
+    shortcutButton.setAttribute("aria-label", t("workbenchShortcuts"));
+    shortcutButton.title = `${t("workbenchShortcuts")} (?)`;
+
     const packButton = document.createElement("k-button") as KButton;
     packButton.setAttribute("variant", "primary");
     packButton.setAttribute("size", "md");
@@ -219,7 +253,7 @@ export function buildWorkbench(root: HTMLElement): WorkbenchElements {
     // button cannot be focused, so a tooltip on it is never read.
     const packHint = el("span", "workbench-actions__hint");
     packHint.setAttribute("aria-live", "polite");
-    actions.append(packHint, packButton);
+    actions.append(packHint, shortcutButton, packButton);
     appBar.append(mark, titleWrap, actions);
     shell.appendChild(appBar);
 
@@ -278,6 +312,28 @@ export function buildWorkbench(root: HTMLElement): WorkbenchElements {
 
     errorBanner.append(errorIcon, errorText);
     main.appendChild(errorBanner);
+
+    // --- Live Book Folio card ---
+    //
+    // Shows the book the user is binding: miniature cover with a spine crease,
+    // live title, author, and selected chapter count. Hidden until a story is
+    // loaded so an empty workbench leads straight to the Story address field.
+    const folioCard = el("section", "book-folio");
+    folioCard.hidden = true;
+    folioCard.setAttribute("aria-label", t("workbenchStoryDetails"));
+
+    const folioCover = el("div", "book-folio__cover");
+    folioCover.setAttribute("aria-hidden", "true");
+    folioCover.appendChild(createIcon("book", 20));
+
+    const folioMeta = el("div", "book-folio__meta");
+    const folioTitle = el("p", "book-folio__title");
+    const folioAuthor = el("p", "book-folio__author");
+    const folioSelected = el("span", "book-folio__pill");
+    folioMeta.append(folioTitle, folioAuthor, folioSelected);
+
+    folioCard.append(folioCover, folioMeta);
+    sidebar.appendChild(folioCard);
 
     // --- Story details panel ---
     const storyPanel = el("details", "workbench-panel");
@@ -448,6 +504,8 @@ export function buildWorkbench(root: HTMLElement): WorkbenchElements {
 
     // --- Chapters panel ---
     const chaptersPanel = el("section", "chapters-panel");
+    chaptersPanel.id = "chapters-panel";
+    chaptersPanel.tabIndex = -1;
     const chaptersHeader = el("header", "chapters-header");
 
     const selectAllLabel = document.createElement("label");
@@ -463,7 +521,24 @@ export function buildWorkbench(root: HTMLElement): WorkbenchElements {
     const chapterCount = el("span", "chapters-header__count");
     const headerSpacer = el("div", "chapters-header__spacer");
 
-    chaptersHeader.append(selectAllLabel, chaptersHeading, chapterCount, headerSpacer);
+    const quickSearchWrap = el("div", "chapters-search");
+    const quickSearchIcon = el("span", "chapters-search__icon");
+    quickSearchIcon.setAttribute("aria-hidden", "true");
+    quickSearchIcon.appendChild(createIcon("search", 14));
+    const quickSearch = document.createElement("input");
+    quickSearch.type = "search";
+    quickSearch.className = "chapters-search__input";
+    quickSearch.placeholder = t("workbenchQuickSearch");
+    quickSearch.setAttribute("aria-label", t("workbenchQuickSearch"));
+    quickSearchWrap.append(quickSearchIcon, quickSearch);
+
+    chaptersHeader.append(
+        selectAllLabel,
+        chaptersHeading,
+        chapterCount,
+        headerSpacer,
+        quickSearchWrap,
+    );
 
     const list = document.createElement("k-list") as KList;
     list.className = "chapters-list";
@@ -755,6 +830,48 @@ export function buildWorkbench(root: HTMLElement): WorkbenchElements {
 
     root.appendChild(rangeDialog);
 
+    // --- The keyboard shortcuts dialog (S8) ---
+    const shortcutDialog = document.createElement("k-dialog");
+    shortcutDialog.setAttribute("heading", t("workbenchShortcuts"));
+    shortcutDialog.setAttribute("size", "md");
+
+    const shortcutsList = el("dl", "shortcuts-list");
+    const shortcuts: Array<[string[], Parameters<typeof t>[0]]> = [
+        [["Ctrl / ⌘", "Enter"], "shortcutPack"],
+        [["Ctrl / ⌘", "O"], "shortcutFocusUrl"],
+        [["Ctrl / ⌘", "F"], "shortcutFilter"],
+        [["Ctrl / ⌘", "A"], "shortcutSelectAll"],
+        [["Ctrl / ⌘", "D"], "shortcutSelectNone"],
+        [["Ctrl / ⌘", "Shift", "I"], "shortcutInvert"],
+        [["↑", "↓"], "shortcutMove"],
+        [["Space"], "shortcutToggle"],
+        [["Enter"], "shortcutRename"],
+        [["Home", "End"], "shortcutJump"],
+        [["Esc"], "shortcutClose"],
+        [["?"], "shortcutSheet"],
+    ];
+    for (const [keys, labelKey] of shortcuts) {
+        const row = el("div", "shortcuts-row");
+        const dt = el("dt", "shortcuts-keys");
+        keys.forEach((keyLabel, idx) => {
+            if (idx > 0) {
+                const sep = el("span", "shortcuts-sep");
+                sep.textContent = "+";
+                sep.setAttribute("aria-hidden", "true");
+                dt.appendChild(sep);
+            }
+            const kbd = el("kbd", "shortcuts-kbd");
+            kbd.textContent = keyLabel;
+            dt.appendChild(kbd);
+        });
+        const dd = el("dd", "shortcuts-action");
+        dd.textContent = t(labelKey);
+        row.append(dt, dd);
+        shortcutsList.appendChild(row);
+    }
+    shortcutDialog.appendChild(shortcutsList);
+    root.appendChild(shortcutDialog);
+
     // --- The toast host ---
     const toastHost = el("div", "workbench-toasts");
 
@@ -770,12 +887,21 @@ export function buildWorkbench(root: HTMLElement): WorkbenchElements {
         languageField,
         filenameField: filenameField.input,
         resetFilename,
+        folioCard,
+        folioCover,
+        folioTitle,
+        folioAuthor,
+        folioSelected,
+        quickSearch,
+        coverBadge,
         coverPreview,
         coverUrlField: coverUrlField.input,
         removeCover,
         authorNotesSwitch,
         tocPageSwitch,
         packButton,
+        shortcutButton,
+        shortcutDialog,
         selectAll,
         selectAllButton: allButton,
         selectNoneButton: noneButton,
@@ -874,8 +1000,16 @@ export function renderWorkbench(
     }
     elements.languageField.value = state.story.language;
 
-    // --- Cover ---
+    // --- Cover & Live Book Folio ---
     renderCover(elements, state.story.coverUrl);
+    const hasStory =
+        Boolean(state.story.sourceUrl) || Boolean(state.story.title) || state.chapters.length > 0;
+    elements.folioCard.hidden = !hasStory;
+    elements.folioTitle.textContent = state.story.title || t("appName");
+    elements.folioAuthor.textContent = state.story.author;
+    elements.folioSelected.hidden = state.chapters.length === 0;
+    elements.folioSelected.textContent = t("workbenchSelectedCount", [String(selectedCount)]);
+    syncCoverFrame(elements.folioCover, state.story.coverUrl, 48, 68, "book", 18);
 
     // --- The site-access banner ---
     //
@@ -946,6 +1080,14 @@ export function renderWorkbench(
         elements.sortSelect.value = state.sort;
     }
 
+    const filterActive =
+        state.filter.query.trim().length > 0 ||
+        state.filter.include.length > 0 ||
+        state.filter.exclude.length > 0;
+    elements.filterButton.setAttribute("variant", filterActive ? "subtle" : "secondary");
+    elements.filterButton.setAttribute("aria-pressed", String(filterActive));
+    setInputValue(elements.quickSearch, state.filter.query);
+
     if (!state.loadingChapters && total > 0) {
         const items = visibleChapters.map((index) => {
             const chapter = state.chapters[index] as Chapter;
@@ -978,27 +1120,39 @@ export function renderWorkbench(
  */
 function renderCover(elements: WorkbenchElements, coverUrl: string): void {
     elements.removeCover.hidden = !coverUrl;
+    elements.coverBadge.textContent = coverUrl ? t("workbenchCoverSet") : t("workbenchCoverNone");
+    syncCoverFrame(elements.coverPreview, coverUrl, 84, 120, "image", 24);
+}
 
-    const existing = elements.coverPreview.querySelector("img");
+/** Keep a cover preview frame synced without flickering on progress ticks. */
+function syncCoverFrame(
+    frame: HTMLElement,
+    coverUrl: string,
+    width: number,
+    height: number,
+    fallbackIcon: IconName,
+    iconSize: number,
+): void {
+    const existing = frame.querySelector("img");
     if (!coverUrl) {
-        // The placeholder stands in for a picture that is not there.
-        elements.coverPreview.replaceChildren(createIcon("image", 24));
+        frame.replaceChildren(createIcon(fallbackIcon, iconSize));
         return;
     }
 
-    // The same picture is already on screen: leave it alone.
     if (existing && existing.getAttribute("src") === coverUrl) return;
 
     const image = existing ?? document.createElement("img");
     image.src = coverUrl;
     image.alt = "";
+    image.width = width;
+    image.height = height;
+    image.decoding = "async";
     image.loading = "lazy";
     if (!existing) {
         image.addEventListener("error", () => {
-            // A broken cover shows the placeholder, never a broken-image glyph.
-            elements.coverPreview.replaceChildren(createIcon("image", 24));
+            frame.replaceChildren(createIcon(fallbackIcon, iconSize));
         });
-        elements.coverPreview.replaceChildren(image);
+        frame.replaceChildren(image);
     }
 }
 

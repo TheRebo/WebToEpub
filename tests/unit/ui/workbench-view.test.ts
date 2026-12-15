@@ -262,4 +262,74 @@ describe("the workbench's controls", () => {
         renderWorkbench(elements, state, [0, 1, 2], 0);
         expect(elements.sortSelect.value).toBe("number");
     });
+
+    it("provides a skip link targeting the chapters panel", () => {
+        const { root } = build();
+        const skip = root.querySelector<HTMLAnchorElement>(".k-skip-link");
+        expect(skip).not.toBeNull();
+        expect(skip?.getAttribute("href")).toBe("#chapters-panel");
+        expect(root.querySelector("#chapters-panel")).not.toBeNull();
+    });
+
+    it("updates the cover summary badge when a cover is set or removed", () => {
+        const { elements, state } = build();
+
+        renderWorkbench(elements, state, [], 0);
+        expect(elements.coverBadge.textContent).toBe("workbenchCoverNone");
+
+        state.story.coverUrl = "https://example.com/cover.jpg";
+        renderWorkbench(elements, state, [], 0);
+        expect(elements.coverBadge.textContent).toBe("workbenchCoverSet");
+        const img = elements.coverPreview.querySelector("img");
+        expect(img?.width).toBe(84);
+        expect(img?.height).toBe(120);
+    });
+
+    it("marks the filter button active when any filter is applied", () => {
+        const { elements, state } = build();
+
+        renderWorkbench(elements, state, [], 0);
+        expect(elements.filterButton.getAttribute("variant")).toBe("secondary");
+        expect(elements.filterButton.getAttribute("aria-pressed")).toBe("false");
+
+        state.filter = { query: "arc", useRegex: false, include: [], exclude: [] };
+        renderWorkbench(elements, state, [], 0);
+        expect(elements.filterButton.getAttribute("variant")).toBe("subtle");
+        expect(elements.filterButton.getAttribute("aria-pressed")).toBe("true");
+    });
+
+    it("builds the keyboard shortcuts sheet dialog", () => {
+        const { elements, root } = build();
+        expect(root.contains(elements.shortcutDialog)).toBe(true);
+        expect(elements.shortcutButton.getAttribute("aria-label")).toBeTruthy();
+        const rows = elements.shortcutDialog.querySelectorAll(".shortcuts-row");
+        expect(rows.length).toBeGreaterThanOrEqual(10);
+    });
+
+    it("shows the live Book Folio card and syncs inline quick-search with filter state", () => {
+        const { elements, state } = build();
+
+        renderWorkbench(elements, state, [], 0);
+        expect(elements.folioCard.hidden).toBe(true);
+
+        state.story.title = "The Wandering Inn";
+        state.story.author = "pirateaba";
+        state.chapters = [
+            {
+                sourceUrl: "a",
+                title: "Chapter 1",
+                selected: true,
+                isIncludeable: true,
+                state: "idle",
+            },
+        ];
+        state.filter = { query: "Inn", useRegex: false, include: [], exclude: [] };
+        renderWorkbench(elements, state, [0], 1);
+
+        expect(elements.folioCard.hidden).toBe(false);
+        expect(elements.folioTitle.textContent).toBe("The Wandering Inn");
+        expect(elements.folioAuthor.textContent).toBe("pirateaba");
+        expect(elements.folioSelected.hidden).toBe(false);
+        expect(elements.quickSearch.value).toBe("Inn");
+    });
 });

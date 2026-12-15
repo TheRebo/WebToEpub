@@ -514,6 +514,17 @@ export class WorkbenchController {
             const detail = (event as CustomEvent<{ id: string }>).detail;
             this.#store.toggleChapter(Number(detail.id));
         });
+        list.addEventListener("k-rename", (event) => {
+            const detail = (event as CustomEvent<{ id: string; title: string }>).detail;
+            this.#store.renameChapter(Number(detail.id), detail.title);
+        });
+
+        // --- Keyboard shortcuts & shortcut sheet (S8) ---
+        elements.shortcutButton.addEventListener("k-click", () => {
+            const dialog = elements.shortcutDialog as unknown as { open(): void };
+            dialog.open();
+        });
+        document.addEventListener("keydown", this.#onGlobalKeyDown);
 
         // --- Toolbar ---
         elements.selectAllButton.addEventListener("k-click", () =>
@@ -528,6 +539,9 @@ export class WorkbenchController {
         });
         elements.filterButton.addEventListener("k-click", () => {
             this.#openFilter();
+        });
+        elements.quickSearch.addEventListener("input", () => {
+            this.#store.setFilter({ query: elements.quickSearch.value });
         });
         // The order the chapters are in. The list is re-ordered on the spot:
         // a reader who wants the chapters in reading order should not have to
@@ -1231,6 +1245,77 @@ export class WorkbenchController {
             this.#store.selectedCount,
         );
     }
+
+    /** Handle the workbench's keyboard shortcuts (02-ux-guidelines.md §4). */
+    #onGlobalKeyDown = (event: KeyboardEvent): void => {
+        const elements = this.#elements;
+        // Ignore shortcuts while a modal dialog is open, or if the workbench
+        // has been detached from the document (e.g. between unit tests).
+        if (!elements.packButton.isConnected) return;
+        const anyDialogOpen = [
+            elements.filterDialog,
+            elements.selectorDialog,
+            elements.rangeDialog,
+            elements.shortcutDialog,
+        ].some((dialog) => dialog.hasAttribute("open"));
+        if (anyDialogOpen) return;
+
+        const target = event.target as HTMLElement | null;
+        const active = document.activeElement as HTMLElement | null;
+        const inEditable =
+            isEditableElement(target) ||
+            isEditableElement(active) ||
+            isEditableElement(active?.shadowRoot?.activeElement as HTMLElement | null);
+
+        const mod = event.ctrlKey || event.metaKey;
+
+        if (!mod && !event.altKey && event.key === "?") {
+            if (inEditable) return;
+            event.preventDefault();
+            const dialog = elements.shortcutDialog as unknown as { open(): void };
+            dialog.open();
+            return;
+        }
+
+        if (!mod || event.altKey) return;
+
+        const key = event.key.toLowerCase();
+        if (key === "enter" && !event.shiftKey) {
+            if (elements.packButton.hasAttribute("disabled")) return;
+            event.preventDefault();
+            this.#run(
+                () => this.#pack(),
+                (error) => this.#store.setError(caughtErrorMessage(error)),
+            );
+        } else if (key === "o" && !event.shiftKey) {
+            event.preventDefault();
+            elements.urlField.focus();
+            elements.urlField.select();
+        } else if (key === "f" && !event.shiftKey) {
+            event.preventDefault();
+            this.#openFilter();
+        } else if (key === "a" && !event.shiftKey) {
+            if (inEditable) return;
+            if (active !== elements.list && !elements.list.contains(active)) return;
+            event.preventDefault();
+            this.#store.setAllSelected(true);
+        } else if (key === "d" && !event.shiftKey) {
+            if (inEditable) return;
+            event.preventDefault();
+            this.#store.setAllSelected(false);
+        } else if (key === "i" && event.shiftKey) {
+            if (inEditable) return;
+            event.preventDefault();
+            this.#store.invertSelection();
+        }
+    };
+}
+
+/** Whether an element accepts text input. */
+function isEditableElement(element: HTMLElement | null | undefined): boolean {
+    if (!element) return false;
+    const tag = element.tagName;
+    return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || element.isContentEditable;
 }
 
 /**
