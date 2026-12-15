@@ -102,11 +102,11 @@ label:has(input:focus-visible) {
     border-radius: 50%;
     background: var(--_swatch, var(--accent));
     flex-shrink: 0;
-    box-shadow: inset 0 0 0 1px rgb(0 0 0 / 12%);
+    box-shadow: inset 0 0 0 1px var(--swatch-ring);
 }
 
 label:has(input:checked) .swatch {
-    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 45%);
+    box-shadow: inset 0 0 0 1px var(--swatch-ring-checked);
 }
 
 :host([disabled]) label {

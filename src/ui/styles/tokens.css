@@ -204,6 +204,9 @@
     --shadow-1: 0 1px 2px rgb(16 12 4 / 6%), 0 1px 1px rgb(16 12 4 / 4%);
     --shadow-2: 0 6px 16px -4px rgb(16 12 4 / 12%), 0 2px 6px -2px rgb(16 12 4 / 6%);
     --shadow-3: 0 24px 48px -12px rgb(16 12 4 / 28%);
+    --scrim: rgb(0 0 0 / 55%);
+    --swatch-ring: rgb(0 0 0 / 12%);
+    --swatch-ring-checked: rgb(255 255 255 / 45%);
 
     /* A gap in the page's own colour, then the ring, so the ring stays
        visible on a button filled with the same accent. */
@@ -220,47 +223,31 @@
  *
  * The stylesheet only ever sees "light" or "dark" — there is no third
  * stylesheet and no cascade-order dependency. The theme controller resolves
- * "system" to one of the two before the class lands on <html>.
+ * "system" to one of the two before the attribute lands on <html>.
  *
- * The neutral ramp is *reversed* rather than re-declared. The ramp is
- * ordered light to dark, so in the dark theme "the lightest step" is the
- * background and "the darkest step" is the text — and the same token names
- * mean the opposite thing. Reversing the ramp in one place keeps the
- * semantic tokens below readable: they still say "the background", not
- * "gray-900".
+ * Layer 1 primitives (`--gray-*`) stay immutable; the dark theme rewrites
+ * Layer 2 semantic tokens only.
  */
 [data-theme="dark"] {
     color-scheme: dark;
 
-    /* The reversed ramp. */
-    --gray-0: #14120f;
-    --gray-50: #1c1915;
-    --gray-100: #262219;
-    --gray-200: #342f25;
-    --gray-450: #7d7567;
-    --gray-500: #8d8577;
-    --gray-600: #aca493;
-    --gray-700: #cbc3b2;
-    --gray-800: #e6e0d3;
-    --gray-900: #f7f3ea;
+    --bg: #14120f;
+    --bg-subtle: #1c1915;
+    --surface: #1c1915;
+    --surface-raised: #262219;
+    --surface-sunken: #1c1915;
 
-    --bg: var(--gray-0);
-    --bg-subtle: var(--gray-50);
-    --surface: var(--gray-50);
-    --surface-raised: var(--gray-100);
-    --surface-sunken: var(--gray-50);
-
-    --text: var(--gray-800);
-    --text-secondary: var(--gray-700);
-    --text-muted: var(--gray-600);
+    --text: #e6e0d3;
+    --text-secondary: #cbc3b2;
+    --text-muted: #aca493;
     --text-on-accent: #1a1713;
     /* White on the dark theme's light red is 2.28:1; the ink is 7.82:1. */
     --text-on-danger: #1a1713;
 
-    --border: var(--gray-200);
-    --border-strong: var(--gray-450);
-    --control-hover: var(--gray-200);
-    --border-subtle: var(--gray-100);
+    --border: #342f25;
+    --border-strong: #7d7567;
+    --control-hover: #342f25;
+    --border-subtle: #262219;
 
     /*
      * The dark theme anchors the accent at the -400 step, with the dark ink
@@ -298,6 +285,9 @@
     --shadow-1: 0 1px 2px rgb(0 0 0 / 40%);
     --shadow-2: 0 6px 16px -4px rgb(0 0 0 / 55%);
     --shadow-3: 0 24px 48px -12px rgb(0 0 0 / 70%);
+    --scrim: rgb(0 0 0 / 65%);
+    --swatch-ring: rgb(255 255 255 / 20%);
+    --swatch-ring-checked: rgb(0 0 0 / 45%);
 }
 
 /*

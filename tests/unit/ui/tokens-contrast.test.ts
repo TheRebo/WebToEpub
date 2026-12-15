@@ -220,7 +220,6 @@ describe("every text and control pairing the pages use", () => {
         "--surface",
         "--surface-raised",
         "--surface-sunken",
-        "--gray-100",
         "--accent-subtle",
     ];
 
@@ -273,4 +272,21 @@ describe("every text and control pairing the pages use", () => {
             });
         }
     }
+});
+
+describe("theme token parity", () => {
+    it("does not mutate Layer 1 neutral primitives in the dark theme", () => {
+        const darkTokens = block('[data-theme="dark"]');
+        for (const name of darkTokens.keys()) {
+            expect(name, `Layer 1 token ${name} must stay immutable`).not.toMatch(/^--gray-/);
+        }
+    });
+
+    it("defines every dark-theme semantic token in :root as well", () => {
+        const rootTokens = block(":root");
+        const darkTokens = block('[data-theme="dark"]');
+        for (const name of darkTokens.keys()) {
+            expect(rootTokens.has(name), `${name} missing from :root`).toBe(true);
+        }
+    });
 });

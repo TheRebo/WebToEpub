@@ -48,7 +48,7 @@ dialog {
 }
 
 dialog::backdrop {
-    background: rgb(0 0 0 / 55%);
+    background: var(--scrim);
     backdrop-filter: blur(2px);
 }
 

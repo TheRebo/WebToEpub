@@ -19,6 +19,7 @@ export default defineConfig([
     {
         ignores: [
             "dist/**",
+            "packages/*/dist/**",
             "node_modules/**",
             "coverage/**",
             "test-results/**",
@@ -52,7 +53,7 @@ export default defineConfig([
         },
     },
     {
-        files: ["tools/**/*.mjs", "*.config.mjs", "eslint.config.mjs"],
+        files: ["tools/**/*.mjs", "packages/**/*.mjs", "*.config.mjs", "eslint.config.mjs"],
         languageOptions: {
             ecmaVersion: 2022,
             sourceType: "module",
@@ -96,10 +97,19 @@ export default defineConfig([
             "no-restricted-syntax": [
                 "error",
                 {
-                    selector:
-                        "TemplateElement[value.raw=/(^|[^-\\w])(#[0-9a-fA-F]{3,8})\\b/]:not([value.raw=/var\\(--/])",
+                    selector: "TemplateElement[value.raw=/(^|[^-\\w])(#[0-9a-fA-F]{3,8})\\b/]",
                     message:
-                        "Raw colours are not allowed in component CSS. Use a Layer 2 semantic token (e.g. var(--accent)) from src/ui/styles/tokens.css.",
+                        "Raw hex colours are not allowed in component CSS. Use a Layer 2 semantic token (e.g. var(--accent)) from src/ui/styles/tokens.css.",
+                },
+                {
+                    selector: "TemplateElement[value.raw=/\\b(?:rgba?|hsla?)\\s*\\(/i]",
+                    message:
+                        "Raw rgb()/hsl() colours are not allowed in component CSS. Use a Layer 2 semantic token from src/ui/styles/tokens.css.",
+                },
+                {
+                    selector: "TemplateElement[value.raw=/var\\(--(?:gray-|accent-\\d)/]",
+                    message:
+                        "Layer 1 primitive tokens are not allowed in component CSS. Use a Layer 2 semantic token from src/ui/styles/tokens.css.",
                 },
             ],
         },
