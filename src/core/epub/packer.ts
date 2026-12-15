@@ -433,6 +433,9 @@ export function packEpub(chapters: ChapterToPack[], metadata: PackMetadata): Pac
             : undefined,
     };
 
+    // Landmarks must only reference spine items (EPUBCheck RSC-011). The
+    // navigation document is already declared via `properties="nav"` in the
+    // manifest and is intentionally kept out of the spine.
     const landmarks: Landmark[] = [];
     if (coverPath) {
         landmarks.push({
@@ -440,14 +443,6 @@ export function packEpub(chapters: ChapterToPack[], metadata: PackMetadata): Pac
             guideType: "cover",
             title: "Cover",
             href: "text/cover.xhtml",
-        });
-    }
-    if (version === 3) {
-        landmarks.push({
-            epubType: "toc",
-            guideType: "toc",
-            title: "Table of contents",
-            href: "nav.xhtml",
         });
     }
     if (firstChapterHref) {

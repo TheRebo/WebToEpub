@@ -136,7 +136,7 @@ describe("the EPUB's content documents", () => {
         expect(tocOrder[0]).toBe("text/info.xhtml");
     });
 
-    it("writes landmarks and both language attributes in the EPUB 3 navigation document", () => {
+    it("writes spine-backed landmarks and both language attributes in the EPUB 3 navigation document", () => {
         const result = packEpub([chapter("One")], {
             title: "A Story",
             language: "en",
@@ -146,8 +146,20 @@ describe("the EPUB's content documents", () => {
             ?.content as string;
         expect(nav).toContain('xml:lang="en" lang="en"');
         expect(nav).toContain('<nav epub:type="landmarks" id="landmarks" hidden="">');
-        expect(nav).toContain('epub:type="toc" href="nav.xhtml"');
         expect(nav).toContain('epub:type="bodymatter" href="text/chapter-0001.xhtml"');
+        expect(nav).not.toContain('epub:type="toc" href="nav.xhtml"');
+
+        // Every landmark must reference a spine item (EPUBCheck RSC-011).
+        const spineHrefs = new Set(
+            result.document.package.spine.map(
+                (item) =>
+                    result.document.package.manifest.find((entry) => entry.id === item.idRef)
+                        ?.href ?? "",
+            ),
+        );
+        for (const landmark of result.document.landmarks ?? []) {
+            expect(spineHrefs.has(landmark.href)).toBe(true);
+        }
     });
 
     it("writes a guide element in EPUB 2 and omits it in EPUB 3", () => {
