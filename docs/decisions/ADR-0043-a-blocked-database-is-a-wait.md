@@ -7,18 +7,20 @@
 
 ## Context
 
-The library lives in IndexedDB. When the schema has to change, the browser
-blocks the open until every other connection to that database has let go of
-it. It fires a `blocked` event, and the open request then _stays pending_:
-it succeeds as soon as the other connection closes.
+The library lives in IndexedDB, and `LibraryStore` is instantiated only in the
+singleton background event page. Even with a single store owner, an open
+request can still be blocked during an extension upgrade/reload or when an
+external tool (such as Firefox's Storage Inspector / DevTools) holds a
+connection open. When that happens, the browser fires a `blocked` event and
+leaves the open request _pending_: it succeeds as soon as the blocking
+connection closes.
 
 The store rejected the promise the moment the open was blocked. Three
 things followed from that:
 
-- **A wait became a hard failure.** The user who had the library open in two
-  tabs got an error instead of a library. The browser was going to give them
-  the library as soon as they closed the other tab; the extension took that
-  answer away from them.
+- **A wait became a hard failure.** If an upgrade or external-tool connection
+  held the database open briefly, the store surfaced an error instead of
+  waiting for the browser to complete the open once the lock released.
 - **The request was abandoned.** The open request stayed pending after the
   rejection. When the blocking connection eventually closed, the request
   succeeded — and its database handle was live, and nobody was ever going to
@@ -46,18 +48,19 @@ A blocked open is a wait, and the store waits.
 
 ## Alternatives considered
 
-| Option                                                      | Why it was rejected                                                                                                                          |
-| ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| Reject on `blocked`, as before                              | The bug. A wait the browser would have resolved became an error, and the abandoned request leaked a connection.                              |
-| Reject on `blocked`, and close the handle if it later opens | It fixes the leak but keeps the wrong behaviour: the user still gets an error where the browser would have waited.                           |
-| Give up on the library when it is blocked                   | The library is the extension's own data. Losing it because another tab has it open is a worse outcome than waiting.                          |
-| Close the other connection                                  | The extension does not own the other tab's connection, and closing a database out from under another tab would lose that tab's unsaved work. |
+| Option                                                      | Why it was rejected                                                                                                                            |
+| ----------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| Reject on `blocked`, as before                              | The bug. A wait the browser would have resolved became an error, and the abandoned request leaked a connection.                                |
+| Reject on `blocked`, and close the handle if it later opens | It fixes the leak but keeps the wrong behaviour: the user still gets an error where the browser would have waited.                             |
+| Give up on the library when it is blocked                   | The library is the extension's own data. Losing it because an upgrade or DevTools connection is still closing is a worse outcome than waiting. |
+| Close the other connection                                  | The extension does not own an external or retiring context's connection, and forcing it closed could interrupt work in progress.               |
 
 ## Consequences
 
 ### Positive
 
-- Two tabs of the extension no longer break each other's library.
+- Extension upgrades and external-tool locks no longer turn a brief wait into
+  a library failure.
 - No connection is leaked, so the library's next schema change is not
   blocked by an earlier run of the extension.
 - The worker no longer raises unhandled rejections when the library cannot

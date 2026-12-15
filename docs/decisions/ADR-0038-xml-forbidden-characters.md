@@ -39,8 +39,10 @@ the download manager actually takes.
 The forbidden characters are removed before anything else happens, at two
 places.
 
-- The sanitiser removes them from the HTML it returns, so they never enter
-  the extension's own data structures.
+- The sanitiser (`sanitizeHtml()` in `src/core/util/sanitize.ts`) strips them
+  both **before** and **after** `DOMPurify.sanitize()`, so neither raw control
+  characters nor decoded numeric character references (such as `&#11;` or
+  `&#x0B;`) can slip through into the extension's own data structures.
 - The XML serialiser removes them from every text node, every attribute value
   and every CDATA payload it writes, so they cannot reach the book by any
   route — including the routes that do not go through the sanitiser.

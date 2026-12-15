@@ -59,38 +59,29 @@ that shipped — _"Kintsugi's library has never held a book, only the record of
 one"_ — but it did so as a side note about an import, while the two ADRs that
 own the library still said the opposite.
 
-There is a second, smaller drift alongside this one. ADR-0019 says the library
-is _"listed in the options page, as a grid of covers"_. The grid is there, and
-it shows the title, the author and the chapter count — but the cover it draws
-is a generic book icon:
-
-```ts
-const cover = document.createElement("div");
-cover.className = "options-library-cover";
-cover.setAttribute("aria-hidden", "true");
-cover.appendChild(createIcon("book", 28));
-```
-
-The stored cover bytes are deliberately kept off the message boundary, and the
-worker says why: _"The cover's bytes are not sent. The library's grid draws a
-placeholder cover, and a cover can be a hundred kilobytes."_
+There is a second, related detail about covers. ADR-0019 says the library is
+_"listed in the options page, as a grid of covers"_. Keeping cover bytes off the
+`library:list` response avoids shipping megabytes of binary data in a single
+list call; instead, `library:list` returns metadata plus a `hasCover` boolean,
+and the Options library grid loads each book's real cover on demand via
+`library:cover`, falling back to a generic book icon when an entry has no
+cover.
 
 ## Decision
 
 We will keep the arrangement that shipped, and describe it accurately.
 
-- **The library holds a record of a book, not the book.** An entry carries the
-  title, the author, the story's address, the chapter count, the size on disk,
-  the two timestamps, the cover's bytes and the chapter URLs. It does not carry
-  the EPUB.
+- **The library holds a record of a book, not the book.** An entry in IndexedDB
+  carries the title, the author, the story's address, the chapter count, the
+  size on disk, the two timestamps, the cover's bytes (`cover` /
+  `coverMediaType`), and the chapter URLs. It never carries the EPUB bytes.
 - **The EPUB lives on the user's disk, and only there.** The extension writes it
   through the browser's download machinery and does not keep a second copy.
-- **The cover is the one thing whose bytes are kept.** It is small compared to
-  a book, and it is what makes a shelf readable at a glance. It is stored, and
-  it is not sent to the options page.
-- **The grid draws a placeholder, not the cover.** The entry reports whether it
-  has a cover, and the grid uses that to decide what to draw. The cover is in
-  the store; showing it would mean fetching it, and the shelf does not fetch.
+- **Cover bytes are stored in IndexedDB and loaded on demand.** `library:list`
+  omits cover bytes to keep list responses small and sets `hasCover` on each
+  summary. The Options library grid uses `hasCover` to request and display each
+  book's real cover via `library:cover`, falling back to a book icon when no
+  cover is stored.
 - **A re-download updates the entry; it does not add a second one.** A story
   is one book, however many times it is made, and the entry keeps its ID and
   its original date so that a re-download does not make an old book look new.
@@ -101,24 +92,27 @@ We will keep the arrangement that shipped, and describe it accurately.
 
 ## Alternatives considered
 
-| Option                                                              | Why it was rejected                                                                                                                                                                                                                                                                 |
-| ------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Keep the book bytes in the library                                  | A second copy of every book the user has ever made, on the extension's disk, that the user cannot easily see or account for. It is exactly the retention nobody asked for.                                                                                                          |
-| Make the grid show the real cover                                   | The cover is in the store, and `library:list` already reports `hasCover`. But showing it means either fetching every cover to draw a grid, or a second request per card. The placeholder is cheaper, and the reason the bytes are kept off the wire in the first place still holds. |
-| Drop the cover bytes too, and keep only the fact that there was one | The cover is what makes a shelf a shelf rather than a list of titles. It is small, it is fetched once, and it is already stored. Keeping it costs a little disk and buys the whole grid.                                                                                            |
-| Keep the bytes in `browser.storage.local`, as the baseline did      | Base64 inflates by a third, the per-item quota is 10 MB, and surviving it needs `unlimitedStorage` — a permission bought by an implementation choice.                                                                                                                               |
-| Write the book to the library _and_ to disk                         | The user asked for a file on their disk. The extension making a second copy in a store the user did not choose is the problem ADR-0019 was written to avoid.                                                                                                                        |
+| Option                                                              | Why it was rejected                                                                                                                                                                                             |
+| ------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Keep the book bytes in the library                                  | A second copy of every book the user has ever made, on the extension's disk, that the user cannot easily see or account for. It is exactly the retention nobody asked for.                                      |
+| Send all cover bytes inline in `library:list`                       | A cover can be a hundred kilobytes; shipping every cover in one list response would bloat the message boundary and slow down initial rendering. Fetching covers on demand via `library:cover` avoids that cost. |
+| Draw only a placeholder icon in the grid                            | The cover bytes are already stored in IndexedDB; loading them on demand via `library:cover` gives users the visual shelf they expect without bloating `library:list`.                                           |
+| Drop the cover bytes too, and keep only the fact that there was one | The cover is what makes a shelf a shelf rather than a list of titles. It is small, it is fetched once, and keeping it costs a little disk while letting the grid display real covers.                           |
+| Keep the bytes in `browser.storage.local`, as the baseline did      | Base64 inflates by a third, the per-item quota is 10 MB, and surviving it needs `unlimitedStorage` — a permission bought by an implementation choice.                                                           |
+| Write the book to the library _and_ to disk                         | The user asked for a file on their disk. The extension making a second copy in a store the user did not choose is the problem ADR-0019 was written to avoid.                                                    |
 
 ## Consequences
 
 ### Positive
 
 - The extension keeps no copy of the user's books. What it holds is a shelf:
-  a record of what was made, where it came from, and when.
-- The disk cost of the library is bounded by the number of books, not by the
-  size of the books. A hundred novels' records are kilobytes.
-- `unlimitedStorage` is not needed, and never was — but the reason is now the
-  truth: the library stores records, not bytes.
+  a record of what was made, where it came from, when, and its cover art.
+- The disk cost of the library is bounded by metadata and cover thumbnails, not
+  by multi-megabyte EPUB archives.
+- `unlimitedStorage` is not needed, and never was — because the library stores
+  records and cover images rather than full EPUB archives.
+- `library:list` stays fast and lightweight while the Options library grid
+  still renders each book's real cover on demand via `library:cover`.
 - The shelf can be emptied completely. Deleting an entry removes everything
   the extension holds about that book, because what it holds is small and
   visible.
@@ -130,8 +124,9 @@ We will keep the arrangement that shipped, and describe it accurately.
   user's disk, and the extension only knows where it came from.
 - A book that the user deleted from their disk leaves a stale entry. The
   entry records the size and the chapter count as they were, not as they are.
-- The cover is stored but not shown. The grid's cards are the same picture,
-  distinguished by their titles.
+- Rendering a full shelf issues a `library:cover` request per entry with
+  `hasCover: true`, trading a few local IPC calls for a small `library:list`
+  payload.
 
 ### Neutral
 
@@ -146,10 +141,10 @@ We will keep the arrangement that shipped, and describe it accurately.
 - **ADR-0006**, for the library half only. Its settings half — the typed
   store, the validated schema, the one definition of the defaults — is
   unaffected and remains in force. Its claim that _"`unlimitedStorage` is no
-  longer needed, because the library stores bytes, not base64"_ reaches the
-  right outcome by the wrong route; the library stores no bytes at all.
-- **ADR-0019**, for the two decisions it makes about the book's bytes and the
-  grid's covers. Everything else in it is unaffected and remains in force:
-  the library is a shelf rather than a note, the worker answers `library:list`
-  with metadata only, removing a book deletes it with no trash, and there is
-  no cloud sync.
+  longer needed, because the library stores bytes, not base64"_ is refined:
+  the library stores metadata and cover bytes in IndexedDB, never EPUB bytes.
+- **ADR-0019**, for the decision to store the book's EPUB bytes in IndexedDB.
+  Everything else in it is unaffected and remains in force: the library is a
+  shelf rather than a note, the worker answers `library:list` with metadata
+  only (with covers loaded on demand via `library:cover`), removing a book
+  deletes it with no trash, and there is no cloud sync.

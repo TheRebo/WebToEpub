@@ -1,10 +1,12 @@
 # ADR-0014 — Reverse the neutral ramp in the dark theme instead of re-declaring it
 
-- **Status:** Accepted
+- **Status:** Superseded — Layer 1 stays immutable
 - **Date:** 2025-11-24
 - **Relates to:** [ADR-0003](ADR-0003-design-system.md)
 
 ---
+
+> **Superseded:** Reversing the Layer 1 `--gray-*` primitives inside `[data-theme="dark"]` was reverted because `[data-theme="dark"]` already re-declared all Layer 2 semantic tokens. Layer 1 `--gray-*` primitives now stay immutable in `:root` (enforced by `tests/unit/ui/tokens-contrast.test.ts` and ESLint), and `[data-theme="dark"]` rewrites Layer 2 semantic tokens only.
 
 ## Context
 

@@ -5,6 +5,8 @@
 - **Deciders:** The Kintsugi revamp
 - **Relates to:** [ADR-0004](./ADR-0004-fetch-layer.md), [ADR-0008](./ADR-0008-epub-pipeline.md)
 
+> **Note:** This is a historical bug-fix record documenting `dom.baseURI` resolution for relative image URLs in `src/core/download-manager.ts`.
+
 ## Context
 
 A chapter's page may address its images relatively: `<img src="picture.png">`.

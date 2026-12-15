@@ -117,7 +117,7 @@ See [ADR-0032](ADR-0032-what-the-extension-may-fetch.md).
 | `scripting`             | Read the live, JS-rendered DOM of the tab showing the story page                                                                           | A plain `fetch` returns the server's shell, which on many sites has no chapter list in it at all. The extension runs a single function in the tab and takes the page's DOM as it is _now_. The manifest declares **no** content script, so nothing is injected into pages the user visits; the call happens only for a tab the extension already has access to. See [ADR-0033](ADR-0033-read-the-page-the-user-is-looking-at.md). |
 | `activeTab`             | Read the address of the tab the user invoked the extension from                                                                            | The narrowest grant that answers "which page is the user on?". It applies to that tab, for that invocation, and to nothing else.                                                                                                                                                                                                                                                                                                  |
 | `storage`               | Preferences, reading list, per-host parser configs                                                                                         | Small structured settings. `browser.storage.local` is the only extension-scoped key/value store.                                                                                                                                                                                                                                                                                                                                  |
-| `declarativeNetRequest` | Header spoofing (`Referer`, `Sec-Fetch-*`) for Cloudflare-protected sites; and the scoped origin-stripping rule that replaces `webRequest` | Session-scoped rules, restricted to the extension's own `initiatorDomains`. No persistent or global effect.                                                                                                                                                                                                                                                                                                                       |
+| `declarativeNetRequest` | Header spoofing (`Referer`, `Sec-Fetch-*`) for Cloudflare-protected sites; and the scoped origin-stripping rule that replaces `webRequest` | Dynamic rule (`updateDynamicRules`) for origin stripping and session-scoped rules for per-site headers and private-network redirects, all restricted to the extension's own `initiatorDomains`.                                                                                                                                                                                                                                   |
 | `cookies`               | Copy the site's partitioned (CHIPS) cookies into unpartitioned cookies so extension-context fetches authenticate                           | Required for a meaningful subset of protected sites. Behaviourally scoped to the registrable domain of the URL being fetched; cookies are removed in a `finally` ([ADR-0004](ADR-0004-fetch-layer.md)).                                                                                                                                                                                                                           |
 
 ### Optional host permissions
@@ -164,11 +164,12 @@ is installed on worker startup as a **dynamic** rule (`updateDynamicRules`).
 Session-scoped DNR rules are also installed for per-site headers and
 private-network redirect protection ([ADR-0045](ADR-0045-the-browser-follows-redirects.md)).
 
-### Declarative host permission for the DNR rule
+### Declarative permission for the DNR rules
 
-Because the DNR rule only ever needs to affect extension-initiated requests,
-we use `declarativeNetRequestWithHostAccess` semantics where available so the
-rule does not itself require a broad host grant.
+The manifest declares `declarativeNetRequest` (not
+`declarativeNetRequestWithHostAccess`). Because every rule is scoped to
+`initiatorDomains: [initiatorDomain()]`, it applies only to requests the
+extension itself originates and never affects other tabs or origins.
 
 ## Alternatives considered
 
@@ -192,8 +193,9 @@ rule does not itself require a broad host grant.
   baseline filtered by header _value_ at runtime, which is a string
   comparison on every request in the browser; the DNR rule is matched by
   initiator domain in the network stack.
-- A static DNR rule survives service-worker restarts; the baseline's
-  `webRequest` listener was re-registered on every page load.
+- The dynamic DNR rule (`updateDynamicRules`) persists across background
+  restarts; the baseline's `webRequest` listener was re-registered on every
+  page load.
 
 **Negative**
 

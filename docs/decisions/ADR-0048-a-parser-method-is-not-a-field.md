@@ -5,7 +5,7 @@
 - **Deciders:** The Kintsugi revamp
 - **Relates to:** [ADR-0026](./ADR-0026-legacy-preferences-bridge.md), [ADR-0047](./ADR-0047-the-defaults-a-new-user-gets.md), [ADR-0052](./ADR-0052-native-typescript-parsers.md)
 
-> **Note ([ADR-0052](./ADR-0052-native-typescript-parsers.md)):** `LegacyParser` was merged into `Parser` in `src/core/parsers/parser.ts` (which looks up the two optional methods via private helpers without declaring class fields), and parser selector fixes are now applied directly in `src/core/parsers/sites/`.
+> **Note ([ADR-0052](./ADR-0052-native-typescript-parsers.md)):** The compat layer and the `legacy` branch workflow have been retired. `LegacyParser` was merged into `Parser` in `src/core/parsers/parser.ts`, which looks up the two optional methods via typed private helpers (`#getInformationNodesFn()` and `#findParentNodeOfChapterLinkFn()`) rather than `declare`d fields, avoiding `noImplicitOverride` churn across 296 subclasses; parser selector fixes are now applied directly in `src/core/parsers/sites/`.
 
 ## Context
 
@@ -34,8 +34,12 @@ the parser, so a method that read `this` threw.
 
 ## Decision
 
-1. The two optional methods are `declare`d. TypeScript knows their type; no
-   field is emitted.
+1. Neither optional method is declared as a class field on `Parser`. Originally
+   fixed with `declare` on `LegacyParser`, the current `Parser` in
+   `src/core/parsers/parser.ts` uses typed optional lookup helpers
+   (`#getInformationNodesFn()` and `#findParentNodeOfChapterLinkFn()`) instead
+   of `declare`d fields, which emits no instance property and avoids
+   `noImplicitOverride` churn across 296 subclasses.
 2. The parser cleans a copy of the page's own markup, and the copy is
    sanitised afterwards. The copy is detached and came from `DOMParser`, so
    nothing in it runs.
@@ -63,7 +67,9 @@ the parser, so a method that read `this` threw.
 
 - A parser whose information nodes are not a synopsis (Novel Phoenix's
   include the rank and the view count) now shows that text, as the original
-  extension did. The parser's selector is the fix, on the `legacy` branch.
+  extension did. The parser's selector is the fix, directly in
+  `src/core/parsers/sites/` (the `legacy` branch workflow was retired by
+  [ADR-0052](./ADR-0052-native-typescript-parsers.md)).
 
 ### Neutral
 

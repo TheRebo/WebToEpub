@@ -76,30 +76,25 @@ toolbar click → workbench opens → metadata populated → chapter list shown
 The fixture server serves a paginated TOC and a chapter-per-path site, so
 the TOC walker and the throttling are exercised for real.
 
-### 4. Parser parity harness
+### 4. Parser contract checks
 
-A separate harness (not part of `npm test`, but part of CI) runs every
-registered parser against its fixture where one exists and asserts:
-
-- the parser constructs without throwing,
-- it registers exactly once,
-- `getChapterUrls` returns a well-formed chapter list,
-- the chapters produced match the legacy implementation's output for the same
-  fixture.
-
-This is the mechanism that lets the 434-parser migration proceed safely
-([ADR-0002](ADR-0002-parser-contract.md)).
+`tests/unit/tooling/parser-contract.test.ts` runs as part of `npm test` and
+asserts that every parser file under `src/core/parsers/sites/` is imported by
+`src/core/parsers/site-parsers.ts` and registers cleanly. (The originally
+proposed `testdata/` legacy-parity CI harness was never built; see
+[ADR-0002](ADR-0002-parser-contract.md) and
+[ADR-0052](ADR-0052-native-typescript-parsers.md).)
 
 ### 5. Quality tooling
 
 | Tool                     | Purpose                                                    | Gate                   |
 | ------------------------ | ---------------------------------------------------------- | ---------------------- |
-| **ESLint** (flat config) | Lint, with a custom rule banning raw colours in components | `npm run lint`         |
+| **ESLint** (flat config) | Lint, banning raw colours and Layer 1 tokens in components | `npm run lint`         |
 | **Prettier**             | Formatting                                                 | `npm run format:check` |
 | **TypeScript**           | `tsc --noEmit` over `src/` **and** the parsers             | `npm run typecheck`    |
 | **Vitest**               | Unit + integration                                         | `npm run test`         |
 | **Marionette**           | End-to-end, and the extension's own accessibility contract | `npm run test:e2e`     |
-| **web-ext lint**         | Extension manifest and packaging validity                  | `npm run lint:ext`     |
+| **web-ext lint**         | Extension manifest and packaging validity                  | `npm run web-ext:lint` |
 
 A **pre-commit hook** (via `husky` + `lint-staged`) runs lint, format check,
 and typecheck on staged files. `npm run verify` runs everything and is what
@@ -138,6 +133,5 @@ CI calls.
 **Neutral**
 
 - The baseline's QUnit tests and `testdata/` fixtures are **preserved on the
-  `legacy` branch** and selectively ported. Fixtures for parsers that gain
-  parity tests are copied forward as test inputs — the fixture data itself is
-  test data, not implementation.
+  `legacy` branch** for historical reference; no parser unit tests or HTML
+  fixtures are kept in the rewrite.

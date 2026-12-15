@@ -19,8 +19,9 @@ sees it as the first thing.
 Meanwhile, most sites _say_ what their cover is. The Open Graph image
 (`og:image`) is the convention for sharing a page, and it is put there by
 whoever made the page. The Twitter card image and the older
-`<link rel="image_src">` say the same thing. No parser in the extension read
-any of them.
+`<link rel="image_src">` say the same thing. Roughly eighteen site parsers
+already read those tags on their own, but the base `Parser` fallback did not,
+so every other parser and the default parser missed them.
 
 ## Decision
 

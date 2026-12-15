@@ -37,8 +37,9 @@ enforce them there.
   rather than over the whole object. A write of `{"appearance": {"theme":
 "dark"}}` changes the theme and leaves the accent, the density and the
   reduce-motion preference alone.
-- The store validates on write. A value of the wrong type is rejected rather
-  than stored, and the previous value is kept.
+- The store validates and normalises on read and write. A missing or invalid
+  value is replaced with its entry from `DEFAULT_SETTINGS` rather than
+  throwing or keeping an untrusted value.
 - Nothing else in the extension reads `browser.storage.local` for settings
   directly. The `SettingsStore` is the only thing that knows how settings are
   stored.
@@ -55,9 +56,11 @@ enforce them there.
 
 ### Positive
 
-- A setting that is stored is a setting that is read. The dead settings found
-  during the audit were dead because nothing enforced the link between the
-  two, and that class of bug is now impossible to introduce.
+- Setting names and shapes are defined in one typed contract (`Settings` and
+  `DEFAULT_SETTINGS`), so typos and type mismatches are caught at compile time.
+  (Keeping every setting wired to live behaviour still relies on tests and
+  audits such as [ADR-0028](./ADR-0028-dead-and-mis-mapped-settings.md); a
+  typed store alone does not prevent an unused field.)
 - A partially written group no longer resets its siblings.
 - The settings can be exported and imported as one document, which the
   options page needs.
@@ -68,9 +71,9 @@ enforce them there.
   asynchronous call. The options page and the workbench already awaited their
   reads, so this cost nothing in practice, but it does mean a new caller
   cannot read a setting synchronously.
-- The store has to be given a copy of the defaults rather than the defaults
-  themselves. `DEFAULT_SETTINGS` is a shared object, and mutating it in one
-  place would change it everywhere.
+- `SettingsStore` takes only a `SettingsStorage` instance and clones
+  `DEFAULT_SETTINGS` internally on validation, so callers cannot accidentally
+  mutate the shared defaults object.
 
 ### Neutral
 

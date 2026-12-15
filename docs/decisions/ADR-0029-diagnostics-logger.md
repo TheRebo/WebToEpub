@@ -27,16 +27,19 @@ moment a `console.log` is left in a hot path.
 
 We will have exactly one logging facility, and it will be off by default.
 
-- `src/core/util/diagnostics.ts` is the only module that writes to the
-  console. `diagnostic()` and `diagnosticUrl()` are its two entry points.
-- The logger is enabled by the `behaviour.diagnostics` setting, read through
+- `src/core/util/diagnostics.ts` is the dedicated module for opt-in diagnostic
+  logging (`diagnostic()` and `diagnosticUrl()`). Genuine warnings and errors
+  elsewhere in the codebase may still use `console.warn` / `console.error`, but
+  routine diagnostic output goes exclusively through this logger.
+- The logger is enabled by the `advanced.diagnostics` setting, read through
   the settings store, and it is off in a fresh installation.
 - The logger records **shapes, not content**: how many chapters, which
   parser, how long a request took. It never records the text of a chapter, a
   cookie, or a token.
 - A URL is redacted before it is logged. See [ADR-0023](./ADR-0023-url-redaction.md).
-- The message is built only when the logger is on, so a caller can pass an
-  expensive expression without paying for it in the normal case.
+- `diagnostic()` accepts either a plain string or a lazy `() => string` message
+  factory, so expensive diagnostic messages are only constructed when
+  diagnostics are enabled.
 - Everything goes to the browser's console, which the user can see and clear.
   Nothing is written to a file, and nothing is sent anywhere.
 
@@ -70,5 +73,5 @@ We will have exactly one logging facility, and it will be off by default.
 
 ### Neutral
 
-- The switch lives in the behaviour group, next to the other switches, and is
+- The switch lives in the `advanced` group (`advanced.diagnostics`) and is
   labelled as a developer option rather than as a user preference.

@@ -1,8 +1,16 @@
 # ADR-0008 — Rebuild the EPUB pipeline on a real EPUB reader/writer
 
-- **Status:** Accepted
+- **Status:** Accepted — partly superseded
 - **Date:** 2025-11-23
-- **Relates to:** [ADR-0002](ADR-0002-parser-contract.md)
+- **Relates to:** [ADR-0002](ADR-0002-parser-contract.md), [ADR-0050](ADR-0050-the-library-is-a-record-not-a-book.md)
+
+> **Partly superseded.** The typed document model, explicit failure semantics
+> (shared PNG placeholder instead of 0-byte images), and deterministic output
+> remain in force. However: `src/core/epub/writer.ts` builds OPF, NCX, and
+> EPUB 3 nav documents with typed template builders rather than
+> `DOMParser`/`XMLSerializer`; `mergeEpubs` was dropped when the library
+> stopped storing EPUB blobs ([ADR-0050](ADR-0050-the-library-is-a-record-not-a-book.md));
+> and `getImageDimensions` does not exist in the rewrite.
 
 ---
 
@@ -65,27 +73,19 @@ interface EpubDocument {
 }
 ```
 
-Parsing and writing go through a small, dependency-free
-`EpubDocumentReader` / `EpubDocumentWriter` pair that use `DOMParser` and
-`XMLSerializer` — **not** regex. The writer emits a deterministic, canonical
-serialisation, so two runs of the same book produce byte-identical output
-except for the timestamp. That determinism is what makes the library merge
-safe.
+Writing goes through `src/core/epub/writer.ts`, which emits OPF, NCX, and
+EPUB 3 nav documents using typed XML template builders (escaping all values
+explicitly, with no regex surgery). The writer emits a deterministic,
+canonical serialisation, so two runs of the same book produce byte-identical
+output except for the timestamp.
 
-### 2. The merge becomes structural
+### 2. The merge becomes structural (dropped)
 
-```ts
-async function mergeEpubs(base: Blob, addition: Blob): Promise<Blob>;
-```
-
-- Parse both containers with `zip.js`'s reader.
-- Parse both `content.opf` documents into the typed model.
-- Merge manifests, spines, nav/NCX, and resources, **rewriting id collisions**
-  deterministically (a prefix derived from a hash of the source id).
-- Rewrite intra-document links.
-- Serialise the merged model and write a new container.
-
-No regex touches XML anywhere in the product.
+The original plan proposed a structural `mergeEpubs(base: Blob, addition: Blob)`
+operating on stored EPUB blobs. That feature was dropped when
+[ADR-0050](ADR-0050-the-library-is-a-record-not-a-book.md) changed the library
+to store metadata records instead of EPUB bytes. No regex touches XML anywhere
+in the product.
 
 ### 3. Failure semantics are explicit
 
@@ -107,10 +107,11 @@ A resource that failed to download is **not** packed as an empty file. Instead:
 
 We never write a zero-byte file into a container.
 
-### 4. Image dimensions never reject
+### 4. Image dimensions (not needed)
 
-`getImageDimensions` returns a fallback size instead of rejecting, so a
-decode failure does not discard the image.
+`getImageDimensions` does not exist in the rewrite; images are validated by
+magic bytes / media type without a dimension-decode step that could reject and
+discard valid images.
 
 ### 5. Determinism
 
@@ -131,7 +132,7 @@ decode failure does not discard the image.
 | **Build the OPF as strings, as today**           | String-built XML is how the merge became regex surgery in the first place. A DOM-based model makes the merge structural for free.       |
 | **Drop the library merge feature**               | It is the extension's differentiator — "search for new chapters and update the book" is why the library exists.                         |
 | **Fail the whole EPUB if any image fails**       | Too brittle. A missing illustration should not cost the user the entire book.                                                           |
-| **Keep `zip.js`**                                | It is 30 KB minified, supports streaming writes, has no known advisories, and already works. Replacing it would be churn.               |
+| **Keep `@zip.js/zip.js`**                        | It is ~152 KB minified, supports streaming writes, has no known advisories, and already works. Replacing it would be churn.             |
 
 ## Consequences
 

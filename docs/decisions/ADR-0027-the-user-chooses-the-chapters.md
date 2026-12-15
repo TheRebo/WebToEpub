@@ -27,15 +27,17 @@ hand is a chore nobody will do.
 We will give the user a range, as well as a list.
 
 - The chapter list is a list of checkboxes, each one telling the user what
-  the chapter is. Every chapter starts checked, and the list is scrollable
-  and searchable.
-- A **range** control narrows the selection to a contiguous run of chapters:
-  the user types a first and a last chapter number, and the chapters in
-  between are checked and the ones outside are not.
-- The range is validated as it is typed: a range that is backwards, or that
-  runs past the end of the list, is refused with a message that says what is
-  wrong and what the bounds are. The count of what the range covers is shown
-  before the user commits to it.
+  the chapter is. Includeable chapters start checked, while chapters marked
+  `isIncludeable: false` (such as locked, paywalled, or non-story entries)
+  start unchecked; the list is scrollable and searchable.
+- A **range** control acts on a contiguous run of chapters: the user types a
+  first and a last chapter number, and `setRange(from, to, selected)` in
+  `src/ui/pages/workbench/state.ts` selects or deselects includeable chapters
+  inside `[from, to]` without altering chapters outside the range.
+- The range is validated as it is typed: non-numeric values or bounds outside
+  the list are refused with a message that says what is wrong and what the
+  bounds are, while reversed bounds are normalised to `[min, max]`. The count
+  of what the range covers is shown before the user commits to it.
 - The range is a starting point, not a decision. After it is applied the
   user can still tick or untick individual chapters.
 

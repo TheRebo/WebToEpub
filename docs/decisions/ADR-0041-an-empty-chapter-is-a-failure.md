@@ -30,11 +30,12 @@ failed state. The rewrite lost that.
 
 A chapter whose content holds nothing a reader would see is a failure.
 
-The check is made after the content has been extracted and cleaned up, so it
-sees what the book would actually contain. A chapter with no words but with a
-picture is still a chapter — the reader shows the picture, and nothing is
-wrong with it — so the check looks for an image, a video or an audio element
-as well as for text.
+The check (`hasVisibleText` in `src/core/download-manager.ts`) is made after
+the content has been extracted and cleaned up, so it sees what the book would
+actually contain. A chapter with no words but with a picture is still a chapter
+— the reader shows the picture, and nothing is wrong with it — so the check
+looks for an `img` element as well as for text (only `img` survives the HTML
+sanitiser, not `video` or `audio`).
 
 A failed chapter is then handled the way every other failure is handled: it
 is counted as failed, and it is either left out of the book or kept as a
@@ -63,8 +64,8 @@ placeholder, depending on the user's setting.
 - A site that serves its chapters as a script-driven shell, which the
   extension cannot run, now produces failures where it used to produce blank
   chapters. The failures are visible, which is the point: the user can see
-  that the site needs a parser, and the workbench's site-selector panel is
-  the answer.
+  that the site needs a dedicated parser (for example one that calls the site's
+  API) rather than silently receiving empty chapters.
 - A chapter made only of an element the check does not know about — a
   canvas, say — would be failed. The check covers the elements a reader
   actually shows.

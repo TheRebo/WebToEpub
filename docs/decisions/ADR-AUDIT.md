@@ -11,6 +11,20 @@ records were corrected to match the code rather than the other way round.
 **This audit has been carried out.** The findings below record what was wrong
 and what was done about it.
 
+> **Follow-up reconciliation (codebase + ADRs):** A second full pass checked
+> both the code and every ADR for contradictions, broken mechanisms, and
+> post-ADR-0052 drift. Codebase fixes were landed for HTTP cookie protocol
+> handling (`cookie-bridge.ts`), scoped session DNR rule updates
+> (`http-client.ts`), the `localhost` + broad-grant deadlock (`host-access.ts`),
+> image magic-byte sniffing over non-image headers (`fetch-client.ts`),
+> on-demand library cover display (`library:cover` in `background.ts` and
+> `options/`), Firefox MV3 event-page download keep-alive (`background.ts`),
+> lazy/auto-redacting `diagnostic()` (`diagnostics.ts`), post-DOMPurify XML
+> control-character stripping (`sanitize.ts`), immutable Layer 1 neutral tokens
+> (`tokens.css`), and tightened component-color ESLint enforcement
+> (`eslint.config.mjs`). All 36 affected ADRs and `README.md` were updated to
+> match the reconciled codebase.
+
 ## Summary
 
 | Verdict                                                      | Count  | ADRs                                                                                          |

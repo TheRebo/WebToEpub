@@ -8,10 +8,11 @@
 ## Context
 
 [ADR-0005](./ADR-0005-background-worker.md) decided that the download would
-live in a background service worker, and the decision was right: the work
-survives the tab closing, the popup can be a small launcher, and the UI can no
-longer wedge. The background worker exists, the download runs in it, and the
-pages are clients of it.
+live in the background context (in Firefox MV3, an **event page** declared via
+`background.scripts`, not a service worker), and the decision was right: the
+work survives the tab closing, the popup can be a small launcher, and the UI
+can no longer wedge. The background event page exists, the download runs in it,
+and the pages are clients of it.
 
 But ADR-0005 also named three mechanisms for keeping that worker alive and
 recoverable, and none of them is in the tree.
@@ -38,13 +39,10 @@ in-memory `Map` in the worker:
 #jobs = new Map<string, Job>();
 ```
 
-A terminated worker loses every job it held, running or finished. There is no
-resume, and there is no way to resume: the state a resume would need is the
-state the worker was holding.
-
-There _is_ a `sessionStorageAdapter` in `src/core/browser-api.ts`, and it is
-tested — but nothing writes a checkpoint through it. It is an adapter that is
-ready for a use that has not arrived.
+A terminated event page loses every job it held, running or finished. There is
+no resume, and there is no way to resume: the state a resume would need is the
+state the event page was holding. No session storage adapter or checkpoint
+machinery exists in `src/core/browser-api.ts`.
 
 **The badge.** ADR-0005 listed, as a positive consequence, that _"Progress can
 be surfaced in the toolbar badge (`action.setBadgeText`)"_. There is no
@@ -76,13 +74,16 @@ moving. So `pollUntilDone` gives up after a run of failures, and says so.
 
 We will keep polling, and we will drop the port, the checkpoint and the resume.
 
-- **The pages poll the worker.** There is no `runtime.connect` port and no
-  open connection to keep the worker alive.
-- **The worker is kept alive by its own activity.** It is an MV3 event page
-  with a pending request whenever it is asked for progress, and the download's
-  own fetches keep it busy. A worker that is genuinely idle is allowed to
-  stop, because the state it holds is in memory and the work it holds is
-  over.
+- **The pages poll the background event page.** There is no `runtime.connect`
+  port and no open connection from UI pages to keep the event page alive.
+- **The background event page keeps itself alive while downloads are active.**
+  In Firefox MV3 (`background.scripts`), long throttle delays or retry backoffs
+  could otherwise leave the event page idle long enough for Firefox to suspend
+  it while UI tabs are closed. `BackgroundWorker.#ensureKeepAlive()` runs a
+  20-second heartbeat (`setInterval`) while any download is `queued`,
+  `fetching`, or `packaging`, touching a lightweight WebExtension storage read
+  to reset Firefox's idle timer and stopping automatically once no job is
+  active. When genuinely idle, the event page is allowed to suspend.
 - **A terminated worker ends the job, and the page says so.** The download is
   not resumable. A poll that keeps failing is reported to the user as a
   failure, not as a stalled progress bar.
@@ -114,27 +115,24 @@ We will keep polling, and we will drop the port, the checkpoint and the resume.
 
 ### Negative
 
-- **A download does not survive the worker being terminated.** A browser
-  restart, an extension reload, or a long idle period can end a download in
-  progress. The work already done is lost; the book is not saved.
+- **A download does not survive the event page being terminated.** A browser
+  restart or an extension reload ends a download in progress. The work already
+  done is lost; the book is not saved. (Normal idle suspension during long
+  throttled downloads is prevented by the 20-second keep-alive heartbeat.)
 - **Progress is reported at the poll's interval,** not at the moment it
   happens. A page that polls every 500 ms shows progress up to half a second
   stale.
-- The worker's lifetime is now a thing the user can affect by leaving the
-  browser alone, which ADR-0005 explicitly wanted to design out.
 
 ### Neutral
 
 - The messages are unchanged. `download:progress` and `download:list` are
   ordinary request/response messages across the bus, and they are validated
   like every other message (ADR-0018).
-- The session storage adapter stays. It is a general-purpose adapter with a
-  test; a future feature may want it.
 
 ## What this supersedes
 
-- **ADR-0005**, for the keep-alive mechanism and the resume. Its central
-  decision — the download lives in a background service worker, and the page
-  is a client of it — is unaffected and remains in force, as do the
+- **ADR-0005**, for the port keep-alive mechanism and checkpoint/resume. Its
+  central decision — the download lives in the background event page, and the
+  UI pages are clients of it — is unaffected and remains in force, as do the
   ownership table, the message protocol, and the decision that the workbench
   remains a tab.

@@ -30,7 +30,9 @@ We will read the page the way the user sees it, and fall back to fetching it.
   the page's DOM **as it is now** — after the site's own scripts have filled
   it in.
 - The function returns `document.documentElement.outerHTML` and nothing
-  else. It runs in the page's own world, so it sees what the user sees.
+  else. `executeScript` runs it in the extension's `ISOLATED` world (not
+  `world: "MAIN"`), which shares the live DOM with the page — so it sees what
+  the user sees without exposing extension code to the page's scripts.
 - The returned markup is parsed with the **page's own address** as its base
   URL, so a relative chapter link — `/chapter/7` — resolves against the site
   it was found on, exactly as it would have in the page itself. Without that,
@@ -44,14 +46,13 @@ We will read the page the way the user sees it, and fall back to fetching it.
 
 ## Alternatives considered
 
-| Option                                   | Why it was rejected                                                                                                                                                                                                                                                                        |
-| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Fetch the page and parse the shell       | The shell has no chapter list. This is the bug.                                                                                                                                                                                                                                            |
-| Re-fetch the site's JSON endpoint        | The endpoint is per site, per site-format, and changes without notice; there are hundreds of them. A generic answer is better than hundreds of brittle ones.                                                                                                                               |
-| Run the page's own scripts in the worker | They expect a document, a window, a history, and a cookie jar. Reproducing a browser in a worker is a project of its own.                                                                                                                                                                  |
-| Require the page to be open              | The extension is asked to work on a URL; insisting the user also keep a tab open with it is friction for no gain.                                                                                                                                                                          |
-| Use the content script instead           | The content script is already injected into the tab; asking it for the DOM would be simpler. But it runs in the page's world, where it can be seen and interfered with, and it is not present on every page the user has access to. The `scripting` call is made from the privileged side. |
-| Make the live read the only path         | It fails whenever the page is not open, which is most of the time. A fallback is not optional.                                                                                                                                                                                             |
+| Option                                   | Why it was rejected                                                                                                                                          |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Fetch the page and parse the shell       | The shell has no chapter list. This is the bug.                                                                                                              |
+| Re-fetch the site's JSON endpoint        | The endpoint is per site, per site-format, and changes without notice; there are hundreds of them. A generic answer is better than hundreds of brittle ones. |
+| Run the page's own scripts in the worker | They expect a document, a window, a history, and a cookie jar. Reproducing a browser in a worker is a project of its own.                                    |
+| Require the page to be open              | The extension is asked to work on a URL; insisting the user also keep a tab open with it is friction for no gain.                                            |
+| Make the live read the only path         | It fails whenever the page is not open, which is most of the time. A fallback is not optional.                                                               |
 
 ## Consequences
 

@@ -118,22 +118,21 @@ interface LibraryRecord {
 }
 ```
 
-- Two object stores: `books` (keyed by `id`) and `meta` (the ordered list of
-  ids, plus the settings blob).
+- A single IndexedDB object store: `books` (keyed by `id`). There is no
+  separate `meta` object store, and no `navigator.storage.estimate()`
+  pre-check (since EPUB blobs are not stored in IndexedDB; see
+  [ADR-0050](./ADR-0050-the-library-is-a-record-not-a-book.md)).
 - **All multi-key writes are in a single transaction.** The import race
-  cannot recur: the books and the id list are written atomically or not at
-  all.
-- **"Clear library" deletes only the library's object stores**, never the
-  whole extension storage area.
-- A quota-aware write path checks `navigator.storage.estimate()` before
-  saving and surfaces a clear error if the disk is full — instead of silently
-  failing.
+  cannot recur.
+- **"Clear library" deletes only the library's `books` object store**, never
+  the whole extension storage area.
 
-### 3. Transient operation state → `sessionStorage`
+### 3. Transient operation state → `sessionStorage` (never built)
 
-The resumable-download checkpoint from
-[ADR-0005](ADR-0005-background-worker.md) lives in `sessionStorage` (it
-should not outlive the browser session) and is explicitly namespaced.
+The original design proposed checkpointing resumable downloads to
+`sessionStorage` ([ADR-0005](ADR-0005-background-worker.md)). Resumable
+checkpoints were never built; see
+[ADR-0051](./ADR-0051-the-pages-poll-the-worker.md).
 
 ### 4. One façade, one migration
 
@@ -157,13 +156,12 @@ touches `browser.storage` or `indexedDB` directly.
 
 ### Migration from the baseline
 
-The baseline's data is not migrated automatically. The library's contents are
-EPUBs the user generated with the _old_ extension; the new extension is a
-separate install. A **one-time import** is offered in the options page:
-"Import your library from WebToEpub", which reads the legacy
-`chrome.storage.local` keys and the legacy `localStorage` keys if present and
-converts them. Import is **opt-in and explicit** — we do not silently read
-another extension's storage.
+Because Kintsugi is a separate extension, Firefox isolates its
+`storage.local` and `localStorage` from the legacy WebToEpub extension —
+reading another extension's storage directly is not possible. Instead, users
+migrate via **explicit ZIP file import** of exported legacy EPUB/library
+archives, as decided in
+[ADR-0034](ADR-0034-library-import.md).
 
 ## Alternatives considered
 

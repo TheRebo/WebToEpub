@@ -35,8 +35,10 @@ Within the new tree:
   script-tag ordering contract.
 - **The parser contract is preserved verbatim** as an interface, so that a
   parser is a small, self-contained class that imports only what it needs.
-- **The build produces the extension** (`dist/`), concatenating and hashing
-  assets, generating the parser registry, and emitting an `.xpi`.
+- **The build produces the extension** (`dist/`), bundling TypeScript and
+  copying assets; `npm run package` emits the `.xpi`. The parser registry
+  (`src/core/parsers/site-parsers.ts`) is hand-maintained so registration
+  order is explicit and verified by a contract test.
 
 ## Alternatives considered
 
@@ -56,8 +58,8 @@ Within the new tree:
   isolation with injected dependencies.
 - The parser contract becomes compiler-checked, so a broken parser is a build
   error rather than a runtime error in front of a user.
-- The script-tag manifest problem disappears; the registry is generated from
-  the filesystem.
+- The script-tag manifest problem disappears; parsers are imported explicitly
+  from `src/core/parsers/site-parsers.ts` and verified by a contract test.
 - Types let the reviewer and the compiler enforce the same rules.
 
 **Negative**
@@ -68,7 +70,7 @@ Within the new tree:
   the migration can be done incrementally and validated against the whole
   registry at any point.
 - A build step is now required for development. This is a real cost for
-  contributors, offset by `npm run dev` with live reload.
+  contributors, mitigated by a fast one-shot `npm run build:dev` build.
 
 **Neutral**
 
@@ -78,9 +80,9 @@ Within the new tree:
 
 ## Validation
 
-- `npm run build` produces `dist/` and a `.xpi` with zero warnings from
-  `web-ext lint`.
+- `npm run build` produces `dist/` and `npm run package` emits an `.xpi`
+  that passes `npm run web-ext:lint` with zero warnings.
 - `npm run typecheck` passes with zero errors.
-- The parser registry test asserts that every parser file in
-  `src/parsers/` is registered exactly once and that no parser is
-  unreachable.
+- The parser contract test asserts that every parser file in
+  `src/core/parsers/sites/` is imported by `src/core/parsers/site-parsers.ts`
+  and that no parser is unreachable.

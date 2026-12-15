@@ -35,14 +35,17 @@ We will read the media type out of the bytes.
   extension writes by their signatures: PNG, JPEG, GIF, WebP, BMP, ICO, AVIF
   and SVG. Every format has a signature the server cannot get wrong about its
   own file.
-- The fetch layer uses the recognised format as the media type. The server's
-  `Content-Type` is the tie-breaker when the bytes say nothing — some servers
-  serve images through a proxy that rewrites the bytes — and is otherwise
-  ignored.
-- Bytes that match no picture format, and that the server gave no type for,
-  are **refused**: the download reports the failure and the image becomes a
-  visible placeholder. A file that nobody can identify cannot be put in a
-  book.
+- The fetch layer (`src/core/net/fetch-client.ts`) always sniffs the bytes
+  first, even when the server sends a non-image header such as
+  `application/octet-stream`, so valid PNG/JPEG (and other supported) bytes are
+  accepted. The server's `Content-Type` is only used as a tie-breaker when it
+  is an acceptable image type and the bytes say nothing — some servers serve
+  images through a proxy that rewrites the bytes — and is otherwise ignored.
+- Bytes that match no picture format, and that the server did not label with an
+  acceptable image type (for example a `text/html` error page or an
+  unrecognised binary), are **refused**: the download reports the failure and
+  the image becomes a visible placeholder. A file that nobody can identify
+  cannot be put in a book.
 - Every media type the extension accepts now has a file extension of its own,
   so no image is written as a `.bin`.
 - The packer never writes an empty media type into the manifest, whatever it
@@ -79,6 +82,7 @@ We will read the media type out of the bytes.
 
 ### Neutral
 
-- The SVG check is deliberately loose: an SVG is text, and a file that begins
-  with `<svg` or an XML declaration is one. A picture that begins with an
-  HTML doctype is not.
+- The SVG check decodes the leading bytes as UTF-8, strips comments and
+  `<!DOCTYPE ...>` declarations, and requires the first real element to be
+  `<svg>` or `<svg:svg>`. A bare XML declaration (`<?xml ...?>`) is not enough,
+  so an XHTML error page cannot slip through as an SVG.

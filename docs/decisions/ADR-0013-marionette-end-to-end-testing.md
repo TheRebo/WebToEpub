@@ -41,31 +41,37 @@ visible focus ring, and the reduced-motion preference is honoured. Those are
 checks about _this_ product, and they can be written against the DOM directly.
 
 Firefox ships **Marionette**: its own WebDriver-compatible remote control
-protocol, always present, no download required. It can install a temporary
-add-on (`Addon:Install`), and a pinned
-`extensions.webextensions.uuids` preference makes the extension's URL
-predictable before the browser starts.
+protocol, always present in Firefox. It can install a temporary add-on
+(`Addon:Install`), and a pinned `extensions.webextensions.uuids` preference
+makes the extension's URL predictable before the browser starts.
 
 ## Decision
 
-We drive the end-to-end tier through **Marionette**, using a small
-hand-written client (`tools/marionette.mjs`), and we express the accessibility
-contract as **direct DOM assertions** rather than through axe-core.
+We drive the end-to-end tier through **Marionette**, using a four-file
+harness (`tools/marionette.mjs`, `tools/e2e-fixture.mjs`,
+`tools/e2e-harness.mjs`, and `tests/e2e/checks.mjs`), and we express the
+accessibility contract as **direct DOM assertions** rather than through
+axe-core.
 
 Specifically:
 
-- The harness launches a real Firefox with `--marionette`, installs `dist/` as
-  a temporary add-on, and talks the Marionette protocol over a TCP socket.
+- The harness (`tools/e2e-harness.mjs`) launches Firefox with `--marionette`,
+  installs `dist/` as a temporary add-on, and talks the Marionette protocol
+  over a TCP socket (`tools/marionette.mjs`).
 - The extension's internal UUID is pinned in the test profile's preferences,
   so `moz-extension://<uuid>/popup.html` is known before the browser starts.
   This is the mechanism that makes extension pages reachable at all.
 - A local fixture server (`tools/e2e-fixture.mjs`) serves a synthetic novel
-  site, so the tests never touch the public internet.
+  site, so the tests never touch the public internet, and `tests/e2e/checks.mjs`
+  runs the end-to-end and accessibility assertions.
 - The accessibility checks assert the extension's own contract: an accessible
   name on every control, a visible focus ring on the focused control, and
   reduced-motion honoured. They are written against the DOM.
-- **Firefox is not downloaded.** The harness uses whichever Firefox is on the
-  machine, and `KINTSUGI_FIREFOX` overrides the choice.
+- **Playwright's Firefox binary is still used in CI.** Because stock Firefox
+  refuses to navigate to `moz-extension://` URLs from outside the chrome
+  scope, `playwright-core` is kept as a dev dependency solely to install
+  Playwright's patched Firefox binary in CI (and locally when present);
+  `KINTSUGI_FIREFOX` overrides the binary path.
 
 ## Alternatives considered
 
@@ -115,14 +121,14 @@ covers every port on the host.
   declared content script: the manifest injects none, so there is none to
   test — the live page is read through `browser.scripting`, from the
   privileged side.)
-- No browser download. CI needs only a Firefox, which the runner image
-  already has.
-- One automation stack instead of two. The dependency surface shrinks from
-  Playwright plus axe to a hand-written protocol client.
+- One automation protocol instead of two. We drop `@axe-core/playwright` and
+  Playwright's driver API in favour of a small Marionette protocol client
+  (keeping `playwright-core` only for its patched Firefox binary in CI).
 - The accessibility checks assert **this product's** contract rather than a
   generic rule set, so a failure points at a specific promise being broken.
-- The harness is small enough to read: it is one file, and it is plain
-  JavaScript.
+- The harness is small enough to read: four plain JavaScript files
+  (`tools/marionette.mjs`, `tools/e2e-fixture.mjs`, `tools/e2e-harness.mjs`,
+  `tests/e2e/checks.mjs`).
 
 ### Negative
 

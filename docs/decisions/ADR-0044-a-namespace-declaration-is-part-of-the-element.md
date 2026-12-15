@@ -47,7 +47,6 @@ formed either way.
 | Option                                      | Why it was rejected                                                                                                                                                                                                  |
 | ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Skip every namespace declaration, as before | The bug. The element loses the meaning that makes it an element.                                                                                                                                                     |
-| Skip only the XHTML namespace               | The same as the decision. It is listed because it is the alternative that looks like a special case but is the rule.                                                                                                 |
 | Add `svg` to the sanitiser's allow-list     | A separate, larger question. Allowing SVG means allowing its elements and its attributes, `xlink:href` among them — a known injection vector. The extension packs SVG _files_ as images, which is a different thing. |
 | Write every namespace on the chapter's root | The root is written by the writer, which does not read the chapters. It could not know which namespaces a given chapter needs.                                                                                       |
 
@@ -61,9 +60,9 @@ formed either way.
 
 ### Negative
 
-- A chapter whose content repeats the XHTML namespace on an inner element
-  no longer has that repetition removed. It is valid XML and the reader
-  does not care.
+- None. Redundant XHTML `xmlns` declarations are still stripped by `xhtml.ts`
+  when `parentNamespace === XHTML_NAMESPACE`, while non-XHTML and prefixed
+  namespace declarations are preserved.
 
 ### Neutral
 

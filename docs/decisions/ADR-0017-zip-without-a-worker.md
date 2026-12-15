@@ -1,6 +1,6 @@
 # ADR-0017 — Build the ZIP in the worker, without a web worker
 
-- **Status:** Accepted
+- **Status:** Accepted — consolidated with ADR-0015
 - **Date:** 2025-11-25
 - **Deciders:** The Kintsugi revamp
 - **Relates to:** [ADR-0005](./ADR-0005-background-worker.md), [ADR-0012](./ADR-0012-lazy-zip.md), [ADR-0015](./ADR-0015-epub-container.md)
@@ -18,14 +18,12 @@ worker_, so a large archive does not block the thread that starts it.
 
 Two problems appeared when Kintsugi tried both.
 
-**The worker hung.** The extension's content security policy is
-`script-src 'self'; object-src 'none'; base-uri 'none'; frame-src 'none'`.
-The extension loads its background code as an MV3 `background.scripts` entry,
-which Firefox runs as an event page — a full DOM, but a document whose CSP
-applies to everything it creates. When `zip.js` tried to spawn a worker from a
-blob URL, the CSP blocked it, and the promise `zip()` returned never settled.
-The download sat in the "saving" phase for ever. The user saw a progress bar
-that stopped moving and no file.
+**The worker hung.** `zip.js` offloads compression to a web worker by default,
+resolving the worker script relative to the bundle's own URL. That worker file
+does not exist in a packaged add-on (see `src/core/epub/archiver.ts`), so the
+worker failed to start and the promise `zip()` returned never settled. The
+download sat in the "saving" phase for ever. The user saw a progress bar that
+stopped moving and no file.
 
 **The WebAssembly codec was blocked.** When `zip.js` is told to store an entry
 without compressing it, it sets `useCompressionStream` to `false` and falls
@@ -54,13 +52,13 @@ every writer the extension creates.
 
 ## Alternatives considered
 
-| Option                                 | Why it was rejected                                                            |
-| -------------------------------------- | ------------------------------------------------------------------------------ |
-| Leave the web worker on                | The CSP blocks the worker; the save hangs for ever                             |
-| Add `wasm-unsafe-eval` to the CSP      | A real permission for the extension's users, taken on for one parser's benefit |
-| Write the ZIP by hand                  | The container format is fiddly, and `zip.js` is already a dependency           |
-| Use `level: 0` for the stored entry    | It reaches for the WebAssembly codec, which the CSP blocks                     |
-| Use `passThrough` for the stored entry | It skips the CRC, so the entry reads as corrupt                                |
+| Option                                 | Why it was rejected                                                                                       |
+| -------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| Leave the web worker on                | The worker script does not exist at the resolved bundle URL in a packaged add-on; the save hangs for ever |
+| Add `wasm-unsafe-eval` to the CSP      | A real CSP relaxation for the extension's users, taken on only so `zip.js` can store `mimetype` via WASM  |
+| Write the ZIP by hand                  | The container format is fiddly, and `zip.js` is already a dependency                                      |
+| Use `level: 0` for the stored entry    | It reaches for the WebAssembly codec, which the CSP blocks                                                |
+| Use `passThrough` for the stored entry | It skips the CRC, so the entry reads as corrupt                                                           |
 
 ## Consequences
 
@@ -71,13 +69,13 @@ every writer the extension creates.
 - The container is valid: the `mimetype` entry is first, stored, and carries
   a correct CRC.
 - No extra permission is asked of the user.
+- The extension's CSP stays strict, which is where it should be.
 
 ### Negative
 
 - Compressing a large book blocks the worker thread. The worker's progress
   reports are driven by the download, not the compression, so the last phase
   is a pause rather than a moving bar.
-- The extension's CSP stays strict, which is where it should be.
 
 ### Neutral
 

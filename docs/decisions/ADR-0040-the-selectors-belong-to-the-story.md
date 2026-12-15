@@ -7,10 +7,11 @@
 
 ## Context
 
-The workbench's **site selector** panel lets the user say where a site's
-chapter list, chapter title and unwanted elements are. The selectors are
-saved under the host name of the **story page** — the page the user was
-looking at when they wrote them down.
+The workbench's **site selector** panel lets the user configure
+`SiteSelectorConfig` — the CSS selectors for a site's chapter content
+(`contentCss`), chapter title (`titleCss`), and unwanted elements to remove
+(`removeCss`). The selectors are saved under the host name of the **story
+page** — the page the user was looking at when they wrote them down.
 
 The default parser reads the selectors back while it reads the **chapters**.
 It used to cache the lookup in a single field, taken from the first

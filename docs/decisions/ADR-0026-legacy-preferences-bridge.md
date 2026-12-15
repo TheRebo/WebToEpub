@@ -1,11 +1,11 @@
 # ADR-0026 — Bridge the legacy parsers' preferences to the new settings
 
-- **Status:** Accepted
+- **Status:** Accepted — partly superseded by ADR-0052
 - **Date:** 2026-11-26
 - **Deciders:** The Kintsugi revamp
 - **Relates to:** [ADR-0002](./ADR-0002-parser-contract.md), [ADR-0022](./ADR-0022-settings-enforcement.md), [ADR-0028](./ADR-0028-dead-and-mis-mapped-settings.md), [ADR-0052](./ADR-0052-native-typescript-parsers.md)
 
-> **Note ([ADR-0052](./ADR-0052-native-typescript-parsers.md)):** After the compat layer was removed, the translation function `toLegacyUserPreferences` in `src/core/parsers/compat/legacy-preferences.ts` was renamed to `toParserPreferences` in `src/core/parsers/preferences.ts`. The preference-box interface and one-to-one mapping remain unchanged.
+> **Note ([ADR-0052](./ADR-0052-native-typescript-parsers.md)):** All parsers are now native TypeScript modules and the compatibility layer has been deleted. The translation function `toLegacyUserPreferences` in `src/core/parsers/compat/legacy-preferences.ts` was renamed to `toParserPreferences` in `src/core/parsers/preferences.ts`. The preference-box interface and one-to-one mapping remain in use so native parsers can continue reading `this.userPreferences`.
 
 ## Context
 
@@ -75,13 +75,15 @@ translate the rewrite's settings into it in one place.
 - The rewrite carries a shape it does not otherwise want. Every new setting
   that a legacy parser honours needs a line in the bridge, and the bridge is a
   place where a new setting can be forgotten.
-- Two legacy preferences have no equivalent in the new settings —
+- Two rate-limit preferences have no equivalent in the new settings —
   `overrideMinimumDelay` and the parser's own minimum delay — and stay
-  untranslated on purpose. A reader who goes looking for them in the options
-  page will not find them.
+  untranslated on purpose. A few site-specific legacy preferences
+  (`unSuperScriptAlternateTranslations`, `removeOriginal`/`removeTranslated`,
+  and `selectRetryLonger`) also remain at their unmapped defaults. A reader who
+  goes looking for them in the options page will not find them.
 
 ### Neutral
 
-- The default parser — the one used for a site with no migrated parser — does
-  not read the legacy preferences at all. It has its own implementation of the
-  behaviours, and it is not covered by this bridge.
+- `DefaultParser` extends `Parser` and receives the same `userPreferences`
+  bridge as dedicated site parsers, so user settings such as author-note
+  removal and image preferences apply there as well.

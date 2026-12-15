@@ -70,9 +70,12 @@ the result of the one before it.
 - Writes are serialised, so a burst of changes takes as long as the sum of
   its parts. For a settings object of a few hundred bytes, that is not
   noticeable.
-- The queue lives in one context. Two _different_ contexts — the options page
-  and the worker — still have separate queues, so the cross-context case is
-  covered by the storage-change listener rather than by the queue.
+- The queue lives in one context. Two _different_ contexts — such as the
+  options page and the workbench — still have separate queues, so truly
+  simultaneous cross-context writes can still race. The `storage.onChanged`
+  listener only invalidates cached reads _after_ a write lands; it does not
+  serialise writes across contexts. Reading fresh from storage inside each
+  queued `update()` narrows the window without eliminating it completely.
 
 ### Neutral
 

@@ -1,10 +1,18 @@
 # ADR-0012 — Load the ZIP library on demand, behind a lazy facade
 
-- **Status:** Accepted — `Proxy` facade superseded by [ADR-0052](ADR-0052-native-typescript-parsers.md)
+- **Status:** Deprecated — premise superseded
 - **Date:** 2025-11-23
-- **Relates to:** [ADR-0002](ADR-0002-parser-contract.md), [ADR-0008](ADR-0008-epub-pipeline.md), [ADR-0052](ADR-0052-native-typescript-parsers.md)
+- **Relates to:** [ADR-0002](ADR-0002-parser-contract.md), [ADR-0008](ADR-0008-epub-pipeline.md), [ADR-0034](ADR-0034-library-import.md), [ADR-0052](ADR-0052-native-typescript-parsers.md)
 
-> **Note:** The lazy-loading decision remains in force. Once `DarkNovelsParser` migrated to native TypeScript and the compat shim was removed ([ADR-0052](ADR-0052-native-typescript-parsers.md)), the `Proxy` facade (`src/core/parsers/compat/legacy-zip.ts`) was replaced by a direct `await import("@zip.js/zip.js")` inside `DarkNovelsParser.getStringFromZip()`.
+> **Deprecated.** The original premise of this record — that only 1 of 434
+> parsers (`DarkNovelsParser`) used `@zip.js/zip.js` and that lazy-loading it
+> kept the library out of the extension bundle — is false. `@zip.js/zip.js`
+> **is** statically used by `src/core/epub/archiver.ts` for every EPUB
+> produced and by `src/core/storage/library-import.ts` for library import.
+> The `Proxy` facade (`src/core/parsers/compat/legacy-zip.ts`) was also
+> removed in [ADR-0052](ADR-0052-native-typescript-parsers.md);
+> `DarkNovelsParser.ts` simply retains a dynamic `await import("@zip.js/zip.js")`
+> call in `getStringFromZip()`.
 
 ---
 

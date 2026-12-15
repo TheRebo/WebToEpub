@@ -4,7 +4,7 @@
 - **Date:** 2025-11-23
 - **Relates to:** [ADR-0001](ADR-0001-rewrite-from-scratch.md), [ADR-0052](ADR-0052-native-typescript-parsers.md)
 
-> **Note:** The parser contract defined below remains in force. The transitional compat shim, codemod, and `legacy/` directory were retired once all 434 parsers migrated to native TypeScript under `src/core/parsers/sites/`; see [ADR-0052](ADR-0052-native-typescript-parsers.md).
+> **Note:** The parser contract defined below remains in force. The transitional compat shim, codemod, `testdata/` parity harness, `docs/WORKLOG.md` tracker, and `legacy/` directory were retired or never used once all parsers migrated to native TypeScript under `src/core/parsers/sites/`; see [ADR-0052](ADR-0052-native-typescript-parsers.md).
 
 ---
 
@@ -50,49 +50,87 @@ export interface Chapter {
     previousDownload?: boolean;
 }
 
-export abstract class Parser {
+export class Parser {
     /** Minimum delay in ms between HTTP requests. Increase for rate-limited sites. */
     minimumThrottle = 500;
-    /** Concurrent chapter fetches. MUST remain 1 — politeness, not a tuning knob. */
-    readonly maxSimultanousFetchSize = 1;
+    /** Concurrent chapter fetches. Defaults to 1 — politeness, not a tuning knob. */
+    maxSimultanousFetchSize = 1;
 
-    // ── required ────────────────────────────────────────────────────────
-    abstract getChapterUrls(
-        dom: Document,
-        chapterUrlsUI: ChapterUrlsUI,
-    ): Chapter[] | Promise<Chapter[]>;
-    abstract findContent(dom: Document): Element | null;
-    abstract extractTitleImpl(dom: Document): Element | string;
-    abstract extractAuthor(dom: Document): string;
+    // ── core methods (with default base implementations) ────────────────
+    async getChapterUrls(
+        _dom: Document,
+        _chapterUrlsUI?: ChapterUrlsUI,
+    ): Promise<Chapter[]> {
+        /* … */
+    }
+    findContent(_dom: Document): Element | null {
+        return null;
+    }
+    extractTitleImpl(dom: Document): Element | string | null {
+        /* … */
+    }
+    extractAuthor(_dom: Document): string | null | undefined {
+        /* … */
+    }
 
     // ── optional metadata ────────────────────────────────────────────────
-    extractLanguage?(dom: Document): string | undefined;
-    extractSubject?(dom: Document): string | undefined;
-    extractDescription?(dom: Document): string | undefined;
-    extractPublisher?(dom: Document): string | undefined;
-    extractDatePublished?(dom: Document): string | undefined;
-    findCoverImageUrl?(dom: Document): string | null;
-    findChapterTitle?(dom: Document): Element | string | null;
+    extractLanguage(dom: Document): string | null | undefined {
+        /* … */
+    }
+    extractSubject(dom: Document): string | null | undefined {
+        /* … */
+    }
+    extractDescription(dom: Document): string | null | undefined {
+        /* … */
+    }
+    extractPublisher(dom: Document): string | null | undefined {
+        /* … */
+    }
+    extractDatePublished(dom: Document): string | null | undefined {
+        /* … */
+    }
+    findCoverImageUrl(dom: Document): string | null {
+        /* … */
+    }
+    findChapterTitle(dom: Document): Element | string | null {
+        /* … */
+    }
 
     // ── processing hooks ─────────────────────────────────────────────────
-    preprocessRawDom?(webPageDom: Document): void;
-    customRawDomToContentStep?(chapter: WebPage, content: Element): void;
-    removeUnwantedElementsFromContentElement?(element: Element): void;
-    webPageToEpubItems?(webPage: WebPage, index: number): EpubItem[];
+    preprocessRawDom(webPageDom: Document): void {
+        /* … */
+    }
+    customRawDomToContentStep(chapter: WebPage, content: Element): void {
+        /* … */
+    }
+    removeUnwantedElementsFromContentElement(element: Element): void {
+        /* … */
+    }
+    webPageToEpubItems(webPage: WebPage, index: number): EpubItem[] {
+        /* … */
+    }
 
     // ── error / challenge hooks ─────────────────────────────────────────
-    isCustomError?(response: WrappedResponse): boolean;
-    setCustomErrorResponse?(
+    isCustomError(response: WrappedResponse): boolean {
+        /* … */
+    }
+    setCustomErrorResponse(
         url: string,
         wrapOptions: WrapOptions,
         checked: WrappedResponse,
-    ): CustomErrorResponse | undefined;
-    isNoContentToError403AndContentNull?(response: WrappedResponse): boolean;
-    setNoContentToError403Response?(
+    ): CustomErrorResponse | undefined {
+        /* … */
+    }
+    isNoContentToError403AndContentNull(response: WrappedResponse): boolean {
+        /* … */
+    }
+    setNoContentToError403Response(
         url: string,
         wrapOptions: WrapOptions,
         checked: WrappedResponse,
-    ): CustomErrorResponse;
+    ): CustomErrorResponse {
+        /* … */
+    }
 }
 ```
 
@@ -112,20 +150,14 @@ been migrated:
   `walkTocPages`, `walkPagesOfChapter` are all preserved with identical
   signatures.
 
-### Migration policy
+### Migration policy (historical)
 
-1. **Every parser must work.** A parser that fails to migrate is a bug, not
-   a removal.
-2. Migration is **mechanical and per-file**, applied by a codemod, then
-   reviewed. The codemod handles the 90 % case (adding imports, converting
-   `var`/`let` to `const`, adding type annotations to the signature).
-3. **Parity is enforced by test.** A harness fetches each parser's registered
-   domain's sample fixture (where one exists in `testdata/`) and asserts the
-   same chapters are produced as the legacy implementation. For parsers
-   without fixtures, the harness asserts that the parser constructs, registers,
-   and returns a well-formed chapter list shape.
-4. Migration is tracked per parser in `docs/WORKLOG.md` and must reach 100 %
-   before the revamp ships.
+The original migration plan relied on a build-time compat shim, a `testdata/`
+legacy-parity harness, and a per-parser checklist in `docs/WORKLOG.md`. In
+practice, those transitional artefacts were either never used or retired once
+all parsers were migrated directly to native TypeScript under
+`src/core/parsers/sites/` and verified by `tests/unit/tooling/parser-contract.test.ts`
+([ADR-0052](ADR-0052-native-typescript-parsers.md)).
 
 ## Alternatives considered
 

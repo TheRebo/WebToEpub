@@ -5,11 +5,15 @@
 - **Relates to:** [ADR-0004](ADR-0004-fetch-layer.md), [ADR-0051](./ADR-0051-the-pages-poll-the-worker.md)
 
 > **Partly superseded.** The central decision of this record — the download
-> lives in a background service worker, and the page is a client of it — is in
-> force and unchanged, as are the ownership table and the message protocol.
-> The keep-alive mechanism and the resumable download are not: there is no
-> `runtime.connect` port, no checkpoint and no resume. The pages poll the
-> worker instead, and a terminated worker ends the job. See
+> lives in the background context, and the page is a client of it — is in
+> force and unchanged, as is the ownership table. Three details differ from
+> the original plan: Firefox MV3 uses a **background event page**
+> (`background.scripts`, not `service_worker`), the message protocol is a
+> typed request/response RPC (`src/core/message/bus.ts`) rather than
+> worker-pushed events, and there is no `runtime.connect` port, no checkpoint,
+> and no resume. Pages poll the background via `download:progress` /
+> `download:list`, and active downloads keep the event page alive; a
+> terminated background ends the job. See
 > [ADR-0051](./ADR-0051-the-pages-poll-the-worker.md).
 
 ---
@@ -48,67 +52,53 @@ This single fact drives most of the baseline's UX problems:
 
 ## Decision
 
-We introduce a **Manifest V3 background service worker** that owns the
-download pipeline, and make the page a pure client of it.
+We introduce a **Manifest V3 background event page** (`background.scripts` in
+Firefox MV3, rather than `service_worker`) that owns the download pipeline,
+and make the page a pure client of it.
 
 ### Ownership
 
-| Concern                        | Owner                                       |
-| ------------------------------ | ------------------------------------------- |
-| Fetching chapters              | **Background worker**                       |
-| Downloading images             | **Background worker**                       |
-| Assembling the EPUB            | **Background worker**                       |
-| Saving the file                | **Background worker**                       |
-| Persisting to the library      | **Background worker**                       |
-| Rendering UI, editing metadata | Page                                        |
-| Progress reporting             | Background → page via `runtime.sendMessage` |
+| Concern                        | Owner                                           |
+| ------------------------------ | ----------------------------------------------- |
+| Fetching chapters              | **Background event page**                       |
+| Downloading images             | **Background event page**                       |
+| Assembling the EPUB            | **Background event page**                       |
+| Saving the file                | **Background event page**                       |
+| Persisting to the library      | **Background event page**                       |
+| Rendering UI, editing metadata | Page                                            |
+| Progress reporting             | Page polls background via `runtime.sendMessage` |
 
-### Long-running work and MV3's service-worker lifetime
+### Long-running work and MV3's background lifetime
 
-MV3 service workers are terminated after ~30 s of inactivity. A 30-minute
-download cannot rely on the worker staying alive. Two mechanisms keep it
-alive:
-
-1. **The worker is kept alive by activity.** Every fetch resolves within the
-   worker's event lifetime; the worker schedules the next fetch in the
-   `onResponse` handler rather than `await`ing a long timer. In practice,
-   Firefox keeps a worker alive while it has pending extension API calls and
-   an open message port.
-2. **A port is held open.** The page opens a `runtime.connect` port for the
-   duration of the operation. An open port keeps the worker alive in both
-   Firefox and Chrome.
-
-If the worker is nonetheless terminated (browser restart, extension reload),
-the operation is **resumable**: progress is checkpointed to `sessionStorage`
-after each chapter, so a re-opened workbench can offer "Resume the download
-of _The Wandering Inn_ (42/318)".
+MV3 background contexts (event pages in Firefox) are suspended after ~30 s of
+inactivity. The original design proposed a `runtime.connect` keep-alive port
+and `sessionStorage` checkpoints for resume. In practice, neither was built:
+pages poll the background for progress (`download:progress` / `download:list`)
+and active download fetches/activity keep the event page alive; a terminated
+background ends the job. See
+[ADR-0051](./ADR-0051-the-pages-poll-the-worker.md).
 
 ### Protocol
 
-```ts
-// Page → worker
-type Request =
-    | { type: "start"; story: StoryDescriptor }
-    | { type: "cancel" }
-    | { type: "resume" };
+The background and extension pages communicate over a **typed request/response
+RPC** (`src/core/message/bus.ts`) over `browser.runtime.sendMessage`, rather
+than push events:
 
-// Worker → page
-type Event =
-    | {
-          type: "progress";
-          phase: Phase;
-          done: number;
-          total: number;
-          label: string;
-      }
-    | { type: "chapter-state"; sourceUrl: string; state: ChapterState }
-    | { type: "done"; fileName: string; bytes: number; location?: string }
-    | { type: "error"; error: UserFacingError };
+```ts
+// Representative subset of RequestMap in src/core/message/bus.ts
+interface RequestMap {
+    "page:analyze":      { request: { url: string; dom?: string }; response: PageAnalysis };
+    "chapters:list":     { request: { url: string; dom?: string }; response: ChapterListResult };
+    "download:start":    { request: { url: string; title: string; chapters: ... }; response: { jobId: string } };
+    "download:cancel":   { request: { jobId: string }; response: { cancelled: boolean } };
+    "download:progress": { request: { jobId: string }; response: DownloadProgress };
+    "download:list":     { request: Record<string, never>; response: { jobs: DownloadProgress[] } };
+    // plus library:*, settings:*, permissions:*, etc.
+}
 ```
 
-Every message is a **discriminated union with a literal `type`**, validated at
-the boundary by a hand-written type guard. There is no `any` on the message
-path.
+Every message is keyed by a literal `type` and validated at the boundary by
+hand-written type guards. There is no `any` on the message path.
 
 ### The workbench is a tab, and stays one
 
@@ -149,15 +139,16 @@ behaviour: the popup now stays a popup, and the workbench opens in a tab
 
 **Negative**
 
-- The background worker has a **30-second idle-termination budget** in MV3,
-  which we must actively manage. The port-based keep-alive and the
-  checkpointing are the mitigation.
+- The background event page has a **30-second idle-termination budget** in
+  MV3, which is kept alive by active download work and polling
+  ([ADR-0051](./ADR-0051-the-pages-poll-the-worker.md)).
 - The cross-context message protocol is a new surface that must be typed,
   validated, and tested. It is a real cost — but it is also the same cost
   the baseline paid with `runtime.sendMessage` for the DOM, except that
   ours is typed and validated.
-- Firefox support for `service_worker` in MV3 is present but newer than the
-  rest of MV3; the manifest declares `strict_min_version` accordingly.
+- Firefox MV3 uses `background.scripts` (an event page) rather than
+  `service_worker`, so the manifest declares `background.scripts` and
+  `strict_min_version` accordingly.
 
 **Neutral**
 

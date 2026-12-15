@@ -64,15 +64,18 @@ component's stylesheet, referencing Layer 2.
 
 ### Enforcement
 
-- A custom ESLint rule (`no-raw-colors-in-components`) fails the build if a
-  component stylesheet contains a raw hex, `rgb()`, or a named colour.
-- A unit test parses `tokens.css` and asserts that every Layer 2 token is
-  defined in **both** the light and dark theme blocks — so a token cannot be
-  added to one theme and forgotten in the other.
-- A unit test computes the WCAG contrast ratio of every foreground/background
-  token pair that the design system documents, and fails below the required
-  threshold. The original's `#ff0000` warning text (4.00:1) and its
-  `Chartreuse` badge (~1.4:1) would both fail this test.
+- ESLint's `no-restricted-syntax` rule in `eslint.config.mjs` (scoped to
+  `src/ui/components/**/*.ts`) fails the build if a component's inline CSS
+  template string contains a raw hex colour, `rgb()`/`hsl()` colour, or a
+  Layer 1 primitive token (`var(--gray-…)` / `var(--accent-…)`).
+- A unit test (`tests/unit/ui/tokens-contrast.test.ts`) parses `tokens.css`
+  and asserts that every Layer 2 token is defined in **both** the light and
+  dark theme blocks — so a token cannot be added to one theme and forgotten
+  in the other.
+- The same test suite computes the WCAG contrast ratio of every
+  foreground/background token pair that the design system documents, and
+  fails below the required threshold. The original's `#ff0000` warning text
+  (4.00:1) and its `Chartreuse` badge (~1.4:1) would both fail this test.
 
 ### Why Web Components
 
@@ -88,7 +91,7 @@ component's stylesheet, referencing Layer 2.
 ### Why not a framework
 
 A framework would have brought component patterns faster, but it also brings a
-runtime. For a 15-component extension surface, a hand-rolled layer over
+runtime. For an 8-component extension surface, a hand-rolled layer over
 native elements is roughly a quarter of the size and has no upgrade treadmill.
 The design system's rigour comes from the **token model and the lint/test
 enforcement**, not from the component implementation technology.
@@ -98,7 +101,7 @@ enforcement**, not from the component implementation technology.
 | Alternative                                        | Why rejected                                                                                                                                                                       |
 | -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Plain CSS + a shared stylesheet, no components** | The baseline proved this fails: markup drifts, states are re-implemented per screen, and ARIA is never applied consistently.                                                       |
-| **React / Preact**                                 | A runtime dependency and a build step for 15 components. Rejected on bundle size.                                                                                                  |
+| **React / Preact**                                 | A runtime dependency and a build step for 8 components. Rejected on bundle size.                                                                                                   |
 | **Tailwind**                                       | Utility classes keep the markup honest, but they push design decisions into the markup rather than into a token system, and they make the "no raw colours" enforcement impossible. |
 | **CSS custom properties only, no components**      | Solves theming but not the state, ARIA, and focus-management problems.                                                                                                             |
 | **Shadow DOM everywhere**                          | Adopted, with the caveat that it makes cross-component styling harder; mitigated by a documented token contract and `part`/`exportparts` only where genuinely needed.              |
@@ -118,10 +121,10 @@ enforcement**, not from the component implementation technology.
 - Shadow DOM blocks global CSS from reaching components. Any deliberate
   cross-component override must go through `::part()`, which is more
   ceremony than a global stylesheet.
-- Native Web Components lack a mature ecosystem: no virtual list, no
-  focus-trap library, no portal. We implement the three we need
-  (virtual list, dialog, popover) ourselves — which is also why they are
-  small and dependency-free.
+- Native Web Components lack a mature ecosystem: no virtual list and no
+  focus-trap library. We implement the two we need (`<k-list>` and
+  `<k-dialog>`) ourselves — which is also why they are small and
+  dependency-free. (No popover component was needed.)
 
 **Neutral**
 

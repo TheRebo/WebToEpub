@@ -16,25 +16,25 @@ The audit found this by running the official validator, EPUBCheck 5.1.0, over
 a book the packer actually produces. The result was not a book that was
 slightly wrong. **Both versions were invalid**:
 
-The EPUB 3 book reported two errors:
+The EPUB 3 book reported **five** errors:
 
-| Error                                                        | Cause                                                                                                          |
-| ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------- |
-| `OPF-001: There was an error when parsing the EPUB version`  | The package element wrote `version="3"`. The specification writes `3.0`.                                       |
-| `PKG-005: The mimetype file has an extra field of length 45` | `zip.js` wrote an extended-timestamp extra field into the `mimetype` entry. The OCF specification forbids one. |
+| Error                                                           | Cause                                                                                                          |
+| --------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `OPF-001: There was an error when parsing the EPUB version`     | The package element wrote `version="3"`. The specification writes `3.0`.                                       |
+| `PKG-005: The mimetype file has an extra field of length 45`    | `zip.js` wrote an extended-timestamp extra field into the `mimetype` entry. The OCF specification forbids one. |
+| `attribute "opf:role" not allowed here`                         | `opf:role` is EPUB 2's way of giving a creator its role. EPUB 3 forbids the attribute and wants a refinement.  |
+| `package dcterms:modified meta element must occur exactly once` | EPUB 3 requires the element; the writer never emitted it.                                                      |
+| `NAV-011: "toc" nav must be in reading order`                   | The information page was first in the table of contents and _last_ in the spine.                               |
 
-The EPUB 2 book reported **eight** errors and a warning:
+The EPUB 2 book reported **five** errors and a warning:
 
-| Error                                                             | Cause                                                                                                         |
-| ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `attribute "opf:role" not allowed here`                           | `opf:role` is EPUB 2's way of giving a creator its role. EPUB 3 forbids the attribute and wants a refinement. |
-| `package dcterms:modified meta element must occur exactly once`   | EPUB 3 requires the element; the writer never emitted it.                                                     |
-| `spine element toc attribute must be set when an NCX is included` | The spine never named the NCX.                                                                                |
-| `attribute "xml:lang" not allowed here` (× 3 files)               | EPUB 2's package element has no `xml:lang` attribute.                                                         |
-| `attribute "properties" not allowed here`                         | `properties` is an EPUB 3 addition; EPUB 2's schema has no such attribute.                                    |
-| `Irregular DOCTYPE` (× 3 files)                                   | EPUB 2 wants the XHTML 1.1 public doctype, not `<!DOCTYPE html>`.                                             |
-| `attribute "charset" not allowed here` (× 3 files)                | `<meta charset>` is HTML5; XHTML 1.1 wants an `http-equiv` element.                                           |
-| `NAV-011: "toc" nav must be in reading order`                     | The information page was first in the table of contents and _last_ in the spine.                              |
+| Error                                                             | Cause                                                                      |
+| ----------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| `spine element toc attribute must be set when an NCX is included` | The spine never named the NCX.                                             |
+| `attribute "xml:lang" not allowed here` (× 3 files)               | EPUB 2's package element has no `xml:lang` attribute.                      |
+| `attribute "properties" not allowed here`                         | `properties` is an EPUB 3 addition; EPUB 2's schema has no such attribute. |
+| `Irregular DOCTYPE` (× 3 files)                                   | EPUB 2 wants the XHTML 1.1 public doctype, not `<!DOCTYPE html>`.          |
+| `attribute "charset" not allowed here` (× 3 files)                | `<meta charset>` is HTML5; XHTML 1.1 wants an `http-equiv` element.        |
 
 Every one of these is a real defect with a real user-visible consequence: a
 book that a validating reader refuses, or a table of contents whose links do
@@ -87,8 +87,8 @@ the reference validator.
 ### Positive
 
 - The extension's output is a valid EPUB. Both versions pass the reference
-  validator with no errors and no warnings, where the EPUB 2 book previously
-  failed on eight counts.
+  validator with no errors and no warnings, where both previously failed on
+  five counts each.
 - A reader that validates its input now accepts the book, rather than
   refusing it with a message about an unknown attribute.
 - The table of contents matches the order the pages are in.

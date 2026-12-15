@@ -29,12 +29,19 @@ bug reports, and it is captured by the browser's own diagnostics.
 We will never log a URL as it was given.
 
 - A logged URL keeps its origin and its path, and loses its query string and
-  its fragment. `redactUrl` is the only way to put a URL into a message.
+  its fragment. `redactUrl` strips a single URL, and `redactUrlsIn` strips
+  URLs embedded in free-form strings.
 - A URL that cannot be parsed is not logged at all. It is replaced with
   `<unparsable url>`, because a malformed URL is more likely to be a secret
   that failed to parse than a harmless string.
-- The diagnostics logger is the only place that logs, and it is off by
-  default. See [ADR-0029](./ADR-0029-diagnostics-logger.md).
+- `diagnostic()` in `src/core/util/diagnostics.ts` automatically runs
+  `redactUrlsIn` over string messages and string details, and `diagnosticUrl()`
+  redacts its URL argument. The diagnostics logger is off by default; see
+  [ADR-0029](./ADR-0029-diagnostics-logger.md).
+- `redactUrlsIn` is also used outside the diagnostics logger — in
+  `src/core/util/errors.ts`, `src/core/epub/packer.ts`, and
+  `src/core/background.ts` — so user-facing error messages and exported
+  metadata cannot leak query tokens either.
 
 ## Alternatives considered
 
@@ -63,6 +70,7 @@ We will never log a URL as it was given.
 
 ### Neutral
 
-- The redaction is applied to the diagnostics logger only. A URL that the
-  extension _fetches_ is used in full, of course; the rule is about what is
-  written down, not about what is requested.
+- The redaction applies to logged messages, formatted errors, and book
+  metadata — not to network requests. A URL that the extension _fetches_ is
+  used in full, of course; the rule is about what is written down, not about
+  what is requested.
