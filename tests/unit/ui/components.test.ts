@@ -17,6 +17,7 @@ import "../../../src/ui/components/k-list";
 import "../../../src/ui/components/k-radio-group";
 import "../../../src/ui/components/k-switch";
 import "../../../src/ui/components/k-toast";
+import { createIcon } from "../../../src/ui/components/icons";
 
 /** The shadow root of an element. */
 function shadow(element: Element): ShadowRoot {
@@ -590,5 +591,60 @@ describe("k-toast", () => {
         } finally {
             vi.useRealTimers();
         }
+    });
+});
+
+describe("state icons", () => {
+    it("gives empty, queued, and loaded states distinct SVG silhouettes", () => {
+        const empty = createIcon("empty-circle", 16).innerHTML;
+        const half = createIcon("half-circle", 16).innerHTML;
+        const filled = createIcon("filled-circle", 16).innerHTML;
+
+        expect(empty).not.toBe(filled);
+        expect(empty).not.toBe(half);
+        expect(half).not.toBe(filled);
+        expect(filled).toContain('fill="currentColor"');
+        expect(half).toContain('fill="currentColor"');
+    });
+});
+
+describe("k-list inline chapter rename", () => {
+    it("commits a rename on Enter and cancels on Escape", () => {
+        const list = document.createElement("k-list") as HTMLElement & {
+            setItems(items: Array<{ id: string; title: string; selected?: boolean }>): void;
+        };
+        document.body.appendChild(list);
+        list.setItems([{ id: "0", title: "Chapter 1", selected: true }]);
+
+        const renames: Array<{ id: string; title: string }> = [];
+        list.addEventListener("k-rename", (event) => {
+            renames.push((event as CustomEvent<{ id: string; title: string }>).detail);
+        });
+
+        const titleSpan = shadow(list).querySelector<HTMLElement>(".title");
+        titleSpan?.dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
+
+        const input = shadow(list).querySelector<HTMLInputElement>(".title-input");
+        expect(input).not.toBeNull();
+        expect(input?.value).toBe("Chapter 1");
+
+        if (input) {
+            input.value = "Chapter 1: Prologue";
+            input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+        }
+        expect(renames).toEqual([{ id: "0", title: "Chapter 1: Prologue" }]);
+
+        // Escape cancels without emitting a second rename.
+        shadow(list)
+            .querySelector<HTMLElement>(".title")
+            ?.dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
+        const cancelInput = shadow(list).querySelector<HTMLInputElement>(".title-input");
+        if (cancelInput) {
+            cancelInput.value = "Discarded";
+            cancelInput.dispatchEvent(
+                new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+            );
+        }
+        expect(renames).toHaveLength(1);
     });
 });

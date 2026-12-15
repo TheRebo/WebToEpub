@@ -97,6 +97,7 @@ input, select, textarea {
 
 select {
     padding-right: 30px;
+    cursor: pointer;
     /* Two gradients draw the chevron, so it takes the theme's colour. */
     background-image:
         linear-gradient(45deg, transparent 50%, var(--text-secondary) 50%),

@@ -176,7 +176,7 @@ const LIST_STYLES = `
 
 .row {
     display: grid;
-    grid-template-columns: 28px 20px minmax(0, 1fr) 56px;
+    grid-template-columns: 28px 34px 20px minmax(0, 1fr) auto 56px;
     align-items: center;
     gap: var(--space-2);
     height: var(--row-height);
@@ -187,9 +187,15 @@ const LIST_STYLES = `
     transition: background-color var(--dur-instant) var(--ease-out);
 }
 
-/* A ticked row is shown by its checkbox. Tinting the whole row as well turned
-   a fully selected book (the usual case) into one block of accent colour. */
 .row:hover { background: var(--control-hover); }
+
+.index {
+    font-size: var(--text-2xs);
+    color: var(--text-muted);
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    padding-right: var(--space-1);
+}
 
 /*
  * The checkbox is drawn with borders and a background rather than with a
@@ -260,6 +266,64 @@ const LIST_STYLES = `
     text-overflow: ellipsis;
 }
 
+.row[data-selected="false"] .title {
+    color: var(--text-secondary);
+}
+
+.edit-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    border: none;
+    border-radius: var(--radius-xs);
+    background: transparent;
+    color: var(--text-muted);
+    cursor: pointer;
+    opacity: 0;
+    transition:
+        opacity var(--dur-instant) var(--ease-out),
+        background-color var(--dur-instant) var(--ease-out),
+        color var(--dur-instant) var(--ease-out);
+}
+
+.row:hover .edit-btn,
+.row:focus-within .edit-btn,
+.edit-btn:focus-visible {
+    opacity: 1;
+}
+
+.edit-btn:hover {
+    background: var(--surface);
+    color: var(--text);
+}
+
+.edit-btn:focus-visible {
+    outline: 2px solid transparent;
+    box-shadow: var(--ring);
+}
+
+.title-input {
+    width: 100%;
+    min-width: 0;
+    height: calc(var(--row-height) - 8px);
+    padding: 0 var(--space-2);
+    border: 1px solid var(--accent);
+    border-radius: var(--radius-xs);
+    background: var(--surface-raised);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: var(--text-xs);
+    line-height: 1.2;
+}
+
+.title-input:focus-visible {
+    outline: 2px solid transparent;
+    box-shadow: var(--ring);
+}
+
 .meta {
     font-size: var(--text-2xs);
     color: var(--text-muted);
@@ -309,6 +373,8 @@ export class KList extends KComponent {
     #byId = new Map<string, ListItemData>();
     /** The index of the focused row. */
     #focusIndex = 0;
+    /** The id of the row currently being renamed inline. */
+    #editingId: string | undefined;
     /** The index of the first visible row. */
     #startIndex = 0;
     /** The row height, in pixels. */
@@ -508,6 +574,11 @@ export class KList extends KComponent {
         checkbox.setAttribute("aria-hidden", "true");
         if (item.indeterminate) checkbox.dataset.indeterminate = "true";
 
+        const rowIndex = document.createElement("span");
+        rowIndex.className = "index";
+        rowIndex.setAttribute("aria-hidden", "true");
+        rowIndex.textContent = String(index + 1);
+
         const state = document.createElement("span");
         state.className = "state";
         state.setAttribute("aria-hidden", "true");
@@ -517,22 +588,88 @@ export class KList extends KComponent {
             state.appendChild(svg);
         }
 
-        const title = document.createElement("span");
-        title.className = "title";
-        title.textContent = item.title;
-        title.title = item.title;
+        const editing = this.#editingId === item.id;
+        let titleNode: HTMLElement;
+        if (editing) {
+            const input = document.createElement("input");
+            input.type = "text";
+            input.className = "title-input";
+            input.value = item.title;
+            input.setAttribute(
+                "aria-label",
+                translate("workbenchRenameChapter", "Edit chapter title"),
+            );
+            let finished = false;
+            const finish = (commit: boolean): void => {
+                if (finished) return;
+                finished = true;
+                this.#editingId = undefined;
+                if (commit) {
+                    const nextTitle = input.value.trim();
+                    if (nextTitle && nextTitle !== item.title) {
+                        item.title = nextTitle;
+                        this.emit("k-rename", { id: item.id, title: nextTitle });
+                    }
+                }
+                this.#renderRows();
+                this.#focusRow(index);
+            };
+            input.addEventListener("click", (event) => event.stopPropagation());
+            input.addEventListener("dblclick", (event) => event.stopPropagation());
+            input.addEventListener("keydown", (event) => {
+                event.stopPropagation();
+                if (event.key === "Enter") {
+                    event.preventDefault();
+                    finish(true);
+                } else if (event.key === "Escape") {
+                    event.preventDefault();
+                    finish(false);
+                }
+            });
+            input.addEventListener("blur", () => finish(true));
+            titleNode = input;
+        } else {
+            const title = document.createElement("span");
+            title.className = "title";
+            title.textContent = item.title;
+            title.title = item.title;
+            title.addEventListener("dblclick", (event) => {
+                event.stopPropagation();
+                this.#startEditing(index);
+            });
+            titleNode = title;
+        }
+
+        const editButton = document.createElement("button");
+        editButton.type = "button";
+        editButton.className = "edit-btn";
+        editButton.tabIndex = -1;
+        editButton.setAttribute(
+            "aria-label",
+            translate("workbenchRenameChapter", "Edit chapter title"),
+        );
+        editButton.title = translate("workbenchRenameChapter", "Edit chapter title");
+        editButton.appendChild(createIcon("edit", 13));
+        editButton.hidden = editing;
+        editButton.addEventListener("click", (event) => {
+            event.stopPropagation();
+            this.#startEditing(index);
+        });
 
         const meta = document.createElement("span");
         meta.className = "meta";
         meta.textContent = item.meta ?? "";
 
         row.appendChild(checkbox);
+        row.appendChild(rowIndex);
         row.appendChild(state);
-        row.appendChild(title);
+        row.appendChild(titleNode);
+        row.appendChild(editButton);
         row.appendChild(meta);
 
         row.setAttribute("aria-label", item.accessibleName ?? item.title);
         row.addEventListener("click", () => {
+            if (this.#editingId === item.id) return;
             this.#focusIndex = index;
             this.toggleSelection(item.id);
             this.#clampFocusIndex();
@@ -556,8 +693,24 @@ export class KList extends KComponent {
         this.#focusIndex = Math.min(this.#focusIndex, Math.max(0, this.#items.length - 1));
     }
 
+    /** Begin inline editing on a row. */
+    #startEditing(index: number): void {
+        const item = this.#items[index];
+        if (!item) return;
+        this.#focusIndex = index;
+        this.#editingId = item.id;
+        this.#scrollToIndex(index);
+        this.#renderRows();
+        const input = this.#rowAt(index)?.querySelector<HTMLInputElement>(".title-input");
+        if (input) {
+            input.focus();
+            input.select();
+        }
+    }
+
     /** Handle the keyboard. */
     #onKeyDown = (event: KeyboardEvent): void => {
+        if (this.#editingId !== undefined) return;
         const last = this.#items.length - 1;
         if (last < 0) return;
 
@@ -578,6 +731,10 @@ export class KList extends KComponent {
             case " ":
                 event.preventDefault();
                 this.toggleSelection((this.#items[this.#focusIndex] as ListItemData).id);
+                return;
+            case "Enter":
+                event.preventDefault();
+                this.#startEditing(this.#focusIndex);
                 return;
             default:
                 return;

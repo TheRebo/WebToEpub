@@ -33,7 +33,14 @@ export type IconName =
     | "alert-triangle"
     | "arrow-right"
     | "lock"
-    | "shield";
+    | "shield"
+    | "keyboard"
+    | "edit"
+    | "palette"
+    | "bookmark"
+    | "file-text"
+    | "sliders"
+    | "code";
 
 /** The path data for each icon. */
 const PATHS: Record<IconName, string[]> = {
@@ -80,6 +87,32 @@ const PATHS: Record<IconName, string[]> = {
         "M5 10h14a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1Z",
     ],
     shield: ["M12 2 4 5.5V11c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5.5L12 2Z"],
+    keyboard: [
+        "M3 6h18a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1Z",
+        "M6 10h.01M10 10h.01M14 10h.01M18 10h.01M8 14h8",
+    ],
+    edit: ["M12 20h9", "M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"],
+    palette: [
+        "M12 21a9 9 0 1 1 9-9c0 2.2-1.6 3.5-3.4 3.5H16a1.5 1.5 0 0 0-1.1 2.5c.6.7.2 3-2.9 3Z",
+        "M7.5 10.5h.01M10.5 7.5h.01M15.5 8.5h.01",
+    ],
+    bookmark: ["M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1Z"],
+    "file-text": [
+        "M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z",
+        "M14 2v6h6",
+        "M8 13h8M8 17h5",
+    ],
+    sliders: ["M4 6h16M4 12h16M4 18h16", "M8 4v4M16 10v4M11 16v4"],
+    code: ["m16 18 6-6-6-6", "m8 6-6 6 6 6"],
+};
+
+/**
+ * Paths that should be filled with `currentColor` so every chapter state
+ * carries a distinct silhouette even without colour (WCAG 1.4.1).
+ */
+const FILLED_PATHS: Partial<Record<IconName, string[]>> = {
+    "half-circle": ["M12 3a9 9 0 0 1 0 18Z"],
+    "filled-circle": ["M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z"],
 };
 
 /**
@@ -108,6 +141,13 @@ export function createIcon(name: IconName, size = 20): SVGElement {
     for (const d of PATHS[name] ?? PATHS.info) {
         const path = document.createElementNS(namespace, "path");
         path.setAttribute("d", d);
+        svg.appendChild(path);
+    }
+    for (const d of FILLED_PATHS[name] ?? []) {
+        const path = document.createElementNS(namespace, "path");
+        path.setAttribute("d", d);
+        path.setAttribute("fill", "currentColor");
+        path.setAttribute("stroke", "none");
         svg.appendChild(path);
     }
     return svg;

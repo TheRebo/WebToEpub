@@ -95,6 +95,9 @@
     --weight-bold: 700;
 
     --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    /* Editorial serif for book titles and welcome headlines: distinguishes
+       the literary artifact (the book) from the tool chrome (the controls). */
+    --font-serif: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, serif;
     --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
 
     /* Spacing. Base 4px, deliberately short — long scales invite off-scale
@@ -133,11 +136,11 @@
      * Layer 2 — semantics (light theme is the default)
      * ------------------------------------------------------------------ */
 
-    --bg: var(--gray-0);
-    --bg-subtle: var(--gray-50);
+    --bg: var(--gray-50);
+    --bg-subtle: var(--gray-100);
     --surface: var(--gray-0);
     --surface-raised: var(--gray-0);
-    --surface-sunken: var(--gray-50);
+    --surface-sunken: var(--gray-100);
 
     --text: var(--gray-900);
     --text-secondary: var(--gray-600);
@@ -204,9 +207,11 @@
     --shadow-1: 0 1px 2px rgb(16 12 4 / 6%), 0 1px 1px rgb(16 12 4 / 4%);
     --shadow-2: 0 6px 16px -4px rgb(16 12 4 / 12%), 0 2px 6px -2px rgb(16 12 4 / 6%);
     --shadow-3: 0 24px 48px -12px rgb(16 12 4 / 28%);
+    --shadow-up: 0 -2px 10px rgb(16 12 4 / 6%);
     --scrim: rgb(0 0 0 / 55%);
     --swatch-ring: rgb(0 0 0 / 12%);
     --swatch-ring-checked: rgb(255 255 255 / 45%);
+    --book-spine: rgb(26 23 19 / 14%);
 
     /* A gap in the page's own colour, then the ring, so the ring stays
        visible on a button filled with the same accent. */
@@ -285,9 +290,11 @@
     --shadow-1: 0 1px 2px rgb(0 0 0 / 40%);
     --shadow-2: 0 6px 16px -4px rgb(0 0 0 / 55%);
     --shadow-3: 0 24px 48px -12px rgb(0 0 0 / 70%);
+    --shadow-up: 0 -2px 12px rgb(0 0 0 / 45%);
     --scrim: rgb(0 0 0 / 65%);
     --swatch-ring: rgb(255 255 255 / 20%);
     --swatch-ring-checked: rgb(0 0 0 / 45%);
+    --book-spine: rgb(0 0 0 / 42%);
 }
 
 /*
