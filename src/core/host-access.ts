@@ -12,8 +12,49 @@
  * that appears without the user having asked for something is exactly the kind
  * of thing people are taught to dismiss. See ADR-0007.
  */
-import { getNamespace } from "./browser-api";
-import { validateOrigin } from "./util/sanitize";
+import { getNamespace, localStorageAdapter } from "./browser-api";
+import { isPrivateHost, validateOrigin } from "./util/sanitize";
+
+/**
+ * Storage key for private-network host patterns explicitly approved by the user.
+ *
+ * When a user holds a broad optional grant (all http/https hosts), Firefox's
+ * `permissions.request` for a specific private host resolves `true` without
+ * adding a separate named entry to `permissions.getAll().origins`. Persisting
+ * the user's explicit per-host approval here prevents a deadlock while still
+ * requiring both a real browser permission grant and an explicit click for
+ * every private host.
+ */
+export const PRIVATE_HOSTS_KEY = "kintsugi:private-hosts";
+
+async function readAllowedPrivateHosts(): Promise<string[]> {
+    try {
+        const stored = await localStorageAdapter.get(PRIVATE_HOSTS_KEY);
+        const list = stored[PRIVATE_HOSTS_KEY];
+        if (!Array.isArray(list)) return [];
+        return list.filter(
+            (entry): entry is string => typeof entry === "string" && isHostPattern(entry),
+        );
+    } catch {
+        return [];
+    }
+}
+
+async function writeAllowedPrivateHosts(patterns: string[]): Promise<void> {
+    try {
+        await localStorageAdapter.set({ [PRIVATE_HOSTS_KEY]: [...new Set(patterns)] });
+    } catch {
+        // Best effort when storage is unavailable in minimal test environments.
+    }
+}
+
+function isPrivateOrigin(origin: string): boolean {
+    try {
+        return isPrivateHost(new URL(origin).hostname);
+    } catch {
+        return false;
+    }
+}
 
 /**
  * The permission pattern that covers an origin.
@@ -91,6 +132,7 @@ export function originOf(url: string): string | undefined {
 export async function hasHostAccess(origin: string): Promise<boolean> {
     const pattern = hostPattern(origin);
     if (!pattern) return false;
+    if (isPrivateOrigin(origin)) return hasSpecificHostAccess(origin);
     const api = getNamespace();
     if (!api) return false;
     try {
@@ -128,7 +170,17 @@ export async function hasSpecificHostAccess(origin: string): Promise<boolean> {
     } catch {
         return false;
     }
-    return granted.some((origin_) => isHostPattern(origin_) && origin_ === pattern);
+    if (granted.some((origin_) => isHostPattern(origin_) && origin_ === pattern)) {
+        return true;
+    }
+    if (!isPrivateOrigin(origin)) return false;
+    const allowedPrivate = await readAllowedPrivateHosts();
+    if (!allowedPrivate.includes(pattern)) return false;
+    try {
+        return await api.permissions.contains({ origins: [pattern] });
+    } catch {
+        return false;
+    }
 }
 
 /**
@@ -145,11 +197,19 @@ export async function requestHostAccess(origin: string): Promise<boolean> {
     if (!pattern) return false;
     const api = getNamespace();
     if (!api) return false;
+    let granted = false;
     try {
-        return await api.permissions.request({ origins: [pattern] });
+        granted = await api.permissions.request({ origins: [pattern] });
     } catch {
         return false;
     }
+    if (granted && isPrivateOrigin(origin)) {
+        const existing = await readAllowedPrivateHosts();
+        if (!existing.includes(pattern)) {
+            await writeAllowedPrivateHosts([...existing, pattern]);
+        }
+    }
+    return granted;
 }
 
 /**
@@ -164,12 +224,27 @@ export async function requestHostAccess(origin: string): Promise<boolean> {
 export async function listHostAccess(): Promise<string[]> {
     const api = getNamespace();
     if (!api) return [];
+    const patterns = new Set<string>();
     try {
         const all = await api.permissions.getAll();
-        return (all.origins ?? []).filter((origin) => isHostPattern(origin));
+        for (const origin of all.origins ?? []) {
+            if (isHostPattern(origin)) patterns.add(origin);
+        }
     } catch {
         return [];
     }
+    const allowedPrivate = await readAllowedPrivateHosts();
+    for (const pattern of allowedPrivate) {
+        if (patterns.has(pattern)) continue;
+        try {
+            if (await api.permissions.contains({ origins: [pattern] })) {
+                patterns.add(pattern);
+            }
+        } catch {
+            // Skip if permission check fails.
+        }
+    }
+    return [...patterns];
 }
 
 /**
@@ -188,10 +263,16 @@ export async function revokeHostPattern(pattern: string): Promise<boolean> {
     if (!isHostPattern(pattern)) return false;
     const api = getNamespace();
     if (!api) return false;
+    const allowedPrivate = await readAllowedPrivateHosts();
+    const hadPrivate = allowedPrivate.includes(pattern);
+    if (hadPrivate) {
+        await writeAllowedPrivateHosts(allowedPrivate.filter((entry) => entry !== pattern));
+    }
     try {
-        return await api.permissions.remove({ origins: [pattern] });
+        const removed = await api.permissions.remove({ origins: [pattern] });
+        return removed || hadPrivate;
     } catch {
-        return false;
+        return hadPrivate;
     }
 }
 

@@ -77,9 +77,9 @@ async function findTabForUrl(url: string): Promise<number | undefined> {
 /**
  * Read a tab's DOM, as the user sees it.
  *
- * The function that runs in the page returns the page's markup and nothing
- * else. It runs in the page's own world, so it sees the DOM the site's
- * scripts have built — not the HTML the server sent.
+ * The function that runs in the tab returns the page's markup and nothing
+ * else. It runs in the extension's isolated world, which shares the live DOM
+ * that the site's scripts have built — not the raw HTML the server sent.
  *
  * @param tabId The tab to read.
  * @returns The page's markup, or `undefined` when it could not be read.

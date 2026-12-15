@@ -23,6 +23,7 @@
  * See ADR-0029 (the diagnostics logger) and ADR-0023 (URL redaction).
  */
 import { redactUrl } from "./url";
+import { redactUrlsIn } from "./errors";
 
 /** Whether the logger is currently enabled. */
 let enabled = false;
@@ -62,20 +63,25 @@ function safeUrlForLog(url: string): string {
 /**
  * Log a diagnostic message.
  *
- * The message is built only when the diagnostics are on, so the caller can
- * pass an expensive expression without paying for it when the logger is
- * off.
+ * Pass a factory function `() => string` when building the message is
+ * expensive: it is only invoked when diagnostics are enabled. URLs inside
+ * string messages or string details are redacted automatically so a signed URL
+ * or session token cannot leak to the console.
  *
- * @param message The message.
+ * @param message The message, or a factory that produces it on demand.
  * @param details Extra values, printed alongside the message.
  */
-export function diagnostic(message: string, ...details: unknown[]): void {
+export function diagnostic(message: string | (() => string), ...details: unknown[]): void {
     if (!enabled) return;
+    const text = redactUrlsIn(typeof message === "function" ? message() : message);
     if (details.length === 0) {
-        console.info(`[kintsugi] ${message}`);
+        console.info(`[kintsugi] ${text}`);
         return;
     }
-    console.info(`[kintsugi] ${message}`, ...details);
+    const safeDetails = details.map((detail) =>
+        typeof detail === "string" ? redactUrlsIn(detail) : detail,
+    );
+    console.info(`[kintsugi] ${text}`, ...safeDetails);
 }
 
 /**

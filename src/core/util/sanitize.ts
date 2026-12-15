@@ -235,18 +235,18 @@ export function sanitizeHtml(html: string): string {
         RETURN_TRUSTED_TYPE: false,
     };
 
-    // The characters XML does not allow are removed before anything else, so
-    // that one of them never reaches the extension's own data — and never
-    // reaches the book, where it would make the whole file invalid.
+    // The characters XML does not allow are removed before sanitising, and
+    // again afterwards so numeric character references (such as `&#11;`) that
+    // DOMPurify decodes into literal control characters cannot slip through.
     const withoutIllegalCharacters = stripIllegalXmlCharacters(html);
 
     let current = withoutIllegalCharacters;
     for (let pass = 0; pass < MAX_SANITISE_PASSES; ++pass) {
-        const next = DOMPurify.sanitize(current, config);
+        const next = stripIllegalXmlCharacters(DOMPurify.sanitize(current, config));
         if (next === current) return next;
         current = next;
     }
-    return current;
+    return stripIllegalXmlCharacters(current);
 }
 
 /**

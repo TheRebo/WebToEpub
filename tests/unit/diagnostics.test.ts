@@ -69,4 +69,30 @@ describe("the diagnostics", () => {
         expect(logged).not.toContain("secret");
         expect(info.mock.calls[0]?.[1]).toBe("https://example.com/chapter");
     });
+
+    it("evaluates lazy message factories only when enabled", () => {
+        const factory = vi.fn(() => "expensive message");
+        vi.spyOn(console, "info").mockImplementation(() => undefined);
+
+        setDiagnosticsEnabled(false);
+        diagnostic(factory);
+        expect(factory).not.toHaveBeenCalled();
+
+        setDiagnosticsEnabled(true);
+        diagnostic(factory);
+        expect(factory).toHaveBeenCalledOnce();
+    });
+
+    it("redacts URLs embedded in diagnostic messages and string details", () => {
+        const info = vi.spyOn(console, "info").mockImplementation(() => undefined);
+
+        setDiagnosticsEnabled(true);
+        diagnostic(
+            "Failed https://example.com/a?token=secret",
+            "detail https://example.com/b?key=hidden",
+        );
+
+        expect(String(info.mock.calls[0]?.[0])).not.toContain("secret");
+        expect(String(info.mock.calls[0]?.[1])).not.toContain("hidden");
+    });
 });

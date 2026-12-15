@@ -265,3 +265,38 @@ describe("displayOrigin", () => {
         expect(displayOrigin("not an origin")).toBe("not an origin");
     });
 });
+
+describe("private hosts under a broad grant", () => {
+    it("requires explicit approval for localhost even when http://*/* is granted", async () => {
+        const storage = new Map<string, unknown>();
+        const api = {
+            runtime: { getURL: (path: string) => path },
+            storage: {
+                local: {
+                    get: async (key: string) => ({ [key]: storage.get(key) }),
+                    set: async (items: Record<string, unknown>) => {
+                        for (const [k, v] of Object.entries(items)) storage.set(k, v);
+                    },
+                },
+            },
+            permissions: {
+                contains: async () => true,
+                request: async () => true,
+                remove: async () => false,
+                getAll: async () => ({ origins: ["http://*/*"] }),
+            },
+        };
+        setNamespace(api as never);
+
+        expect(await hasHostAccess("http://localhost:8080")).toBe(false);
+        expect(await hasSpecificHostAccess("http://localhost:8080")).toBe(false);
+
+        expect(await requestHostAccess("http://localhost:8080")).toBe(true);
+        expect(await hasHostAccess("http://localhost:8080")).toBe(true);
+        expect(await hasSpecificHostAccess("http://localhost:8080")).toBe(true);
+        expect(await listHostAccess()).toContain("http://localhost/*");
+
+        expect(await revokeHostPattern("http://localhost/*")).toBe(true);
+        expect(await hasHostAccess("http://localhost:8080")).toBe(false);
+    });
+});
